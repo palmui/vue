@@ -94,7 +94,7 @@ jobs:
       - uses: actions/checkout@11bd71901bbe5b1630ceea73d27597364c9af683
         with:
           repository: palmui/feedback
-          ref: e6a1c9c80114d43c8a1663c53fe7504e05e4d93d
+          ref: c3441bfcc9e3bbccdffb10db5938b64850838150
           path: .dependencies/feedback
           persist-credentials: false
       - uses: actions/checkout@11bd71901bbe5b1630ceea73d27597364c9af683
