@@ -46,6 +46,7 @@
     "@palmui/vue-navigation": "0.1.0",
     "@palmui/vue-disclosure": "0.1.0",
     "@palmui/vue-choice": "0.1.0",
-    "@palmui/vue-slider": "0.1.0"
+    "@palmui/vue-slider": "0.1.0",
+    "@palmui/vue-upload": "0.1.0"
   }
 }

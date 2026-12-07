@@ -11,3 +11,5 @@ export * from '@palmui/vue-slider';
 
 // Both Select and Forms expose this compatibility helper; use the shared owner.
 export { phoneFlag } from '@palmui/vue-select';
+
+export * from '@palmui/vue-upload';
