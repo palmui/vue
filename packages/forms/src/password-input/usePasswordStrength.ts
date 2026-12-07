@@ -8,8 +8,13 @@ export function usePasswordStrength(value:MaybeRefOrGetter<string>,options:Maybe
   const assessment=createPasswordAssessment();
   const state=useStoreSnapshot(assessment);
   let worker:ReturnType<typeof createPasswordWorkerEstimator>|undefined;
-  const defaultEstimator:PasswordStrengthEstimator=(password,context)=>{
-    worker??=createPasswordWorkerEstimator(()=>new Worker(new URL('./estimate.worker.ts',import.meta.url),{type:'module'}));
+  let disposed=false;
+  const defaultEstimator:PasswordStrengthEstimator=async(password,context)=>{
+    // A lazy, self-contained worker constructor survives dependency prebundling
+    // and downstream bundlers without relying on a relative URL in their cache.
+    const { default: EstimatorWorker }=await import('./estimate.worker?worker&inline');
+    if(disposed||context.signal.aborted)throw new DOMException('Password estimate canceled','AbortError');
+    worker??=createPasswordWorkerEstimator(()=>new EstimatorWorker());
     return worker.estimate(password,{...context,generation:0});
   };
   onMounted(()=>{
@@ -19,6 +24,6 @@ export function usePasswordStrength(value:MaybeRefOrGetter<string>,options:Maybe
         if(enabled===false||estimator){worker?.dispose();worker=undefined;}
       },{immediate:true,flush:'sync'});
   });
-  onScopeDispose(()=>{assessment.destroy();worker?.dispose();worker=undefined;});
+  onScopeDispose(()=>{disposed=true;assessment.destroy();worker?.dispose();worker=undefined;});
   return state;
 }
