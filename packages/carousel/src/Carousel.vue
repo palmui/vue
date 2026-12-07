@@ -74,7 +74,7 @@ async ([element, items, expand, arrows, nav, thumbPosition, autoplay, mode, dela
   const slides: SlideData[] = items.map((item, index) => ({
     id: item.id,
     content: () => createCarouselSlide(element.ownerDocument, item, index === startIndex, expand),
-    thumb: nav === 'thumbnails' ? item.thumbnail ?? item.src : undefined,
+    ...(nav === 'thumbnails' ? { thumb: item.thumbnail ?? item.src } : {}),
   }))
   const reducedMotion = element.ownerDocument.defaultView?.matchMedia('(prefers-reduced-motion: reduce)').matches
   const plugins: CarouselPlugin[] = [createKeyboard(), createSwipe({ mouse: mouseDrag })]

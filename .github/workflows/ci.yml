@@ -130,7 +130,7 @@ jobs:
       - uses: actions/checkout@11bd71901bbe5b1630ceea73d27597364c9af683
         with:
           repository: palmui/carousel
-          ref: 2685da91f3bfde7d946392e510707f3326d7b39e
+          ref: dea9fb46662d4fe349bf9b49de285d29dff1b94e
           path: .dependencies/carousel
           persist-credentials: false
       - name: Pack independent dependencies
