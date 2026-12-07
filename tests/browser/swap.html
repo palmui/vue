@@ -2,8 +2,8 @@
 import {createApp,h,shallowRef} from 'vue';
 import {SwapPanel} from '@palmui/vue-disclosure';
 import '@palmui/tokens/palm.css';import '@palmui/styles/index.css';import '@palmui/disclosure/swap-panel.css';
-const swapped=shallowRef(false),events=[];
+const swapped=shallowRef(false),first=shallowRef('100'),second=shallowRef('125'),events=[];
 createApp({setup(){return()=>h(SwapPanel,{swapped:swapped.value,animate:false,label:'Swap','onUpdate:swapped':value=>{swapped.value=value;events.push(value);}},{
-first:()=>h('label',['First',h('input',{value:'100'})]),second:()=>h('label',['Second',h('input',{value:'125'})])})}}).mount('#app');
+first:()=>h('label',['First',h('input',{value:first.value,onInput:event=>first.value=event.target.value})]),second:()=>h('label',['Second',h('input',{value:second.value,onInput:event=>second.value=event.target.value})])})}}).mount('#app');
 window.api={swapped,events};document.body.dataset.ready='true';
 </script></body></html>
