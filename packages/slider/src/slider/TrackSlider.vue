@@ -34,6 +34,8 @@ const gap = computed(() => {
 const values = computed(() => positions.value.map(index => trackValue(index, bounds.value)))
 const multi = computed(() => values.value.length > 1)
 const locked = computed(() => props.disabled || props.readonly)
+let disposed = false
+const interactionLocked = () => disposed || locked.value || !!axis.value?.querySelector('input[type="range"]:disabled')
 const invalidState = computed(() => Boolean(props.invalid || props.error))
 const name = computed(() => multi.value && props.name && !props.name.endsWith('[]') ? `${props.name}[]` : props.name)
 const controlId = computed(() => typeof attrs.id === 'string' ? attrs.id : id)
@@ -104,7 +106,7 @@ function nearest(value: number) {
   }, 0)
 }
 function update(index: number, target: number, commit = true): SliderValue | undefined {
-  if (locked.value || positions.value[index] === undefined) return
+  if (interactionLocked() || positions.value[index] === undefined) return
   const nextIndex = thumbIndex(index, target)
   if (nextIndex === positions.value[index]) return
   const nextValues = values.value.map((value, thumb) => thumb === index ? trackValue(nextIndex, bounds.value) : value)
@@ -115,7 +117,7 @@ function update(index: number, target: number, commit = true): SliderValue | und
 }
 
 function chooseMark(value: number) {
-  if (locked.value) return
+  if (interactionLocked()) return
   const index = nearest(value)
   inputFor(index)?.focus({ preventScroll: true })
   update(index, trackIndex(value, bounds.value))
@@ -123,7 +125,7 @@ function chooseMark(value: number) {
 
 function rtl(element: Element) { return element.ownerDocument.defaultView?.getComputedStyle(element).direction === 'rtl' }
 function keyboard(event: KeyboardEvent, index: number) {
-  if (event.altKey || event.ctrlKey || event.metaKey || event.defaultPrevented) return
+  if (event.isComposing || event.altKey || event.ctrlKey || event.metaKey || event.defaultPrevented) return
   const current = positions.value[index]!
   const horizontalDirection = props.orientation === 'horizontal' && rtl(event.currentTarget as Element) ? -1 : 1
   const stride = (event.shiftKey ? 10 : 1) * (props.inverted ? -1 : 1)
@@ -157,7 +159,7 @@ interface Gesture {
 let gesture: Gesture | undefined
 
 function start(event: PointerEvent) {
-  if (locked.value || gesture || !event.isPrimary || event.button !== 0 || !rail.value) return
+  if (interactionLocked() || gesture || !event.isPrimary || event.button !== 0 || event.defaultPrevented || !rail.value) return
   const target = event.currentTarget as HTMLElement
   const source = event.target as Element
   if (source.closest('button')) return
@@ -182,6 +184,7 @@ function start(event: PointerEvent) {
   const offset = hitsThumb && max > min ? (values.value[index]! - min) / (max - min) - ratio : 0
   event.preventDefault()
   inputFor(index)?.focus({ preventScroll: true })
+  if (interactionLocked() || gesture) return
   target.setPointerCapture(event.pointerId)
   active.value = index
   gesture = { target, id: event.pointerId, index, measure, offset, startX: event.clientX, startY: event.clientY, moved: false }
@@ -196,6 +199,7 @@ function seek(event: PointerEvent, drag: Gesture) {
 function move(event: PointerEvent) {
   const drag = gesture
   if (!drag || event.pointerId !== drag.id) return
+  if (interactionLocked()) { cancel(); return }
   if (!drag.moved) {
     const x = Math.abs(event.clientX - drag.startX), y = Math.abs(event.clientY - drag.startY)
     if (Math.max(x, y) < 3) return
@@ -215,15 +219,17 @@ function cancel() {
 function finish(event: PointerEvent) {
   const drag = gesture
   if (!drag || event.pointerId !== drag.id) return
-  if (event.type === 'pointerup') {
+  if (event.type === 'pointerup' && !interactionLocked()) {
+    const x = Math.abs(event.clientX - drag.startX), y = Math.abs(event.clientY - drag.startY)
+    if (!drag.moved && Math.max(x, y) >= 3 && (props.orientation === 'vertical' ? x > y : y > x)) { cancel(); return }
     seek(event, drag)
-    if (drag.latest !== undefined) emit('commit', drag.latest)
+    if (gesture === drag && drag.latest !== undefined && !disposed) emit('commit', drag.latest)
   }
   cancel()
 }
 
 watch([bounds, locked, gap, () => props.orientation, () => props.inverted, () => positions.value.length], cancel)
-onScopeDispose(cancel)
+onScopeDispose(() => { disposed = true; cancel() })
 useFormReset(() => inputFor(0) ?? null, () => {
   cancel()
   model.value = typeof initial === 'number' ? initial : [...initial]

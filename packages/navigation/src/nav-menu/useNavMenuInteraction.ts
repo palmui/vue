@@ -33,13 +33,15 @@ export function useNavMenuInteraction(props: Readonly<NavMenuProps>, root: Reado
   function flushFocus() { const panel = popup.value; if (!pendingFocus || !panel || panel.ownerDocument.defaultView?.getComputedStyle(panel).visibility !== 'visible' || !panel.getClientRects().length) return; const nodes = navFocusables(panel), node = pendingFocus === 'last' ? nodes.at(-1) : nodes[0]; if (node) { node.focus({ preventScroll: true }); pendingFocus = undefined } }
   async function focusPanel(last = false) { pendingFocus = last ? 'last' : 'first'; await nextTick(); flushFocus() }
   function triggerKey(event: KeyboardEvent, item: NavMenuItem) {
+    if (event.defaultPrevented || event.isComposing || event.altKey || event.ctrlKey || event.metaKey) return
     const nodes = triggers(), current = nodes.findIndex(el => el.dataset.navTrigger === item.value)
-    if (['ArrowLeft', 'ArrowRight', 'Home', 'End'].includes(event.key)) { event.preventDefault(); const index = event.key === 'Home' ? 0 : event.key === 'End' ? nodes.length - 1 : (current + (event.key === 'ArrowRight' ? 1 : -1) + nodes.length) % nodes.length; nodes[index]?.focus(); return }
+    if (['ArrowLeft', 'ArrowRight', 'Home', 'End'].includes(event.key)) { event.preventDefault(); const rtl = root.value?.ownerDocument.defaultView?.getComputedStyle(root.value).direction === 'rtl'; const index = event.key === 'Home' ? 0 : event.key === 'End' ? nodes.length - 1 : (current + (event.key === 'ArrowRight' ? 1 : -1) * (rtl ? -1 : 1) + nodes.length) % nodes.length; nodes[index]?.focus(); return }
     if (item.panel && ['ArrowDown', 'ArrowUp'].includes(event.key)) { event.preventDefault(); cancel(); open.value = item.value; void focusPanel(event.key === 'ArrowUp') }
     else if (event.key === 'Escape') { event.preventDefault(); close(true) }
     else if (event.key === 'Tab' && !event.shiftKey && open.value === item.value && !isMobile.value) { event.preventDefault(); void focusPanel() }
   }
   function panelKey(event: KeyboardEvent) {
+    if (event.defaultPrevented || event.isComposing || event.altKey || event.ctrlKey || event.metaKey) return
     if (event.key === 'Escape') { event.preventDefault(); event.stopPropagation(); close(true); return }
     const nodes = navFocusables(popup.value), index = nodes.indexOf(event.target as HTMLElement)
     if (index < 0 || (event.target as HTMLElement).matches('input,select,textarea')) return

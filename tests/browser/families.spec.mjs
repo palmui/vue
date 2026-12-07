@@ -1,0 +1,27 @@
+import {test,expect} from '@playwright/test'
+test.beforeEach(async({page})=>{await page.goto('/tests/browser/families.html');await expect(page.locator('body')).toHaveAttribute('data-ready','true')})
+test('Vue chips share motion and categories reveal programmatic selection',async({page})=>{
+ await page.emulateMedia({reducedMotion:'no-preference'})
+ const beta=page.getByRole('radio',{name:'Beta'})
+ await beta.click();await expect(beta).toHaveAttribute('aria-checked','true')
+ await expect.poll(()=>beta.evaluate(el=>el.getAnimations().some(a=>a.id==='palm-ui-choice-chip-pop'))).toBe(true)
+ await page.emulateMedia({reducedMotion:'reduce'})
+ await expect.poll(()=>beta.evaluate(el=>el.getAnimations().some(a=>a.id==='palm-ui-choice-chip-pop'))).toBe(false)
+ await page.evaluate(()=>api.setCategory('19'))
+ await expect.poll(()=>page.locator('.palm-ui-category-scroller__viewport').evaluate(el=>el.scrollLeft)).toBeGreaterThan(300)
+})
+test('Vue accordion restores focused content after external update',async({page})=>{
+ const input=page.getByRole('textbox',{name:'General input'}),general=page.getByRole('button',{name:'General'})
+ await input.focus();await page.evaluate(()=>api.setOpen(['b']))
+ await expect(general).toBeFocused();await expect(general).toHaveAttribute('aria-expanded','false')
+ await expect(page.getByRole('button',{name:'Security'})).toHaveAttribute('aria-expanded','true')
+})
+test('Vue elastic slider emits commit and respects disabled fieldset',async({page})=>{
+ const input=page.getByRole('slider',{name:'Volume'}),root=page.locator('.palm-ui-slider')
+ await input.focus();await page.keyboard.press('ArrowRight');await expect(input).toHaveValue('30')
+ expect(await page.evaluate(()=>api.commits)).toEqual([30])
+ await page.evaluate(()=>api.setLocked(true));await expect(input).toBeDisabled()
+ const box=await root.boundingBox();await page.mouse.click(box.x+box.width*.8,box.y+box.height/2)
+ expect(await page.evaluate(()=>api.slider())).toBe(30)
+ expect(await page.evaluate(()=>api.commits)).toEqual([30])
+})

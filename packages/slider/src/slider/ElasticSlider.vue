@@ -15,6 +15,7 @@ const { label, min = 0, max = 100, step = 1, disabled = false, readonly = false,
   form?: string | undefined
 }>()
 const model = defineModel<number>({ default: 0 })
+const emit = defineEmits<{ commit: [value: number] }>()
 const input = useTemplateRef<HTMLInputElement>('input')
 const bounds = computed(() => sliderBounds(min, max, step))
 const current = computed(() => snapSliderValue(model.value, bounds.value))
@@ -35,34 +36,44 @@ interface PointerGesture {
   width: number
   direction: 1 | -1
   dragged: boolean
+  latest?: number | undefined
 }
 let gesture: PointerGesture | undefined
 const dragThreshold = 3
+let disposed = false
+const locked = () => disposed || disabled || readonly || !!input.value?.matches(':disabled')
 
 function syncInput() {
   if (input.value) input.value.value = String(current.value)
 }
 
-function update(value: number) {
+function update(value: number, commit = true): number | undefined {
   const next = snapSliderValue(value, bounds.value)
-  if (!readonly && next !== current.value) model.value = next
+  const changed = !locked() && next !== current.value
+  if (changed) model.value = next
   // The model can veto a native keyboard change. Keep the input and the fill in sync.
   syncInput()
+  if (changed && commit && !disposed) emit('commit', next)
+  return changed ? next : undefined
 }
 
 function updateFromRatio(ratio: number) {
   const { min, max } = bounds.value
-  update(min + clampNumber(ratio, 0, 1) * (max - min))
+  return update(min + clampNumber(ratio, 0, 1) * (max - min), false)
+}
+function keyboard(event: KeyboardEvent) {
+  if (locked() && ['ArrowLeft','ArrowRight','ArrowUp','ArrowDown','Home','End','PageUp','PageDown'].includes(event.key)) event.preventDefault()
 }
 
 function start(event: PointerEvent) {
-  if (disabled || readonly || gesture || !event.isPrimary || event.button !== 0) return
+  if (locked() || gesture || !event.isPrimary || event.button !== 0 || event.defaultPrevented) return
   const target = event.currentTarget as HTMLElement
   const { left, width } = target.getBoundingClientRect()
   if (!width) return
 
   event.preventDefault()
   input.value?.focus({ preventScroll: true })
+  if (locked() || gesture) return
   gesture = {
     target,
     id: event.pointerId,
@@ -81,6 +92,7 @@ function start(event: PointerEvent) {
 function move(event: PointerEvent) {
   const drag = gesture
   if (!drag || event.pointerId !== drag.id) return
+  if (locked()) { clearGesture(); return }
   const delta = event.clientX - drag.startX
   if (!drag.dragged) {
     const horizontal = Math.abs(delta)
@@ -95,7 +107,7 @@ function move(event: PointerEvent) {
   const ratio = drag.startProgress + delta / drag.width * drag.direction
   const excess = (ratio - clampNumber(ratio, 0, 1)) * drag.width * drag.direction
   stretch.value = 6 * excess / (Math.abs(excess) + 24)
-  updateFromRatio(ratio)
+  drag.latest = updateFromRatio(ratio) ?? drag.latest
 }
 
 function clearGesture() {
@@ -109,15 +121,21 @@ function clearGesture() {
 function finish(event: PointerEvent) {
   const drag = gesture
   if (!drag || event.pointerId !== drag.id) return
-  if (event.type === 'pointerup' && !drag.dragged && Math.abs(event.clientY - drag.startY) < dragThreshold) {
-    const ratio = (event.clientX - drag.left) / drag.width
-    updateFromRatio(drag.direction === 1 ? ratio : 1 - ratio)
+  if (event.type === 'pointerup' && !locked()) {
+    const dx = event.clientX - drag.startX, dy = event.clientY - drag.startY
+    if (drag.dragged || (Math.abs(dx) >= dragThreshold && Math.abs(dx) >= Math.abs(dy))) {
+      drag.latest = updateFromRatio(drag.startProgress + dx / drag.width * drag.direction) ?? drag.latest
+    } else if (Math.max(Math.abs(dx), Math.abs(dy)) < dragThreshold) {
+      const ratio = (event.clientX - drag.left) / drag.width
+      drag.latest = updateFromRatio(drag.direction === 1 ? ratio : 1 - ratio) ?? drag.latest
+    }
+    if (gesture === drag && drag.latest !== undefined && !disposed) emit('commit', drag.latest)
   }
   clearGesture()
 }
 
 watch([bounds, () => disabled || readonly], clearGesture)
-onScopeDispose(clearGesture)
+onScopeDispose(() => { disposed = true; clearGesture() })
 const initial = model.value
 useFormReset(input, () => {
   clearGesture()
@@ -152,7 +170,7 @@ useFormReset(input, () => {
       :disabled="disabled"
       :name="name"
       :form="form"
-      @input="update(($event.currentTarget as HTMLInputElement).valueAsNumber)"
+      @keydown="keyboard" @input="update(($event.currentTarget as HTMLInputElement).valueAsNumber)"
     />
     <div class="palm-ui-slider__surface" aria-hidden="true">
       <span class="palm-ui-slider__fill"></span>

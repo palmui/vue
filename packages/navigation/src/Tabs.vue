@@ -20,7 +20,7 @@ const revision = computed(() => JSON.stringify([props.items.map(item => [item.va
 const { position } = useActiveIndicator(root, () => buttonFor(model.value), revision)
 const indicatorStyle = computed(() => position.value ? { '--palm-tabs-x': `${position.value.x}px`, '--palm-tabs-y': `${position.value.y}px`, '--palm-tabs-width': `${position.value.width}px`, '--palm-tabs-height-rect': `${position.value.height}px` } : undefined)
 function onKeydown(event: KeyboardEvent, current: string) {
-  if (!['ArrowRight', 'ArrowLeft', 'Home', 'End'].includes(event.key)) return
+  if (event.defaultPrevented || event.isComposing || event.altKey || event.ctrlKey || event.metaKey || event.shiftKey || !['ArrowRight', 'ArrowLeft', 'Home', 'End'].includes(event.key)) return
   event.preventDefault()
   const rtl = (event.currentTarget as Element).ownerDocument.defaultView?.getComputedStyle(event.currentTarget as Element).direction === 'rtl'
   const next = nextTab(props.items, current, event.key, rtl)

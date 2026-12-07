@@ -14,10 +14,11 @@ function choose(index: number) {
   if (option && !props.disabled && !props.readonly && !option.disabled) model.value = option.value
 }
 function keyboard(event: KeyboardEvent, index: number) {
-  if (!['ArrowLeft', 'ArrowRight', 'ArrowUp', 'ArrowDown', 'Home', 'End'].includes(event.key)) return
+  if (event.defaultPrevented || event.isComposing || event.altKey || event.ctrlKey || event.metaKey || event.shiftKey || !['ArrowLeft', 'ArrowRight', 'ArrowUp', 'ArrowDown', 'Home', 'End'].includes(event.key)) return
   event.preventDefault()
   if (props.disabled || props.readonly || !enabled.value.length) return
-  const rtl = getComputedStyle(event.currentTarget as Element).direction === 'rtl'
+  const target = event.currentTarget as HTMLElement
+  const rtl = target.ownerDocument.defaultView?.getComputedStyle(target).direction === 'rtl'
   const next = choiceKey(enabled.value, index, event.key, rtl)
   if (next === undefined) return
   choose(next)

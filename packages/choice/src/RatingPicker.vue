@@ -25,7 +25,7 @@ const endpointsId = `${labelId}-endpoints`
 const nps = computed(() => variant === 'nps')
 const showEndpoints = computed(() => nps.value && !!(minLabel || maxLabel))
 const options = computed(() => ratingOptions(variant))
-const ratingTone = computed(() => resolveRatingTone(model.value))
+const ratingTone = computed(() => resolveRatingTone(options.value.some(option => option.value === model.value) ? model.value : null))
 
 function select(value: ChoiceChipsValue) {
   if (typeof value === 'number') model.value = value

@@ -58,25 +58,25 @@ jobs:
       - uses: actions/checkout@11bd71901bbe5b1630ceea73d27597364c9af683
         with:
           repository: palmui/navigation
-          ref: 9f40be141e018a0f802335102bda3a6ed06b544f
+          ref: 8f7e2619b058e383a2b04aa775833002ef67a475
           path: .dependencies/navigation
           persist-credentials: false
       - uses: actions/checkout@11bd71901bbe5b1630ceea73d27597364c9af683
         with:
           repository: palmui/disclosure
-          ref: 51cf43db4f6a1c4070ce7af7906a314aa2b047e3
+          ref: 84ec8a63b014392aca47190f2689ee411bd543e9
           path: .dependencies/disclosure
           persist-credentials: false
       - uses: actions/checkout@11bd71901bbe5b1630ceea73d27597364c9af683
         with:
           repository: palmui/choice
-          ref: aeb1d1305e7f487e90644275adf043e9f9ed903d
+          ref: eaea186697b314a7ccc6e0961a9c5157193182b6
           path: .dependencies/choice
           persist-credentials: false
       - uses: actions/checkout@11bd71901bbe5b1630ceea73d27597364c9af683
         with:
           repository: palmui/slider
-          ref: 7e1021c4a59fbf4e0fefef2e0780836674446ce0
+          ref: 2bf03a2caef58427dda3b929b0b38836b3e66baf
           path: .dependencies/slider
           persist-credentials: false
       - name: Pack independent dependencies

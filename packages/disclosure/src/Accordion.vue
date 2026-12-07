@@ -20,7 +20,7 @@ function update(item: AccordionItem, open: boolean) {
 }
 
 function navigate(event: KeyboardEvent) {
-  if (event.defaultPrevented || !['ArrowUp', 'ArrowDown', 'Home', 'End'].includes(event.key)) return
+  if (event.defaultPrevented || event.isComposing || event.altKey || event.ctrlKey || event.metaKey || event.shiftKey || !['ArrowUp', 'ArrowDown', 'Home', 'End'].includes(event.key)) return
   const host = event.currentTarget as HTMLElement
   const triggers = [...host.querySelectorAll<HTMLButtonElement>(':scope > .palm-ui-collapsible > .palm-ui-disclosure__heading > .palm-ui-disclosure__trigger:not(:disabled)')]
   const index = triggers.findIndex(trigger => trigger === event.target)

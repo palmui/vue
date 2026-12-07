@@ -1,7 +1,7 @@
 <script setup lang="ts">
 import { computed, onMounted, onScopeDispose, useTemplateRef, watch } from 'vue'
 import { IconCheck, IconPlus } from '@tabler/icons-vue'
-import { selectedChoices, chooseChip, enabledChoices, choiceTabStop, choiceKey } from '@palmui/choice'
+import { selectedChoices, chooseChip, enabledChoices, choiceTabStop, choiceKey, createChoiceMotion } from '@palmui/choice'
 import type { ChoiceChipOption, ChoiceChipsProps, ChoiceChipsValue } from './choice-chips.types.js'
 
 const { options, label, mode = 'multiple', variant = 'solid', disabled = false, animate = true } =
@@ -20,61 +20,34 @@ function choose(option: ChoiceChipOption) {
 }
 
 function keyboard(event: KeyboardEvent, index: number) {
-  if (!single.value || !['ArrowLeft', 'ArrowRight', 'ArrowUp', 'ArrowDown', 'Home', 'End'].includes(event.key)) return
+  if (event.defaultPrevented || event.isComposing || event.altKey || event.ctrlKey || event.metaKey || event.shiftKey || !single.value || !['ArrowLeft', 'ArrowRight', 'ArrowUp', 'ArrowDown', 'Home', 'End'].includes(event.key)) return
   const indices = enabled.value
   const position = indices.indexOf(index)
   if (position < 0) return
   event.preventDefault()
-  const rtl = getComputedStyle(event.currentTarget as Element).direction === 'rtl'
+  const target = event.currentTarget as HTMLElement
+  const rtl = target.ownerDocument.defaultView?.getComputedStyle(target).direction === 'rtl'
   const next = choiceKey(indices, index, event.key, rtl)
   if (next === undefined) return
   choose(options[next]!)
   root.value?.querySelectorAll<HTMLButtonElement>('.palm-ui-choice-chip')[next]?.focus()
 }
 
-const animationId = 'palm-ui-choice-chip-pop'
-function stopPop(element: HTMLElement) {
-  for (const animation of element.getAnimations()) if (animation.id === animationId) animation.cancel()
-}
-
 let disposeMotion: (() => void) | undefined
 onMounted(() => {
   const host = root.value
-  const view = host?.ownerDocument.defaultView
-  if (!host || !view || typeof host.animate !== 'function') return
-  const preference = view.matchMedia('(prefers-reduced-motion: reduce)')
-  const stopAll = () => host.querySelectorAll<HTMLButtonElement>('.palm-ui-choice-chip').forEach(stopPop)
-  const preferenceChanged = () => { if (preference.matches) stopAll() }
-  preference.addEventListener('change', preferenceChanged)
-
-  const stop = watch([selected, () => animate, () => disabled], ([next, motion, groupDisabled], [previous]) => {
-    if (!motion || groupDisabled || preference.matches) {
-      stopAll()
-      return
-    }
-    const css = view.getComputedStyle(host)
-    const time = css.getPropertyValue('--palm-choice-chip-motion-duration').trim()
-    const duration = Number.parseFloat(time) * (time.endsWith('ms') ? 1 : 1000)
-    if (!Number.isFinite(duration) || duration <= 0) return
-    const easing = css.getPropertyValue('--palm-motion-easing-standard').trim() || 'ease-out'
-    host.querySelectorAll<HTMLButtonElement>('.palm-ui-choice-chip').forEach((button, index) => {
-      const option = options[index]
-      if (!option || button.disabled || next.has(option.value) === previous.has(option.value)) return
-      stopPop(button)
-      const animation = button.animate([
-        { scale: '1', easing },
-        { scale: '1.12', offset: .35, easing },
-        { scale: '1' },
-      ], { duration })
-      animation.id = animationId
-    })
-  }, { flush: 'post' })
-
-  disposeMotion = () => {
-    stop()
-    stopAll()
-    preference.removeEventListener('change', preferenceChanged)
+  if (!host) return
+  const motion = createChoiceMotion<ChoiceChipOption['value']>(host)
+  const update = () => {
+    const buttons = [...host.querySelectorAll<HTMLButtonElement>('.palm-ui-choice-chip')]
+    motion.update(options.flatMap((option, index) => {
+      const button = buttons[index]
+      return button ? [{ value: option.value, button }] : []
+    }), selected.value, animate && !disabled)
   }
+  update()
+  const stop = watch([selected, () => options, () => animate, () => disabled], update, { flush: 'post' })
+  disposeMotion = () => { stop(); motion.destroy() }
 })
 onScopeDispose(() => disposeMotion?.())
 </script>

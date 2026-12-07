@@ -1,6 +1,7 @@
 <script setup lang="ts">
-import { computed, shallowRef, useId, useTemplateRef, watch } from 'vue'
+import { computed, nextTick, shallowRef, useId, useTemplateRef, watch } from 'vue'
 import { IconChevronDown, IconPlus } from '@tabler/icons-vue'
+import { focusDisclosureTrigger } from '@palmui/disclosure'
 import type { DisclosureHeadingLevel, DisclosureIndicator } from './disclosure.types.js'
 
 const {
@@ -27,24 +28,37 @@ defineSlots<{
 const localOpen = shallowRef(defaultOpen)
 const open = computed(() => model.value ?? localOpen.value)
 const panelId = `palm-ui-disclosure-${useId()}`
+const root = useTemplateRef<HTMLElement>('root')
 const trigger = useTemplateRef<HTMLButtonElement>('trigger')
 const panel = useTemplateRef<HTMLElement>('panel')
 
-function toggle() {
-  if (disabled) return
+function toggle(event: MouseEvent) {
+  if (disabled || event.defaultPrevented || trigger.value?.matches(':disabled')) return
   const next = !open.value
   localOpen.value = next
   model.value = next
 }
 
-watch(open, expanded => {
-  const body = panel.value
-  if (!expanded && body?.contains(body.ownerDocument.activeElement)) trigger.value?.focus({ preventScroll: true })
+watch(open, (expanded, _, onCleanup) => {
+  const body = panel.value, host = root.value
+  if (expanded || !body || !host || !body.contains(body.ownerDocument.activeElement)) return
+  const doc = body.ownerDocument, previousFocus = doc.activeElement
+  let canceled = false
+  onCleanup(() => { canceled = true })
+  void nextTick(() => {
+    if (canceled || open.value || !host.isConnected || (doc.activeElement !== previousFocus && doc.activeElement !== doc.body)) return
+    const group = host.parentElement?.matches('.palm-ui-accordion') ? host.parentElement : null
+    const button = trigger.value
+    const fallback = button?.matches(':disabled') && group
+      ? group.querySelector<HTMLButtonElement>(':scope > .palm-ui-collapsible > .palm-ui-disclosure__heading > .palm-ui-disclosure__trigger:not(:disabled)')
+      : button
+    focusDisclosureTrigger(fallback, group ?? host)
+  })
 })
 </script>
 
 <template>
-  <div class="palm-ui-collapsible" :data-open="open || undefined" :data-animate="animate || undefined">
+  <div ref="root" class="palm-ui-collapsible" :data-open="open || undefined" :data-animate="animate || undefined">
     <component :is="headingLevel ? `h${headingLevel}` : 'div'" class="palm-ui-disclosure__heading">
       <button
         ref="trigger"

@@ -19,7 +19,7 @@ function update(value: SliderValue | undefined) {
 <template>
   <ElasticSlider v-if="elastic" v-bind="$attrs" :label="label ?? 'Значение'" :min="min" :max="max" :step="step"
     :disabled="disabled" :readonly="readonly" :name="name" :form="form"
-    :model-value="typeof suppliedValue === 'number' ? suppliedValue : 0" @update:model-value="update" />
+    :model-value="typeof suppliedValue === 'number' ? suppliedValue : 0" @update:model-value="update" @commit="emit('commit', $event as Value)" />
   <TrackSlider v-else v-bind="{ ...$attrs, ...props }" :model-value="model"
     @update:model-value="update" @commit="emit('commit', $event as Value)" />
 </template>
