@@ -40,7 +40,7 @@ jobs:
       - uses: actions/checkout@11bd71901bbe5b1630ceea73d27597364c9af683
         with:
           repository: palmui/forms
-          ref: 90f9737dd617d4bb7d304a2d70542da6d93eb13d
+          ref: 9488112fa6bc25c8f63bbf4315de29e17132efb2
           path: .dependencies/forms
           persist-credentials: false
       - uses: actions/checkout@11bd71901bbe5b1630ceea73d27597364c9af683

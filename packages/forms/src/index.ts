@@ -21,3 +21,7 @@ export type { EmailInputProps, EmailInputState, EmailInputVariant } from './emai
 export type { PhoneInputProps, PhoneInputState, PhoneCountry, PhoneCountryOption, PhoneCountryDisplay, PhoneInputVariant } from './phone-input/types.js';
 export type { OtpInputProps, OtpInputType, OtpInputStatus } from './otp-input/types.js';
 export type { PasswordInputProps, PasswordInputSlotContext, PasswordStrengthVariant, PasswordStrengthScore, PasswordStrengthContext, PasswordStrengthState, PasswordStrengthEstimator } from './password-input/types.js';
+
+export { default as TagInput } from './TagInput.vue';
+export { tagInputLabels } from '@palmui/forms';
+export type { TagInputProps, TagInputSuggestion, TagInputBackspace, TagInputLabels, TagInputRejectReason } from './tag-input/types.js';

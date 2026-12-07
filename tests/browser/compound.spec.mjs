@@ -18,3 +18,22 @@ test('default password estimator runs in a packaged worker and publishes only a 
  expect(workerUrls.some(url=>url.startsWith('blob:')||url.startsWith('data:'))).toBe(true);
  await page.evaluate(()=>window.api.destroy());
 });
+
+test('TagInput uses canonical suggestions, reports rejections, edits and submits repeated form values',async({page})=>{
+ const box=page.locator('.palm-ui-tag-input'), input=box.getByRole('combobox',{name:'Tags'});
+ await input.fill('cafe'); await input.press('Enter');
+ await expect.poll(()=>page.evaluate(()=>window.api.rejections.at(-1)?.[1])).toBe('duplicate');
+ await input.fill('Type'); await input.press('ArrowDown'); await input.press('Enter');
+ await expect.poll(()=>page.evaluate(()=>window.api.values().tags)).toEqual(['Café','TypeScript']);
+ await input.fill('blocked'); await input.press('Enter');
+ await expect.poll(()=>page.evaluate(()=>window.api.rejections.at(-1)?.[1])).toBe('notInList');
+ await input.fill(''); await input.press('ArrowLeft');
+ await page.keyboard.press('F2');
+ const editor=box.locator('input.palm-ui-tag-input__editor:not(.palm-ui-tag-input__draft)');
+ await expect(editor).toBeFocused();
+ await editor.fill('JS'); await editor.press('Enter');
+ await expect.poll(()=>page.evaluate(()=>window.api.values().tags)).toEqual(['Café','JS']);
+ expect(await page.evaluate(()=>new FormData(document.getElementById('form')).getAll('tags'))).toEqual(['Café','JS']);
+ await page.evaluate(()=>document.getElementById('form').reset());
+ await expect.poll(()=>page.evaluate(()=>window.api.values().tags)).toEqual(['Café']);
+});

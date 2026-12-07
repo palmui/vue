@@ -31,3 +31,13 @@ test('compound fields are exported and render without worker or browser globals'
  assert.equal((otp.match(/data-index=/g)??[]).length,4);
  assert.match(await render(PasswordInput,{modelValue:'secret',label:'Password'}),/type="password"/);
 });
+
+test('TagInput has a stable aggregate export and SSR-safe native form controls',async()=>{
+ const {TagInput}=await import('@palmui/vue-forms');
+ assert.equal(aggregate.TagInput,TagInput);
+ const html=await render(TagInput,{label:'Tags',name:'tags',modelValue:['Café','Vue'],suggestions:['Café','Vue','TypeScript']});
+ assert.match(html,/role="combobox"/);
+ assert.equal((html.match(/type="hidden"/g)??[]).length,2);
+ assert.match(html,/name="tags"/);
+ assert.match(html,/value="Café"/);
+});
