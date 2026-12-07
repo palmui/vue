@@ -10,7 +10,7 @@ const props = withDefaults(defineProps<SliderProps>(), {
   min: 0, max: 100, step: 1, orientation: 'horizontal', size: 'md', tone: 'accent',
   showValue: 'auto', showValueLabel: true,
 })
-const model = defineModel<SliderValue>()
+const model = defineModel<SliderValue | undefined>()
 const emit = defineEmits<{ commit: [value: SliderValue] }>()
 const attrs = useAttrs()
 const id = useId()
