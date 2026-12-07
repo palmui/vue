@@ -1,0 +1,3 @@
+# @palmui/vue-select
+
+The existing generic Select component, default and alternative presentations, grouping, multiple selection, virtual rows and cascade views. Import @palmui/tokens/palm.css, @palmui/styles/index.css and @palmui/select/styles.css. The independent package owns loading/debounce/cancellation/pagination, selection algorithms, nested lookup, cascade paths and virtual window geometry. Vue continues to own the full rendering, keyboard interaction, controlled model, selected record cache and selected-row popup alignment. No duplicate data loader or geometry window algorithm. A complete independent native DOM select renderer is not yet included.

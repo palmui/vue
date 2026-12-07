@@ -1,0 +1,24 @@
+<!doctype html><html lang="en" data-palm-theme="midnight"><head><meta charset="utf-8"><title>Extracted adapters</title></head><body><main id="app"></main><script type="module">
+import '@palmui/tokens/palm.css';
+import '@palmui/styles/index.css';
+import '@palmui/forms/styles.css';
+import '@palmui/popover/styles.css';
+import '@palmui/select/styles.css';
+import { createApp,h,shallowRef } from 'vue';
+import { Field,Input,NumberInput,CurrencyInput } from '@palmui/vue-forms';
+import { Popover,DropdownMenu,Tooltip } from '@palmui/vue-popover';
+import { Select } from '@palmui/vue-select';
+const number=shallowRef(0),text=shallowRef(''),currency=shallowRef(12),selection=shallowRef(null),remote=shallowRef(null);
+const app=createApp({setup:()=>()=>h('div',{style:'display:grid;gap:24px;padding:24px;max-width:400px'},[
+ h(Field,{label:'Name'},{default:scope=>h(Input,{id:scope.id,modelValue:text.value,'onUpdate:modelValue':v=>text.value=v})}),
+ h(NumberInput,{modelValue:number.value,'onUpdate:modelValue':v=>number.value=v,step:.1,'aria-label':'Number'}),
+ h(CurrencyInput,{modelValue:currency.value,'onUpdate:modelValue':v=>currency.value=v,label:'Currency',currency:'USD',locale:'en-US'}),
+ h(Popover,{label:'Open panel',title:'Settings',initialFocus:'input'},{default:()=>h('input',{'aria-label':'Panel field'})}),
+ h(DropdownMenu,{label:'Actions',groups:[{id:'one',items:[{id:'edit',label:'Edit'}]}]}),
+ h(Tooltip,{text:'Help',openDelay:0,closeDelay:0},{default:()=>[h('button','Tip')]}),
+ h(Select,{label:'Choice',modelValue:selection.value,'onUpdate:modelValue':v=>selection.value=v,options:[{label:'One',value:1},{label:'Two',value:2}]}),
+ h(Select,{label:'Remote',modelValue:remote.value,'onUpdate:modelValue':v=>remote.value=v,options:async()=>({data:[{label:'Loaded',value:3}]})}),
+])});
+app.mount('#app');window.api={number:()=>number.value,selection:()=>selection.value,remote:()=>remote.value,destroy:()=>app.unmount()};
+document.body.dataset.ready='true';
+</script></body></html>

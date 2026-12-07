@@ -10,7 +10,7 @@
     "node": ">=20.19"
   },
   "scripts": {
-    "build": "npm run build --workspace @palmui/vue-core && npm run build --workspace @palmui/vue-modal && npm run build --workspace @palmui/vue-primitives && npm run build --workspace @palmui/vue",
+    "build": "npm run build --workspace @palmui/vue-core && npm run build --workspace @palmui/vue-modal && npm run build --workspace @palmui/vue-primitives && npm run build --workspace @palmui/vue-forms && npm run build --workspace @palmui/vue-popover && npm run build --workspace @palmui/vue-select && npm run build --workspace @palmui/vue",
     "test": "npm run build && node --test tests/*.test.mjs",
     "test:browser": "playwright test",
     "serve": "vite --host 127.0.0.1 --port 5174 --strictPort"

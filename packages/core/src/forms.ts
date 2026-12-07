@@ -12,7 +12,6 @@ export function useFormReset(
     // Read the current owner for every event. Native input ownership can
     // change without replacing the input or its form element.
     onCleanup(listenFormReset(element, reset, () => {
-      if ('form' in element) return resolveFormOwner(element);
       const id = toValue(owner);
       if (id === undefined) return resolveFormOwner(element);
       const root = element.getRootNode();

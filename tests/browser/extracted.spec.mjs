@@ -1,0 +1,28 @@
+import {test,expect} from '@playwright/test';
+test.beforeEach(async({page})=>{await page.goto('/tests/browser/extracted.html');await expect(page.locator('body')).toHaveAttribute('data-ready','true');});
+test('form adapters retain native input and exact decimal steps',async({page})=>{
+ await page.getByRole('textbox',{name:'Name',exact:true}).fill('Palm');
+ const input=page.getByRole('spinbutton',{name:'Number',exact:true});
+ await input.focus();await page.keyboard.press('ArrowUp');await page.keyboard.press('ArrowUp');await page.keyboard.press('ArrowUp');
+ expect(await page.evaluate(()=>window.api.number())).toBe(.3);
+ await expect(input).toHaveValue('0.3');
+});
+test('Vue popover and tooltip consume independent DOM bindings',async({page})=>{
+ const trigger=page.getByRole('button',{name:'Open panel',exact:true});
+ await trigger.click();
+ await expect(page.getByRole('dialog',{name:'Settings'})).toBeVisible();
+ await expect(page.getByRole('textbox',{name:'Panel field'})).toBeFocused();
+ await page.keyboard.press('Escape');
+ await expect(page.getByRole('dialog',{name:'Settings'})).toBeHidden();
+ await page.getByRole('button',{name:'Tip',exact:true}).focus();
+ await expect(page.getByRole('tooltip')).toHaveText('Help');
+ await page.keyboard.press('Escape');await expect(page.getByRole('tooltip')).toBeHidden();
+});
+test('Select uses the extracted data source and selection algorithms',async({page})=>{
+ await page.getByRole('combobox',{name:'Choice',exact:true}).click();
+ await page.getByRole('option',{name:'Two',exact:true}).click();
+ expect(await page.evaluate(()=>window.api.selection())).toBe(2);
+ await page.getByRole('combobox',{name:'Remote',exact:true}).click();
+ await page.getByRole('option',{name:'Loaded',exact:true}).click();
+ expect(await page.evaluate(()=>window.api.remote())).toBe(3);
+});

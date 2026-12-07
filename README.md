@@ -21,3 +21,11 @@ See [modal package documentation](packages/modal/README.md) for controlled state
 Before npm publication, build and pack `palmui/core`, `palmui/tokens`, `palmui/styles` and `palmui/modal`, then install those tarballs in the workspace with `npm install --ignore-scripts --no-save /path/to/*.tgz` (specify only the four independent packages). CI uses pinned public revisions. Run `npm test` and `npm run test:browser` after installing Chromium.
 
 The store binding preserves snapshot identity; components subscribe at mount, unsubscribe with their scopes, and never subscribe during SSR. Provide matching initial snapshots for hydration. Independent adapter npm releases are pending.
+
+## Forms, popover and select adapters
+
+- `@palmui/vue-forms`: Field, Input, InputGroup, NumberInput and CurrencyInput; independent form algorithms and styles.
+- `@palmui/vue-popover`: Popover, DropdownMenu, Tooltip, directives and shared positioning adapter.
+- `@palmui/vue-select`: Select, default/alternative/cascade presentation and cancellable independent data loader.
+
+The first extraction preserves existing Vue editing and rendering behavior; remaining framework-specific interaction logic will be migrated in subsequent slices. Build and CI consume pinned archives of the new public packages.
