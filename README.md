@@ -4,7 +4,7 @@ A single Vue 3.5+ npm workspace with independently publishable adapters and an a
 
 - `packages/core` / `@palmui/vue-core`: scoped bindings for framework-independent controllers.
 - `packages/modal` / `@palmui/vue-modal`: Dialog, Drawer, ModalProvider and content context, backed by the independent `@palmui/modal`.
-- `packages/primitives` / `@palmui/vue-primitives`: Avatar, AvatarGroup, Badge, Progress, Spinner, with shared token-driven CSS.
+- `packages/primitives` / `@palmui/vue-primitives`: Avatar, AvatarGroup, Badge, Progress, Spinner, Button, IconButton and Breadcrumb components, with shared token-driven CSS.
 - `packages/vue` / `@palmui/vue`: aggregate entry point.
 
 The Vanilla package owns behavior, state, types and DOM integration independent of Vue. Vue owns rendering, props, emits, slots, dependency injection and scoped subscriptions. Do not duplicate component algorithms or CSS. Vue is always external and a peer dependency.

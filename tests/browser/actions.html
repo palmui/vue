@@ -1,0 +1,36 @@
+<!doctype html>
+<html lang="en" data-palm-theme="midnight">
+<head><meta charset="utf-8"><title>Palm UI button and breadcrumb contract</title></head>
+<body><main id="app"></main><script type="module">
+import '@palmui/tokens/palm.css';
+import '@palmui/styles/index.css';
+import { createApp, h, shallowRef, nextTick } from 'vue';
+import { Button, IconButton, Breadcrumb, BreadcrumbList, BreadcrumbItem, BreadcrumbLink, BreadcrumbPage, BreadcrumbSeparator } from '@palmui/vue-primitives';
+const props = shallowRef({ type: 'submit', variant: 'text', effect: 'underline-center' });
+const icon = shallowRef(false), control = shallowRef(null);
+let clicks = 0, submits = 0, parentClicks = 0;
+const app = createApp({ setup: () => () => h('div', [
+  h('form', { onSubmit: event => { event.preventDefault(); submits++; }, onClick: () => parentClicks++ }, [
+    h('input', { 'aria-label': 'Name' }),
+    h(Button, { ...props.value, ref: control, onClick: () => clicks++ }, {
+      default: ({ loading, disabled }) => loading ? 'Working' : disabled ? 'Unavailable' : 'Save',
+      leading: () => '+',
+    }),
+  ]),
+  h(IconButton, { label: 'Close', ariaDisabled: icon.value, onClick: () => clicks++ }, () => '×'),
+  h(Breadcrumb, { label: 'Location' }, { default: () => h(BreadcrumbList, {}, { default: () => [
+    h(BreadcrumbItem, {}, { default: () => h(BreadcrumbLink, { href: '#home' }, { default: () => 'Home' }) }),
+    h(BreadcrumbSeparator),
+    h(BreadcrumbItem, {}, { default: () => h(BreadcrumbPage, {}, { default: () => 'Current' }) }),
+  ] }) }),
+]) });
+app.mount('#app');
+window.api = {
+  update: async value => { props.value = { ...props.value, ...value }; await nextTick(); },
+  iconDisabled: async value => { icon.value = value; await nextTick(); },
+  counts: () => ({ clicks, submits, parentClicks }),
+  focus: () => control.value.focus(),
+  blur: () => control.value.blur(),
+};
+document.body.dataset.ready = 'true';
+</script></body></html>

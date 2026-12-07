@@ -34,7 +34,7 @@ jobs:
       - uses: actions/checkout@11bd71901bbe5b1630ceea73d27597364c9af683
         with:
           repository: palmui/styles
-          ref: a83d70fb5d7b7d7603b60ffc36532ccc4089670e
+          ref: a9b4888ada31c1969fcf4362b0880112896745c9
           path: .dependencies/styles
           persist-credentials: false
       - name: Pack independent dependencies

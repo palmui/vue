@@ -63,3 +63,53 @@ test('spinner normalizes invalid delay and speed and never starts server timers'
   assert.doesNotMatch(await render(Spinner, { active: true, delay: 500 }), /role="status"/);
   assert.doesNotMatch(await render(Spinner, { active: false }), /role="status"/);
 });
+
+test('button preserves native semantics, slot state and the visual loading contract', async () => {
+  const { Button, IconButton } = await import('@palmui/vue-primitives');
+  const html = await render(Button, { loading: true, type: 'submit', variant: 'text', effect: 'underline-center' }, {
+    default: ({ loading, disabled }) => loading && disabled ? 'Working' : 'Unexpected',
+    leading: () => 'Icon',
+  });
+  assert.match(html, /<button[^>]+type="submit"/);
+  assert.match(html, /\sdisabled(?:[\s=>])/);
+  assert.match(html, /aria-busy="true"/);
+  assert.match(html, /data-effect="underline-center"/);
+  assert.match(html, /palm-ui-button__loader/);
+  assert.match(html, /Working/);
+  assert.match(html, /palm-ui-button__icon" aria-hidden="true"/);
+  assert.doesNotMatch(html, /Unexpected/);
+  const icon = await render(IconButton, { label: 'Close', ariaDisabled: true }, { default: () => '×' });
+  assert.match(icon, /aria-label="Close"/);
+  assert.match(icon, /aria-disabled="true"/);
+  assert.match(icon, /palm-ui-button--icon/);
+  assert.doesNotMatch(icon, /\sdisabled(?:[\s=>])/);
+});
+test('button variants resolve underline effects and tonal priority consistently', async () => {
+  const { Button, buttonEffects, iconButtonEffects, isUnderlineButtonEffect } = await import('@palmui/vue-primitives');
+  const aggregate = await import('@palmui/vue');
+  assert.equal(aggregate.Button, Button);
+  assert.ok(buttonEffects.includes('phenomenon'));
+  assert.ok(!iconButtonEffects.includes('phenomenon'));
+  assert.equal(isUnderlineButtonEffect('underline-left'), true);
+  assert.equal(isUnderlineButtonEffect(null), false);
+  assert.doesNotMatch(await render(Button, { variant: 'primary', effect: 'underline-left' }), /data-effect=/);
+  const toned = await render(Button, { variant: 'text', tone: 'blue', effect: 'underline-left' });
+  assert.match(toned, /palm-ui-tone--blue/);
+  assert.doesNotMatch(toned, /data-effect=/);
+});
+test('breadcrumb emits semantic list, current page and decorative separator; router href is preserved', async () => {
+  const { Breadcrumb, BreadcrumbList, BreadcrumbItem, BreadcrumbLink, BreadcrumbPage, BreadcrumbSeparator, BreadcrumbEllipsis } = await import('@palmui/vue-primitives');
+  const Router = { inheritAttrs: false, setup(_props, { attrs, slots }) { return () => h('a', { href: '/resolved', ...attrs }, slots.default?.()); } };
+  const html = await render(Breadcrumb, { label: 'Location' }, { default: () => h(BreadcrumbList, {}, { default: () => [
+    h(BreadcrumbItem, {}, { default: () => h(BreadcrumbLink, { as: Router }, { default: () => 'Home' }) }),
+    h(BreadcrumbSeparator, {}, { default: () => '/' }),
+    h(BreadcrumbItem, {}, { default: () => h(BreadcrumbEllipsis) }),
+    h(BreadcrumbItem, {}, { default: () => h(BreadcrumbPage, {}, { default: () => 'Current' }) }),
+  ] }) });
+  assert.match(html, /<nav[^>]+aria-label="Location"/);
+  assert.match(html, /<ol[^>]+palm-ui-breadcrumb-list/);
+  assert.match(html, /href="\/resolved"/);
+  assert.match(html, /aria-current="page"/);
+  assert.match(html, /role="presentation" aria-hidden="true"/);
+  assert.match(html, /palm-ui-breadcrumb-ellipsis" aria-hidden="true"/);
+});
