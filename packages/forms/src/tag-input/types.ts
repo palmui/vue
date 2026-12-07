@@ -4,31 +4,31 @@ export { tagInputLabels } from '@palmui/forms'
 export type { TagInputSuggestion, TagInputBackspace, TagInputLabels, TagInputRejectReason } from '@palmui/forms'
 
 export interface TagInputProps {
-  label?: string
-  hint?: string
-  error?: string
-  placeholder?: string
-  name?: string
-  form?: string
-  defaultValue?: readonly string[]
-  suggestions?: readonly (string | TagInputSuggestion)[]
-  delimiters?: readonly string[]
-  max?: number
-  validate?: (tag: string, tags: readonly string[]) => boolean | string
-  transform?: (tag: string) => string
-  appearance?: Appearance
-  size?: FieldSize
-  chipVariant?: 'solid' | 'outline'
-  backspace?: TagInputBackspace
-  editable?: boolean
-  addOnBlur?: boolean
-  addOnPaste?: boolean
-  allowDuplicates?: boolean
-  restrictToSuggestions?: boolean
-  openOnFocus?: boolean
-  clearable?: boolean
-  disabled?: boolean
-  readonly?: boolean
-  required?: boolean
-  labels?: Partial<TagInputLabels>
+  label?: string | undefined
+  hint?: string | undefined
+  error?: string | undefined
+  placeholder?: string | undefined
+  name?: string | undefined
+  form?: string | undefined
+  defaultValue?: readonly string[] | undefined
+  suggestions?: readonly (string | TagInputSuggestion)[] | undefined
+  delimiters?: readonly string[] | undefined
+  max?: number | undefined
+  validate?: ((tag: string, tags: readonly string[]) => boolean | string) | undefined
+  transform?: ((tag: string) => string) | undefined
+  appearance?: Appearance | undefined
+  size?: FieldSize | undefined
+  chipVariant?: 'solid' | 'outline' | undefined
+  backspace?: TagInputBackspace | undefined
+  editable?: boolean | undefined
+  addOnBlur?: boolean | undefined
+  addOnPaste?: boolean | undefined
+  allowDuplicates?: boolean | undefined
+  restrictToSuggestions?: boolean | undefined
+  openOnFocus?: boolean | undefined
+  clearable?: boolean | undefined
+  disabled?: boolean | undefined
+  readonly?: boolean | undefined
+  required?: boolean | undefined
+  labels?: Partial<TagInputLabels> | undefined
 }

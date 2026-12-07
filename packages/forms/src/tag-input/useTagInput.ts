@@ -14,7 +14,14 @@ export function useTagInput(
   const issue = shallowRef('')
   const status = shallowRef('')
   const locked = computed(() => Boolean(props.disabled || props.readonly))
-  const rules = computed(() => createTagInputRules(props))
+  const rules = computed(() => createTagInputRules({
+    ...(props.suggestions !== undefined ? { suggestions: props.suggestions } : {}),
+    ...(props.max !== undefined ? { max: props.max } : {}),
+    ...(props.allowDuplicates !== undefined ? { allowDuplicates: props.allowDuplicates } : {}),
+    ...(props.restrictToSuggestions !== undefined ? { restrictToSuggestions: props.restrictToSuggestions } : {}),
+    ...(props.transform !== undefined ? { transform: props.transform } : {}),
+    ...(props.validate !== undefined ? { validate: props.validate } : {}),
+  }))
   const atLimit = computed(() => rules.value.max > 0 && values.value.length >= rules.value.max)
   const messages = computed(() => ({ ...tagInputLabels, ...props.labels }))
   const suggestions = computed(() => rules.value.suggestions)
