@@ -1,7 +1,6 @@
 <script setup lang="ts">
-import { computed, nextTick, shallowRef, useTemplateRef, watch } from 'vue'
-import { tourIndex, tourPadding, tourPosition, tourLabels, type TourLabels } from '@palmui/feedback'
-import { listenToViewport, viewportBounds } from '@palmui/core'
+import { computed, nextTick, onScopeDispose, shallowRef, useTemplateRef, watch } from 'vue'
+import { tourIndex, observeTourPlacement, tourLabels, type TourLabels, type TourPlacement } from '@palmui/feedback'
 import { IconX } from '@tabler/icons-vue'
 import { Button } from '@palmui/vue-primitives'
 import { Dialog } from '@palmui/vue-modal'
@@ -23,62 +22,57 @@ const index = computed(() => tourIndex(step.value, steps.length))
 const current = computed(() => steps[index.value])
 const visible = computed({ get: () => open.value && !!current.value, set: value => { open.value = value } })
 const panel = useTemplateRef<HTMLElement>('card')
-const bounds = shallowRef<DOMRectReadOnly>()
-const position = shallowRef<{ x: number; y: number }>()
-const padding = computed(() => tourPadding(spotlightPadding))
+const placement = shallowRef<TourPlacement>()
+const position = computed(() => placement.value)
 const spotlight = computed(() => {
-  const rect = bounds.value
-  if (!rect) return
-  return { left: `${rect.left - padding.value}px`, top: `${rect.top - padding.value}px`,
-    width: `${rect.width + padding.value * 2}px`, height: `${rect.height + padding.value * 2}px` }
+  const rect = placement.value?.spotlight
+  return rect ? { left: rect.left + 'px', top: rect.top + 'px', width: rect.width + 'px', height: rect.height + 'px' } : undefined
 })
+let dismissal = 0
+let disposed = false
+onScopeDispose(() => { disposed = true; dismissal++ })
 
-watch([visible, current, panel, padding], async ([show, item, card], _, onCleanup) => {
-  bounds.value = undefined
-  position.value = undefined
+watch([visible, current, panel, () => spotlightPadding], async ([show, item, card, padding], _, onCleanup) => {
+  placement.value = undefined
   if (!show || !item || !card) return
-  const document = card.ownerDocument
-  const view = document.defaultView
-  if (!view) return
-  const anchor = item.target
-  let target: HTMLElement | null = null
-  if (typeof anchor === 'string') {
-    try { target = document.querySelector<HTMLElement>(anchor) } catch { target = null }
-  } else target = typeof anchor === 'function' ? anchor() : anchor ?? null
-  if (!target?.getClientRects().length) return
-
-  if (target.ownerDocument !== document) return
   let cancelled = false
-  function update(): void {
-    if (cancelled || !target?.isConnected || !target.getClientRects().length) {
-      bounds.value = undefined
-      position.value = undefined
-      return
-    }
-    const rect = target.getBoundingClientRect()
-    const result = tourPosition(rect, { width: card!.offsetWidth, height: card!.offsetHeight }, viewportBounds(view!), padding.value)
-    bounds.value = result ? rect : undefined
-    position.value = result
-  }
-  const observer = view.ResizeObserver ? new view.ResizeObserver(update) : undefined
-  observer?.observe(target)
-  observer?.observe(card)
-  const release = listenToViewport(view, update, update, update)
-  onCleanup(() => { cancelled = true; observer?.disconnect(); release() })
+  let binding: ReturnType<typeof observeTourPlacement> | undefined
+  onCleanup(() => { cancelled = true; binding?.destroy() })
   await nextTick()
-  if (cancelled || !target.isConnected) return
-  const rect = target.getBoundingClientRect()
-  const viewport = viewportBounds(view)
-  if (rect.top < viewport.top || rect.bottom > viewport.top + viewport.height) target.scrollIntoView({ block: 'center', behavior: 'instant' })
-  update()
-}, { flush: 'post' })
+  if (cancelled || !card.isConnected) return
+  binding = observeTourPlacement({
+    card, surface: card.closest('dialog') ?? card, target: item.target, padding,
+    onPlacement: result => { if (!cancelled) placement.value = result },
+  })
+  if (cancelled) binding.destroy()
+}, { flush: 'post', immediate: true })
 
+watch(index, async (value, previous) => {
+  const card = panel.value
+  const document = card?.ownerDocument
+  const focused = document?.activeElement
+  if (value !== 0 || previous <= 0 || !card || !focused || !card.contains(focused) || !focused.matches('.palm-ui-tour__back')) return
+  await nextTick()
+  if (!disposed && visible.value && index.value === 0 && card.isConnected && (!focused.isConnected || !focused.getClientRects().length) &&
+      (document?.activeElement === document?.body || document?.activeElement === focused || document?.activeElement === null)) {
+    card.querySelector<HTMLElement>('.palm-ui-tour__next')?.focus({ preventScroll: true })
+  }
+})
+async function dismiss(reason: 'finish' | 'skip') {
+  if (!visible.value) return
+  const request = ++dismissal
+  visible.value = false
+  await nextTick()
+  if (disposed || request !== dismissal || open.value) return
+  if (reason === 'finish') emit('finish')
+  else emit('skip')
+}
 function back(): void { if (index.value > 0) step.value = index.value - 1 }
 function next(): void {
   if (index.value < steps.length - 1) step.value = index.value + 1
-  else { visible.value = false; emit('finish') }
+  else void dismiss('finish')
 }
-function skip(): void { visible.value = false; emit('skip') }
+function skip(): void { void dismiss('skip') }
 function handleKeys(event: KeyboardEvent): void {
   if (event.defaultPrevented || event.isComposing || event.shiftKey || event.altKey || event.ctrlKey || event.metaKey
     || event.target instanceof Element && event.target.closest('input, textarea, select, [contenteditable]')) return
@@ -108,7 +102,7 @@ function handleKeys(event: KeyboardEvent): void {
       <div class="palm-ui-feedback-actions">
         <Button variant="ghost" size="sm" @click="skip">{{ copy.skip }}</Button>
         <span v-if="progress === 'fraction'" class="palm-ui-tour__fraction">{{ index + 1 }} / {{ steps.length }}</span>
-        <Button v-if="index > 0" variant="ghost" size="sm" @click="back">{{ copy.back }}</Button>
+        <Button v-if="index > 0" class="palm-ui-tour__back" variant="ghost" size="sm" @click="back">{{ copy.back }}</Button>
         <Button class="palm-ui-tour__next" size="sm" @click="next">{{ index + 1 < steps.length ? copy.next : copy.finish }}</Button>
       </div>
     </section>

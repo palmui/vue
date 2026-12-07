@@ -1,0 +1,14 @@
+<!doctype html><html lang="en" data-palm-theme="midnight"><head><meta charset="utf-8"><title>Vue tour contracts</title></head><body>
+<div id="app"></div><script type="module">
+import '@palmui/tokens/palm.css';import '@palmui/styles/index.css';import '@palmui/modal/styles.css';import '@palmui/feedback/styles.css';
+import {createApp,h,shallowRef} from 'vue';import {Tour} from '@palmui/vue-feedback';
+const open=shallowRef(false),step=shallowRef(0),padding=shallowRef(8),allow=shallowRef(true),events=[];
+const steps=[{id:'intro',title:'Intro'},{id:'anchor',title:'Anchored',target:'#late'}];
+const app=createApp({setup:()=>()=>h('div',[
+ h('button',{id:'opener',onClick:()=>{step.value=0;open.value=true}},'Start'),
+ h(Tour,{steps,spotlightPadding:padding.value,modelValue:open.value,'onUpdate:modelValue':v=>{if(allow.value)open.value=v},step:step.value,'onUpdate:step':v=>step.value=v,
+ labels:{next:'Next',back:'Back',finish:'Finish',skip:'Skip',close:'Close'},onFinish:()=>events.push('finish'),onSkip:()=>events.push('skip')})
+])});app.mount('#app');
+window.api={setPadding:value=>padding.value=value,setAllow:value=>allow.value=value,events,destroy:()=>app.unmount()};
+document.body.dataset.ready='true';
+</script></body></html>
