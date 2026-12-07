@@ -9,3 +9,5 @@ export type { TourStep, TourProgress, ConsentCategory, ConsentSelection, SetupCh
 export type { TimelineEvent, TimelineLabels, TimelineProps, TimelineStatus, TimelineVariant } from './timeline.types.js';
 export { default as Poll } from './Poll.vue';
 export type { PollLabels, PollOption, PollOptionSlot, PollProps } from './poll.types.js';
+
+export type { ConsentLabels, TourLabels } from '@palmui/feedback';

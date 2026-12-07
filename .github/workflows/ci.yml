@@ -94,7 +94,7 @@ jobs:
       - uses: actions/checkout@11bd71901bbe5b1630ceea73d27597364c9af683
         with:
           repository: palmui/feedback
-          ref: 80a096805e0f5f78aa35aff72a5fcf7a77466140
+          ref: 878c73cca7dd162b37eb073d48b98a0448062541
           path: .dependencies/feedback
           persist-credentials: false
       - uses: actions/checkout@11bd71901bbe5b1630ceea73d27597364c9af683
@@ -118,7 +118,7 @@ jobs:
           (cd .dependencies/slider && npm install --ignore-scripts --no-save "$RUNNER_TEMP/palmui-core-0.1.0.tgz" "$RUNNER_TEMP/palmui-tokens-0.1.0.tgz" "$RUNNER_TEMP/palmui-styles-0.1.0.tgz" "$RUNNER_TEMP/palmui-forms-0.1.0.tgz" && npm pack --pack-destination "$RUNNER_TEMP")
           (cd .dependencies/upload && npm install --ignore-scripts --no-save "$RUNNER_TEMP/palmui-core-0.1.0.tgz" && npm pack --pack-destination "$RUNNER_TEMP")
           (cd .dependencies/table && npm install --ignore-scripts --no-save "$RUNNER_TEMP/palmui-core-0.1.0.tgz" "$RUNNER_TEMP/palmui-tokens-0.1.0.tgz" "$RUNNER_TEMP/palmui-styles-0.1.0.tgz" "$RUNNER_TEMP/palmui-popover-0.1.0.tgz" && npm pack --pack-destination "$RUNNER_TEMP")
-          (cd .dependencies/feedback && npm install --ignore-scripts --no-save "$RUNNER_TEMP/palmui-core-0.1.0.tgz" && npm pack --pack-destination "$RUNNER_TEMP")
+          (cd .dependencies/feedback && npm install --ignore-scripts --no-save "$RUNNER_TEMP/palmui-core-0.1.0.tgz" "$RUNNER_TEMP/palmui-tokens-0.1.0.tgz" "$RUNNER_TEMP/palmui-styles-0.1.0.tgz" "$RUNNER_TEMP/palmui-modal-0.1.0.tgz" && npm pack --pack-destination "$RUNNER_TEMP")
           (cd .dependencies/filters && npm install --ignore-scripts --no-save "$RUNNER_TEMP/palmui-core-0.1.0.tgz" "$RUNNER_TEMP/palmui-tokens-0.1.0.tgz" "$RUNNER_TEMP/palmui-styles-0.1.0.tgz" "$RUNNER_TEMP/palmui-modal-0.1.0.tgz" "$RUNNER_TEMP/palmui-popover-0.1.0.tgz" "$RUNNER_TEMP/palmui-select-0.1.0.tgz" "$RUNNER_TEMP/palmui-forms-0.1.0.tgz" && npm pack --pack-destination "$RUNNER_TEMP")
           cp .dependencies/filters/vendor/date-picker-6de3c1e-range.tgz "$RUNNER_TEMP/shelamkoff-date-picker-0.1.0.tgz"
       - name: Install workspace dependencies

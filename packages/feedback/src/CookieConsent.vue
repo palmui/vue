@@ -1,6 +1,6 @@
 <script setup lang="ts">
-import { computed, onMounted, shallowRef, watch } from 'vue'
-import { normalizeConsentSelection, parseConsentSelection, serializeConsentSelection } from '@palmui/feedback'
+import { computed, nextTick, onMounted, onScopeDispose, shallowRef, watch } from 'vue'
+import { normalizeConsentSelection, parseConsentSelection, serializeConsentSelection, consentLabels, sameConsentCategories, sameConsentSelection, type ConsentLabels } from '@palmui/feedback'
 import { IconCookie } from '@tabler/icons-vue'
 import { Button } from '@palmui/vue-primitives'
 import { Dialog } from '@palmui/vue-modal'
@@ -16,23 +16,18 @@ const { categories, variant = 'bar', position = 'fixed', policyHref, storageKey,
   policyHref?: string
   storageKey?: string
   version?: number | string
-  labels?: Partial<{
-    title: string
-    description: string
-    settings: string
-    accept: string
-    save: string
-    policy: string
-    close: string
-    /** @deprecated Label for the former required-only action. */
-    reject: string
-  }>
+  labels?: Partial<ConsentLabels>
+
 }>()
 const emit = defineEmits<{ decide: [value: ConsentSelection] }>()
 const ready = shallowRef(!storageKey)
 const draft = shallowRef<ReadonlySet<string>>(new Set())
-const title = computed(() => labels?.title ?? 'Использование cookie')
-const description = computed(() => labels?.description ?? 'Выберите, какие дополнительные cookie можно использовать.')
+const copy = computed(() => ({ ...consentLabels, ...labels }))
+const title = computed(() => copy.value.title)
+const description = computed(() => copy.value.description)
+let revision = 0
+let disposed = false
+onScopeDispose(() => { disposed = true; revision++ })
 watch(settings, open => { if (open) draft.value = new Set(selection.value ?? []) }, { immediate: true })
 
 onMounted(() => {
@@ -41,7 +36,7 @@ onMounted(() => {
     if (key && (!initial || selection.value === null)) {
       try {
         selection.value = parseConsentSelection(window.localStorage.getItem(key), policyVersion, categories)
-      } catch { /* Consent remains usable when storage is unavailable. */ }
+      } catch { selection.value = null /* Consent remains usable when storage is unavailable. */ }
     }
     if (settings.value) draft.value = new Set(selection.value ?? [])
     ready.value = true
@@ -56,11 +51,17 @@ function toggle(id: string, enabled: boolean): void {
   draft.value = updated
 }
 
-function save(choice: 'all' | 'custom'): void {
-  const result = normalizeConsentSelection(categories, choice === 'all' ? categories.map(category => category.id) : draft.value)
+async function save(choice: 'all' | 'custom'): Promise<void> {
+  const request = ++revision
+  const policyCategories = categories, policyVersion = version, key = storageKey
+  const result = normalizeConsentSelection(policyCategories, choice === 'all' ? policyCategories.map(category => category.id) : draft.value)
   selection.value = result
-  if (storageKey) {
-    try { window.localStorage.setItem(storageKey, serializeConsentSelection(version, result)) } catch { /* Optional persistence. */ }
+  // A controlled parent can reject a proposed choice. Wait for prop reconciliation.
+  await nextTick()
+  if (disposed || request !== revision || key !== storageKey || policyVersion !== version ||
+    !sameConsentCategories(categories, policyCategories) || !sameConsentSelection(selection.value, result)) return
+  if (key) {
+    try { window.localStorage.setItem(key, serializeConsentSelection(policyVersion, result)) } catch { /* Optional persistence. */ }
   }
   settings.value = false
   emit('decide', result)
@@ -74,16 +75,16 @@ function save(choice: 'all' | 'custom'): void {
       <div>
         <h2>{{ title }}</h2>
         <p>{{ description }}
-          <a v-if="policyHref" :href="policyHref">{{ labels?.policy ?? 'Политика cookie' }}</a>
+          <a v-if="policyHref" :href="policyHref">{{ copy.policy }}</a>
         </p>
       </div>
     </div>
     <div class="palm-ui-feedback-actions">
-      <Button variant="ghost" size="sm" @click="settings = true">{{ labels?.settings ?? 'Настроить' }}</Button>
-      <Button size="sm" @click="save('all')">{{ labels?.accept ?? 'Принять все' }}</Button>
+      <Button variant="ghost" size="sm" @click="settings = true">{{ copy.settings }}</Button>
+      <Button size="sm" @click="save('all')">{{ copy.accept }}</Button>
     </div>
   </section>
-  <Dialog v-model="settings" class="palm-ui-cookie-consent__settings" :title="title" :description="description" :close-label="labels?.close ?? 'Закрыть'">
+  <Dialog v-model="settings" class="palm-ui-cookie-consent__settings" :title="title" :description="description" :close-label="copy.close">
     <ul class="palm-ui-cookie-consent__categories">
       <li v-for="category in categories" :key="category.id">
         <Switch class="palm-ui-cookie-consent__category-switch" :label="category.label" :disabled="category.required" :model-value="category.required || draft.has(category.id)"
@@ -92,7 +93,7 @@ function save(choice: 'all' | 'custom'): void {
       </li>
     </ul>
     <template #footer>
-      <Button size="sm" @click="save('custom')">{{ labels?.save ?? 'Сохранить выбор' }}</Button>
+      <Button size="sm" @click="save('custom')">{{ copy.save }}</Button>
     </template>
   </Dialog>
 </template>

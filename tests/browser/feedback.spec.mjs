@@ -9,3 +9,21 @@ test('feedback uses shared progress timing, checklist completion, timeline expan
  await page.getByRole('button',{name:'Принять все'}).click();await expect.poll(()=>page.evaluate(()=>window.api.consent())).toEqual(['required','analytics']);
  await page.evaluate(()=>window.api.destroy());
 });
+
+test('Vue consent does not persist or close a rejected controlled choice',async({page})=>{
+ await page.goto('/tests/browser/feedback.html');await expect(page.locator('body')).toHaveAttribute('data-ready','true');
+ await page.evaluate(()=>window.api.allowConsent(false));
+ await page.getByRole('button',{name:'Настроить',exact:true}).click();
+ const dialog=page.getByRole('dialog',{name:'Использование cookie'});
+ await expect(dialog.getByRole('switch',{name:'Necessary'})).toBeDisabled();
+ await dialog.getByRole('switch',{name:'Analytics'}).check();
+ await dialog.getByRole('button',{name:'Сохранить выбор'}).click();
+ await expect(dialog).toBeVisible();
+ expect(await page.evaluate(()=>localStorage.getItem('palmui-vue-consent-test'))).toBeNull();
+ expect(await page.evaluate(()=>window.api.consentEvents.length)).toBe(0);
+ await page.evaluate(()=>window.api.allowConsent(true));
+ await dialog.getByRole('button',{name:'Сохранить выбор'}).click();
+ await expect(dialog).toBeHidden();
+ expect(await page.evaluate(()=>JSON.parse(localStorage.getItem('palmui-vue-consent-test')).value)).toEqual(['required','analytics']);
+ expect(await page.evaluate(()=>window.api.consentEvents.length)).toBe(1);
+});
