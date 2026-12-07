@@ -8,7 +8,19 @@ import { videoCardPresentation, type VideoCardProps, type VideoEmbedProps } from
 const props = defineProps<VideoCardProps>()
 const emit = defineEmits<{ click: [event: MouseEvent] }>()
 const card = useTemplateRef<HTMLElement>('card')
-const presentation = computed(() => videoCardPresentation(props))
+// Vue exposes absent props as undefined; the independent contract uses omitted optionals.
+const presentation = computed(() => videoCardPresentation({
+  title: props.title,
+  ...(props.src !== undefined ? { src: props.src } : {}),
+  ...(props.provider !== undefined ? { provider: props.provider } : {}),
+  ...(props.variant !== undefined ? { variant: props.variant } : {}),
+  ...(props.href !== undefined ? { href: props.href } : {}),
+  ...(props.thumbnail !== undefined ? { thumbnail: props.thumbnail } : {}),
+  ...(props.duration !== undefined ? { duration: props.duration } : {}),
+  ...(props.labels !== undefined ? { labels: props.labels } : {}),
+  ...(props.playback !== undefined ? { playback: props.playback } : {}),
+  ...(props.layout !== undefined ? { layout: props.layout } : {}),
+}))
 const variant = computed(() => presentation.value.variant)
 const titleId = useId()
 const descriptionId = titleId + '-description'
