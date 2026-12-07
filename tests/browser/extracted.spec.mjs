@@ -47,3 +47,12 @@ test('country and time-zone adapters retain ISO IDs, alias search and fractional
  await page.getByRole('option',{name:/Kathmandu/}).click();
  await expect.poll(()=>page.evaluate(()=>window.api.zone())).toBe('Asia/Kathmandu');
 });
+
+test('country flag URL resolves in the packaged Vue adapter',async({page})=>{
+ const combo=page.getByRole('combobox',{name:'Country',exact:true});
+ const flag=page.locator('.palm-ui-selectbox').filter({has:combo}).locator('.palm-ui-selectbox-prefix img');
+ await expect(flag).toBeVisible();
+ await expect.poll(()=>flag.evaluate(el=>el.complete&&el.naturalWidth>0)).toBe(true);
+ await combo.click();await page.getByRole('option',{name:/United Kingdom/}).click();
+ await expect.poll(()=>flag.evaluate(el=>el.complete&&el.naturalWidth>0)).toBe(true);
+})
