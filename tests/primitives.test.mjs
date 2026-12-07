@@ -18,7 +18,7 @@ test('avatar preserves accessible name, Unicode initials, and decorative image s
   const html = await render(Avatar, { name: ' Анна Петрова ', src: '/avatar.svg', tone: 'accent', size: 'lg', shape: 'rounded' });
   assert.match(html, /aria-label="Анна Петрова"/);
   assert.match(html, />АП</);
-  assert.match(html, /<img[^>]+alt=""/);
+  assert.match(html, /<img[^>]+\salt(?:=""|(?=\s|>))/);
   assert.match(html, /palm-ui-avatar--lg/);
   assert.match(html, /data-shape="rounded"/);
   assert.match(await render(Avatar, { name: 'Palm UI', fallback: 'X' }), />X</);
