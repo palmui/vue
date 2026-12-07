@@ -9,4 +9,4 @@ export { default as TreeView } from './TreeView.vue';
 export type { NavMenuProps, NavMenuItem, NavMenuLink, NavMenuEntry, NavMenuGroup, NavMenuIndicator, NavMenuListStyle } from './nav-menu/types.js';
 export type { TabsProps, TabItem, TabsVariant } from './tabs/types.js';
 export type { PaginationProps, PaginationLabels, PaginationVariant } from './pagination.types.js';
-export type { TreeViewProps, TreeViewLabels, TreeNode, TreeSelectionMode } from './tree-view.types.js';
+export type { TreeViewProps, TreeViewLabels, TreeNode, TreeSelectionMode, TreeLoadContext } from './tree-view.types.js';

@@ -3,7 +3,7 @@ import { computed, nextTick, onMounted, onScopeDispose, shallowRef, useId, useTe
 import { IconCheck, IconChevronRight, IconFile, IconFolder, IconFolderOpen, IconMinus } from '@tabler/icons-vue'
 import { Button } from '@palmui/vue-primitives'
 import { SearchInput } from '@palmui/vue-forms'
-import { filterTree, selectableLeaves, visibleTreeRows, type TreeRow as NavigationTreeRow } from '@palmui/navigation'
+import { createTreeLoader, filterTree, selectableLeaves, visibleTreeRows, type TreeRow as NavigationTreeRow } from '@palmui/navigation'
 import type { TreeNode, TreeViewLabels, TreeViewProps } from './tree-view.types.js'
 import { useVirtualTreeRows } from './useVirtualTreeRows.js'
 
@@ -38,12 +38,35 @@ const filter = computed(() => searchable ? query.value.trim().toLocaleLowerCase(
 const opened = computed(() => new Set(expandedModel.value ?? localExpanded.value))
 const selected = computed(() => new Set(selectedModel.value ?? localSelected.value))
 const checked = computed(() => new Set(checkedModel.value ?? localChecked.value))
-type LoadState = { state: 'loading' | 'error' } | { state: 'loaded'; children: readonly TreeNode[] }
-const loads = shallowRef(new Map<string, LoadState>())
-
+const loadRevision = shallowRef(0)
+function createLoader() {
+  return createTreeLoader<TreeNode>({
+    nodes: items,
+    children: node => node.children,
+    loadChildren,
+    onChange(node, state) {
+      // The loader commits its cache before notifying the adapter. Increment
+      // the revision so computed rows, leaves and loading state see it.
+      const wasChecked = state === 'loaded' && selectionMode === 'check' && checked.value.has(node.id)
+      loadRevision.value++
+      if (wasChecked && childrenFor(node)?.length) {
+        const next = new Set(checked.value)
+        next.delete(node.id)
+        for (const key of leaves.value.get(node.id) ?? []) next.add(key)
+        updateChecked(next)
+      }
+    },
+    onError(node, error) { emit('load-error', node, error) },
+  })
+}
+let loader = createLoader()
 function childrenFor(node: TreeNode) {
-  const cached = loads.value.get(node.id)
-  return node.children ?? (cached?.state === 'loaded' ? cached.children : undefined)
+  void loadRevision.value
+  return loader.children(node)
+}
+function loadState(node: TreeNode) {
+  void loadRevision.value
+  return loader.state(node)
 }
 const matches = computed(() => filter.value ? filterTree(items, filter.value, childrenFor) : null)
 const rows = computed(() => visibleTreeRows(items, childrenFor, opened.value, matches.value))
@@ -59,40 +82,27 @@ const { rendered, totalHeight, observeRow, readViewport, reveal } = useVirtualTr
 const rowId = (key: string) => `${id}-tree-${encodeURIComponent(key)}`
 const labelId = (key: string) => `${rowId(key)}-label`
 const descriptionId = (key: string) => `${rowId(key)}-description`
-function setLoad(key: string, status: LoadState) {
-  loads.value = new Map(loads.value).set(key, status)
-}
 function updateChecked(next: Set<string>) {
   localChecked.value = [...next]
   checkedModel.value = localChecked.value
 }
-async function fetchChildren(node: TreeNode) {
-  if (!loadChildren || node.disabled || !node.hasChildren || childrenFor(node) || loads.value.get(node.id)?.state === 'loading') return
-  const pending: LoadState = { state: 'loading' }
-  setLoad(node.id, pending)
-  try {
-    const children = await loadChildren(node)
-    if (loads.value.get(node.id) !== pending) return
-    const wasChecked = selectionMode === 'check' && checked.value.has(node.id)
-    setLoad(node.id, { state: 'loaded', children })
-    if (wasChecked && children.length) {
-      const next = new Set(checked.value)
-      next.delete(node.id)
-      for (const key of leaves.value.get(node.id) ?? []) next.add(key)
-      updateChecked(next)
-    }
-  } catch (error) {
-    if (loads.value.get(node.id) !== pending) return
-    setLoad(node.id, { state: 'error' })
-    emit('load-error', node, error)
-  }
+function fetchChildren(node: TreeNode) {
+  return loader.load(node)
 }
-watch(() => items, () => { loads.value = new Map() }, { flush: 'sync' })
-onScopeDispose(() => loads.value.clear())
+watch([() => items, () => loadChildren], () => {
+  // Construct before disposing the current loader, so malformed replacement
+  // data cannot partially mutate the existing cache.
+  const next = createLoader()
+  loader.destroy()
+  loader = next
+  loadRevision.value++
+}, { flush: 'sync' })
+onScopeDispose(() => loader.destroy())
 onMounted(() => {
   watch(rows, visible => {
+    if (filter.value) return
     for (const row of visible) {
-      if (row.expanded && !loads.value.has(row.node.id)) void fetchChildren(row.node)
+      if (row.expanded && loadState(row.node) === 'idle') void fetchChildren(row.node)
     }
   }, { immediate: true, flush: 'post' })
 })
@@ -180,7 +190,7 @@ function onKeydown(event: KeyboardEvent, row: TreeRow) {
     case 'End': focusRow(rows.at(-1)?.node.id); break
     case expandKey:
       if (!row.expanded) setExpanded(row, true)
-      else if (loads.value.get(row.node.id)?.state === 'error') void fetchChildren(row.node)
+      else if (loadState(row.node) === 'error') void fetchChildren(row.node)
       else focusRow(rows.find(child => child.parent === row.node.id)?.node.id)
       break
     case collapseKey:
@@ -215,7 +225,7 @@ function retry(node: TreeNode) {
           <div :id="rowId(row.node.id)" class="palm-ui-tree__row" role="treeitem" :style="{ '--palm-ui-tree-depth': row.level - 1 }"
             :tabindex="tabStop === row.node.id ? 0 : -1" :aria-labelledby="labelId(row.node.id)"
             :aria-describedby="row.node.description ? descriptionId(row.node.id) : undefined"
-            :aria-disabled="row.node.disabled || undefined" :aria-busy="loads.get(row.node.id)?.state === 'loading' || undefined"
+            :aria-disabled="row.node.disabled || undefined" :aria-busy="loadState(row.node) === 'loading' || undefined"
             :aria-level="row.level" :aria-posinset="row.position" :aria-setsize="row.siblingCount"
             :aria-expanded="row.branch ? row.expanded : undefined"
             :aria-selected="selectionMode === 'single' || selectionMode === 'multiple' ? selected.has(row.node.id) : undefined"
@@ -243,9 +253,9 @@ function retry(node: TreeNode) {
               <slot name="row-actions" :node="row.node" :expanded="row.expanded" :selected="selected.has(row.node.id)" />
             </div>
           </div>
-          <div v-if="row.expanded && loads.get(row.node.id)?.state === 'loading'" class="palm-ui-tree__message"
+          <div v-if="row.expanded && loadState(row.node) === 'loading'" class="palm-ui-tree__message"
             :style="{ '--palm-ui-tree-depth': row.level }" role="none"><span role="status">{{ copy.loading }}</span></div>
-          <div v-else-if="row.expanded && loads.get(row.node.id)?.state === 'error'" class="palm-ui-tree__message"
+          <div v-else-if="row.expanded && loadState(row.node) === 'error'" class="palm-ui-tree__message"
             :style="{ '--palm-ui-tree-depth': row.level }" role="none">
             <span role="status">{{ copy.loadError }}</span>
             <Button size="sm" variant="ghost" @click="retry(row.node)">{{ copy.retry }}</Button>

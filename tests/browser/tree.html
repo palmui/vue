@@ -1,0 +1,15 @@
+<!doctype html><html lang="en" data-palm-theme="midnight"><meta charset="utf-8"><title>Shared TreeView loader</title><body><main id="app"></main><script type="module">
+import '@palmui/tokens/palm.css'
+import '@palmui/styles/index.css'
+import '@palmui/forms/styles.css'
+import '@palmui/navigation/styles.css'
+import {createApp,h,shallowRef} from 'vue'
+import {TreeView} from '@palmui/vue-navigation'
+const nodes=shallowRef([{id:'lazy',label:'Lazy branch',hasChildren:true},{id:'existing',label:'Existing'}])
+const checked=shallowRef([]),requests=[],errors=[]
+const loadChildren=(node,{signal})=>new Promise((resolve,reject)=>requests.push({id:node.id,signal,resolve,reject}))
+const app=createApp({setup:()=>()=>h(TreeView,{items:nodes.value,label:'Async tree',selectionMode:'check',checkedKeys:checked.value,'onUpdate:checkedKeys':v=>checked.value=v,loadChildren,onLoadError:node=>errors.push(node.id),labels:{loading:'Loading',loadError:'Failed',retry:'Retry'}})})
+app.mount('#app')
+window.api={requests,errors,checked:()=>checked.value,replace:()=>{nodes.value=[{id:'lazy',label:'Replacement',hasChildren:true}]},destroy:()=>app.unmount()}
+document.body.dataset.ready='true'
+</script></body></html>

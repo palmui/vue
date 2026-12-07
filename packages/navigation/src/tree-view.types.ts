@@ -1,4 +1,6 @@
 import type { Component } from 'vue'
+import type { TreeLoadContext } from '@palmui/navigation'
+export type { TreeLoadContext } from '@palmui/navigation'
 
 export interface TreeNode {
   id: string
@@ -29,7 +31,8 @@ export interface TreeViewProps {
   defaultExpandedKeys?: readonly string[] | undefined
   defaultSelectedKeys?: readonly string[] | undefined
   defaultCheckedKeys?: readonly string[] | undefined
-  loadChildren?: ((node: TreeNode) => Promise<readonly TreeNode[]>) | undefined
+  /** Existing one-argument loaders remain compatible; use context.signal to cancel work. */
+  loadChildren?: ((node: TreeNode, context: TreeLoadContext) => Promise<readonly TreeNode[]>) | undefined
   labels?: Partial<TreeViewLabels> | undefined
   /** Enables windowed rendering within a scroll area of at most this height in pixels. */
   virtual?: { height: number } | undefined
