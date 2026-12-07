@@ -51,3 +51,15 @@ test('spinner does not reveal after canceled delay and disappears when inactive'
   await page.clock.runFor(1000);
   await expect(spinner).toHaveCount(0);
 });
+
+test('cosmetic spinner changes do not reset the shared activation delay',async({page})=>{
+  await page.clock.install({time:new Date('2026-01-01T00:00:00Z')})
+  await page.clock.pauseAt(new Date('2026-01-01T00:01:00Z'))
+  const spinner=page.getByRole('status',{name:'Loading'})
+  await page.evaluate(()=>window.api.spinner({active:true,delay:100,label:'Loading',variant:'ring'}))
+  await page.clock.runFor(60);await expect(spinner).toHaveCount(0)
+  await page.evaluate(()=>window.api.spinner({active:true,delay:100,label:'Loading',variant:'spokes',speed:2}))
+  await page.clock.runFor(40);await expect(spinner).toBeVisible()
+  await expect(spinner.locator('.palm-ui-spinner__part')).toHaveCount(8)
+  await expect(spinner).toHaveAttribute('style',/--palm-ui-spinner-duration: 0.5s/)
+})

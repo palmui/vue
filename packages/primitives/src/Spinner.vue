@@ -1,23 +1,17 @@
 <script setup lang="ts">
-import { computed, onMounted, shallowRef, watch } from 'vue'
+import { computed, onMounted, onScopeDispose, watch } from 'vue'
+import { createSpinnerController, spinnerDuration } from '@palmui/feedback'
+import { useStoreSnapshot } from '@palmui/vue-core'
 import type { SpinnerProps } from './types.js'
 
 const { active = true, variant = 'ring', size = 'md', tone = 'current', delay = 0, label = 'Загрузка', speed = 1 } = defineProps<SpinnerProps>()
-const delayMs = (wait: number) => Number.isFinite(wait) && wait > 0 ? Math.min(wait, 2_147_483_647) : 0
-const visible = shallowRef(active && delayMs(delay) === 0)
-const duration = computed(() => {
-  const seconds = speed > 0 && Number.isFinite(speed) ? 1 / speed : 1
-  return Number.isFinite(seconds) && seconds > 0 ? seconds : 1
-})
-onMounted(() => {
-  watch([() => active, () => delay], ([running, wait], _, onCleanup) => {
-    const ms = delayMs(wait)
-    visible.value = running && ms === 0
-    if (!running || visible.value) return
-    const timer = setTimeout(() => { visible.value = true }, ms)
-    onCleanup(() => clearTimeout(timer))
-  }, { immediate: true, flush: 'sync' })
-})
+const controller = createSpinnerController({ active, delay })
+const snapshot = useStoreSnapshot(controller)
+const visible = computed(() => snapshot.value.visible)
+const duration = computed(() => spinnerDuration(speed))
+watch([() => active, () => delay], ([running, wait]) => controller.configure({ active: running, delay: wait }), { flush: 'sync' })
+onMounted(controller.connect)
+onScopeDispose(controller.destroy)
 </script>
 
 <template>

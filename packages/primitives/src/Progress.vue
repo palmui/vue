@@ -1,15 +1,16 @@
 <script setup lang="ts">
 import { computed } from 'vue'
+import { progressValue } from '@palmui/feedback'
 import type { ProgressProps } from './types.js'
 
 const { value = null, max = 100, buffer, segments = 10, variant = 'bar', size = 'md', tone = 'accent', label = 'Прогресс', showValue = false } = defineProps<ProgressProps>()
-const limit = computed(() => Number.isFinite(max) && max > 0 ? max : 100)
-const bounded = computed(() => value === null || !Number.isFinite(value) ? undefined : Math.min(Math.max(0, value), limit.value))
-const ratio = computed(() => (bounded.value ?? 0) / limit.value)
-const buffered = computed(() => bounded.value !== undefined && buffer !== undefined && Number.isFinite(buffer)
-  ? Math.min(1, Math.max(ratio.value, buffer / limit.value)) : undefined)
-const parts = computed(() => Number.isFinite(segments) ? Math.min(40, Math.max(2, Math.round(segments))) : 10)
-const percent = computed(() => `${Math.round(ratio.value * 100)}%`)
+const normalized = computed(() => progressValue({ value, max, buffer, segments }))
+const limit = computed(() => normalized.value.limit)
+const bounded = computed(() => normalized.value.bounded)
+const ratio = computed(() => normalized.value.ratio)
+const buffered = computed(() => normalized.value.buffered)
+const parts = computed(() => normalized.value.parts)
+const percent = computed(() => normalized.value.percent)
 </script>
 
 <template>
@@ -28,7 +29,7 @@ const percent = computed(() => `${Math.round(ratio.value * 100)}%`)
     <template v-else>
       <div class="palm-ui-progress__track" aria-hidden="true">
         <template v-if="variant === 'segmented' && bounded !== undefined">
-          <span v-for="part in parts" :key="part" class="palm-ui-progress__segment" :data-filled="part <= Math.ceil(parts * ratio) || undefined" />
+          <span v-for="part in parts" :key="part" class="palm-ui-progress__segment" :data-filled="part <= normalized.filled || undefined" />
         </template>
         <template v-else>
           <span v-if="buffered !== undefined" class="palm-ui-progress__buffer" />
