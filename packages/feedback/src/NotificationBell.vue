@@ -2,12 +2,12 @@
 import { computed, shallowRef, watch } from 'vue'
 import { notificationCount } from '@palmui/feedback'
 import { IconButton } from '@palmui/vue-primitives'
-import type { FieldSize, Tone } from '@palmui/vue-primitives'
+import type { FeedbackSize, Tone } from '@palmui/vue-primitives'
 
 const { count = 0, max = 99, size = 'md', tone = 'red', disabled = false, animate = true, label = 'Уведомления', unreadLabel = 'непрочитанных' } = defineProps<{
   count?: number
   max?: number
-  size?: FieldSize
+  size?: FeedbackSize
   tone?: Tone
   disabled?: boolean
   animate?: boolean
