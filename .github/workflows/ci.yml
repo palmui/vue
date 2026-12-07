@@ -1,0 +1,38 @@
+name: CI
+on:
+  push:
+    branches: [main]
+  pull_request:
+permissions:
+  contents: read
+jobs:
+  test:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@11bd71901bbe5b1630ceea73d27597364c9af683
+      - uses: actions/setup-node@49933ea5288caeca8642d1e84afbd3f7d6820020
+        with:
+          node-version: '22'
+      - uses: actions/checkout@11bd71901bbe5b1630ceea73d27597364c9af683
+        with:
+          repository: palmui/core
+          ref: 39f8f9d5bd918a6cef9960672da3b4999d658645
+          path: .dependencies/core
+          persist-credentials: false
+      - name: Pack independent core
+        run: |
+          cd .dependencies/core
+          npm install --ignore-scripts
+          npm pack --pack-destination "$RUNNER_TEMP"
+      - name: Install workspace dependencies
+        run: npm install --ignore-scripts --no-save "$RUNNER_TEMP/palmui-core-0.1.0.tgz"
+      - run: npm test
+      - name: Verify independently packaged workspace exports
+        run: |
+          npm pack --workspace @palmui/vue-core --pack-destination "$RUNNER_TEMP"
+          npm pack --workspace @palmui/vue --pack-destination "$RUNNER_TEMP"
+          mkdir "$RUNNER_TEMP/consumer"
+          cd "$RUNNER_TEMP/consumer"
+          npm init -y >/dev/null
+          npm install --ignore-scripts "$RUNNER_TEMP/palmui-core-0.1.0.tgz" "$RUNNER_TEMP/palmui-vue-core-0.1.0.tgz" "$RUNNER_TEMP/palmui-vue-0.1.0.tgz" vue@3.5.45
+          node --input-type=module -e "import { useStoreSnapshot } from '@palmui/vue'; import { effectScope } from 'vue'; import { createStore } from '@palmui/core'; import assert from 'node:assert/strict'; const scope=effectScope(); assert.equal(scope.run(()=>useStoreSnapshot(createStore(42))).value,42); scope.stop();"

@@ -1,0 +1,20 @@
+{
+  "name": "palmui-vue-workspace",
+  "private": true,
+  "version": "0.1.0",
+  "type": "module",
+  "workspaces": [
+    "packages/*"
+  ],
+  "engines": {
+    "node": ">=20.19"
+  },
+  "scripts": {
+    "build": "npm run build --workspace @palmui/vue-core && npm run build --workspace @palmui/vue",
+    "test": "npm run build && node --test tests/*.test.mjs"
+  },
+  "devDependencies": {
+    "typescript": "5.9.3",
+    "vue": "3.5.45"
+  }
+}
