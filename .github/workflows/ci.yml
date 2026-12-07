@@ -58,25 +58,25 @@ jobs:
       - uses: actions/checkout@11bd71901bbe5b1630ceea73d27597364c9af683
         with:
           repository: palmui/navigation
-          ref: 9731572ccd6e70ef78438c37a98a4860142c8a4a
+          ref: 28a1b66e53ec8350f279fcc9745839069e03c77e
           path: .dependencies/navigation
           persist-credentials: false
       - uses: actions/checkout@11bd71901bbe5b1630ceea73d27597364c9af683
         with:
           repository: palmui/disclosure
-          ref: 13453a9a9fd3c692008b848b1299ceae63598d40
+          ref: 51cf43db4f6a1c4070ce7af7906a314aa2b047e3
           path: .dependencies/disclosure
           persist-credentials: false
       - uses: actions/checkout@11bd71901bbe5b1630ceea73d27597364c9af683
         with:
           repository: palmui/choice
-          ref: d4cb250b068944b9ecb012a9945271de867c9161
+          ref: aeb1d1305e7f487e90644275adf043e9f9ed903d
           path: .dependencies/choice
           persist-credentials: false
       - uses: actions/checkout@11bd71901bbe5b1630ceea73d27597364c9af683
         with:
           repository: palmui/slider
-          ref: fb765383f145c79fa262c070aa904e0266f7dfc1
+          ref: 7e1021c4a59fbf4e0fefef2e0780836674446ce0
           path: .dependencies/slider
           persist-credentials: false
       - name: Pack independent dependencies
@@ -88,7 +88,7 @@ jobs:
           (cd .dependencies/forms && npm install --ignore-scripts --no-save "$RUNNER_TEMP/palmui-core-0.1.0.tgz" "$RUNNER_TEMP/palmui-tokens-0.1.0.tgz" "$RUNNER_TEMP/palmui-styles-0.1.0.tgz" && npm pack --pack-destination "$RUNNER_TEMP")
           (cd .dependencies/popover && npm install --ignore-scripts --no-save "$RUNNER_TEMP/palmui-core-0.1.0.tgz" "$RUNNER_TEMP/palmui-tokens-0.1.0.tgz" && npm pack --pack-destination "$RUNNER_TEMP")
           (cd .dependencies/select && npm install --ignore-scripts --no-save "$RUNNER_TEMP/palmui-core-0.1.0.tgz" "$RUNNER_TEMP/palmui-tokens-0.1.0.tgz" && npm pack --pack-destination "$RUNNER_TEMP")
-          (cd .dependencies/navigation && npm install --ignore-scripts --no-save "$RUNNER_TEMP/palmui-core-0.1.0.tgz" "$RUNNER_TEMP/palmui-tokens-0.1.0.tgz" "$RUNNER_TEMP/palmui-styles-0.1.0.tgz" && npm pack --pack-destination "$RUNNER_TEMP")
+          (cd .dependencies/navigation && npm install --ignore-scripts --no-save "$RUNNER_TEMP/palmui-core-0.1.0.tgz" "$RUNNER_TEMP/palmui-tokens-0.1.0.tgz" "$RUNNER_TEMP/palmui-styles-0.1.0.tgz" "$RUNNER_TEMP/palmui-popover-0.1.0.tgz" && npm pack --pack-destination "$RUNNER_TEMP")
           (cd .dependencies/disclosure && npm install --ignore-scripts --no-save "$RUNNER_TEMP/palmui-core-0.1.0.tgz" "$RUNNER_TEMP/palmui-tokens-0.1.0.tgz" "$RUNNER_TEMP/palmui-styles-0.1.0.tgz" && npm pack --pack-destination "$RUNNER_TEMP")
           (cd .dependencies/choice && npm install --ignore-scripts --no-save "$RUNNER_TEMP/palmui-core-0.1.0.tgz" "$RUNNER_TEMP/palmui-tokens-0.1.0.tgz" "$RUNNER_TEMP/palmui-styles-0.1.0.tgz" && npm pack --pack-destination "$RUNNER_TEMP")
           (cd .dependencies/slider && npm install --ignore-scripts --no-save "$RUNNER_TEMP/palmui-core-0.1.0.tgz" "$RUNNER_TEMP/palmui-tokens-0.1.0.tgz" "$RUNNER_TEMP/palmui-styles-0.1.0.tgz" "$RUNNER_TEMP/palmui-forms-0.1.0.tgz" && npm pack --pack-destination "$RUNNER_TEMP")
