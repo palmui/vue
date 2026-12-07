@@ -21,3 +21,13 @@ test('popup and select rendering stays SSR-safe',async()=>{
  assert.match(await render(DropdownMenu,{groups:[{id:'one',items:[{id:'item',label:'Item'}]}],label:'Actions'}),/Actions/);
  assert.match(await render(Select,{modelValue:1,options:[{label:'One',value:1}]}),/One/);
 });
+
+test('compound fields are exported and render without worker or browser globals',async()=>{
+ const {EmailInput,PhoneInput,OtpInput,PasswordInput}=await import('@palmui/vue-forms');
+ for(const [name,component] of Object.entries({EmailInput,PhoneInput,OtpInput,PasswordInput}))assert.equal(aggregate[name],component,name);
+ assert.match(await render(EmailInput,{modelValue:'mail@example.com',label:'Email'}),/mail@example\.com/);
+ assert.match(await render(PhoneInput,{modelValue:'+14155552671',country:'US',label:'Phone'}),/415/);
+ const otp=await render(OtpInput,{modelValue:'12',length:4,label:'Code'});
+ assert.equal((otp.match(/data-index=/g)??[]).length,4);
+ assert.match(await render(PasswordInput,{modelValue:'secret',label:'Password'}),/type="password"/);
+});

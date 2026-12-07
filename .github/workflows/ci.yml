@@ -34,25 +34,25 @@ jobs:
       - uses: actions/checkout@11bd71901bbe5b1630ceea73d27597364c9af683
         with:
           repository: palmui/styles
-          ref: f3cffa079a96a659bb88dc3c35a223942794cab8
+          ref: 98e1457aa50010d5544a4cac20fec6f3037b1bb2
           path: .dependencies/styles
           persist-credentials: false
       - uses: actions/checkout@11bd71901bbe5b1630ceea73d27597364c9af683
         with:
           repository: palmui/forms
-          ref: dcec5fb8995853f0a94271e31d5870128dc069fb
+          ref: 82d50d7d42bc7a8388b11df7b9d68205552170a9
           path: .dependencies/forms
           persist-credentials: false
       - uses: actions/checkout@11bd71901bbe5b1630ceea73d27597364c9af683
         with:
           repository: palmui/popover
-          ref: edc4caaccfd750bbefdf30e3f524235dd5b8f8d4
+          ref: 23b37d0dcc48264bb6ff26dbb314039ee7de53ed
           path: .dependencies/popover
           persist-credentials: false
       - uses: actions/checkout@11bd71901bbe5b1630ceea73d27597364c9af683
         with:
           repository: palmui/select
-          ref: d1e07d7cb0a5d8f5833c01bc9db79b76158e3d2f
+          ref: f489b2fafd17ff6b71504269f7ecd2688bfdc3c3
           path: .dependencies/select
           persist-credentials: false
       - uses: actions/checkout@11bd71901bbe5b1630ceea73d27597364c9af683

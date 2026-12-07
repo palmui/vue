@@ -1,4 +1,5 @@
 <script setup lang="ts">
+import { menuItems, focusMenuItem, type MenuNavigationKey } from '@palmui/popover'
 import { IconChevronDown } from '@tabler/icons-vue'
 import { computed, nextTick, shallowRef, useId, useTemplateRef, watch } from 'vue'
 import { useAnchoredPopover } from '../useAnchoredPopover.js'
@@ -24,7 +25,7 @@ const visibleGroups = computed(() => resolveGroups(anchor.value))
 let pendingFocus: 'first' | 'last' | undefined
 
 function focusableItems() {
-  return [...(content.value?.querySelectorAll<HTMLButtonElement>('.palm-ui-dropdown-menu__item:not(:disabled)') ?? [])]
+  return content.value ? menuItems(content.value) : []
 }
 
 function focusInitial() {
@@ -121,14 +122,7 @@ function handleMenuKey(event: KeyboardEvent) {
   }
   if (!['ArrowDown', 'ArrowUp', 'Home', 'End'].includes(event.key)) return
   event.preventDefault()
-  const items = focusableItems()
-  if (!items.length) return
-  const index = items.findIndex(item => item === event.target)
-  const step = event.key === 'ArrowUp' ? -1 : 1
-  let next = (index + step + items.length) % items.length
-  if (event.key === 'Home') next = 0
-  if (event.key === 'End' || (index < 0 && step < 0)) next = items.length - 1
-  items[next]?.focus()
+  if (content.value) focusMenuItem(content.value, event.key as MenuNavigationKey)
 }
 
 function select(item: DropdownMenuItem) {

@@ -1,0 +1,17 @@
+<!doctype html><html lang="en" data-palm-theme="midnight"><head><meta charset="utf-8"><title>Compound forms</title></head><body><main id="app"></main><script type="module">
+import '@palmui/tokens/palm.css';
+import '@palmui/styles/index.css';
+import '@palmui/forms/styles.css';
+import '@palmui/select/styles.css';
+import {createApp,h,shallowRef} from 'vue';
+import {EmailInput,PhoneInput,OtpInput,PasswordInput} from '@palmui/vue-forms';
+const email=shallowRef(''),phone=shallowRef(''),otp=shallowRef(''),password=shallowRef('');
+const completed=[],scores=[];
+const app=createApp({setup:()=>()=>h('form',{id:'form',style:'display:grid;gap:24px;padding:24px;max-width:440px'},[
+ h(EmailInput,{label:'Email',name:'email',domains:['example.com'],modelValue:email.value,'onUpdate:modelValue':v=>email.value=v}),
+ h(PhoneInput,{label:'Phone',name:'phone',country:'US',variant:'plain',modelValue:phone.value,'onUpdate:modelValue':v=>phone.value=v}),
+ h(OtpInput,{label:'Code',name:'otp',length:4,modelValue:otp.value,'onUpdate:modelValue':v=>otp.value=v,onComplete:value=>completed.push(value)}),
+ h(PasswordInput,{label:'Password',name:'password',modelValue:password.value,'onUpdate:modelValue':v=>password.value=v,onStrengthChange:state=>scores.push(state)}),
+])});app.mount('#app');window.api={completed,scores,values:()=>({email:email.value,phone:phone.value,otp:otp.value,password:password.value}),destroy:()=>app.unmount()};
+document.body.dataset.ready='true';
+</script></body></html>
