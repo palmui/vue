@@ -9,3 +9,5 @@ TreeView also shares `createTreeLoader` with the native tree. The `loadChildren(
 Tabs and NavMenu now use the same local-coordinate indicator measurement as the native bindings. Vue retains reactive measurement scheduling and rendering.
 
 Tabs and NavMenu content transitions use `createContentMotion` from the independent navigation package. Pagination uses the same rolling-counter engine as the native binding. The counter is server-rendered once, then its noninteractive digit subtree is owned by the shared engine. Both respect reduced motion and clean up their own animations.
+
+Tabs use the native package's horizontal reveal utility for resize and selection changes. RTL scroll coordinates are handled by physical geometry; no ancestor scroll or smooth-scroll animation is needed.
