@@ -8,7 +8,7 @@ import { resolveLinkPreviewAddress } from '@palmui/popover'
 const { anchor, href, labels } = defineProps<{
   anchor: HTMLAnchorElement | null
   href: string
-  labels?: Partial<LinkPreviewLabels>
+  labels?: Partial<LinkPreviewLabels> | undefined
 }>()
 defineSlots<{ default(): unknown }>()
 const messages = computed(() => ({ ...linkPreviewLabels, ...labels }))
