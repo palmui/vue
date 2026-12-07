@@ -1,8 +1,8 @@
 <script setup lang="ts">
 import { IconChevronLeft, IconChevronRight, IconDots } from '@tabler/icons-vue'
-import { computed, nextTick, shallowRef, useTemplateRef, watch } from 'vue'
+import { computed, nextTick, onMounted, onScopeDispose, shallowRef, useTemplateRef, watch } from 'vue'
 import type { PaginationProps } from './pagination.types.js'
-import { pageCount, clampPage as clampPageValue, paginationItems, pageKey } from '@palmui/navigation'
+import { pageCount, clampPage as clampPageValue, paginationItems, pageKey, createPaginationDigits } from '@palmui/navigation'
 
 const {
   total, modelValue, defaultPage = 1, variant = 'numbered', animated = true, disabled, hrefForPage, labels,
@@ -11,7 +11,7 @@ const {
 const emit = defineEmits<{ 'update:modelValue': [page: number] }>()
 const nav = useTemplateRef<HTMLElement>('nav')
 const localPage = shallowRef(defaultPage)
-const direction = shallowRef<'forward' | 'backward'>('forward')
+const digitHost = useTemplateRef<HTMLElement>('digits')
 
 const count = computed(() => pageCount(total))
 const hasArrows = computed(() => showPrevious || showNext)
@@ -19,7 +19,6 @@ const layout = computed(() => hasArrows.value ? variant : 'numbered')
 function clampPage(value: number) { return clampPageValue(value, count.value) }
 const page = computed(() => clampPage(modelValue ?? localPage.value))
 watch(count, () => { if (modelValue === undefined && count.value > 0) localPage.value = page.value })
-watch(page, (next, previous) => { direction.value = next > previous ? 'forward' : 'backward' }, { flush: 'sync' })
 
 const items = computed(() => paginationItems(count.value, page.value))
 const currentIndex = computed(() => items.value.indexOf(page.value))
@@ -33,10 +32,19 @@ const arrows = computed(() => [
 const pageText = computed(() => labels?.page ?? 'Страница')
 const ofText = computed(() => labels?.of ?? 'из')
 const status = computed(() => labels?.status?.(page.value, count.value) ?? `${pageText.value} ${page.value} ${ofText.value} ${count.value}`)
-const digits = computed(() => String(page.value).split(''))
+const initialDigits = String(page.value).split('')
+let disposeDigits: (() => void) | undefined
+onMounted(() => {
+  const host = digitHost.value
+  if (!host) return
+  const motion = createPaginationDigits(host)
+  const stop = watch([page, () => animated], ([value, enabled]) => motion.update(value, enabled), { immediate: true, flush: 'post' })
+  disposeDigits = () => { stop(); motion.destroy() }
+})
+onScopeDispose(() => disposeDigits?.())
 
 async function selectPage(target: number, event: MouseEvent | KeyboardEvent) {
-  if (disabled || target === page.value || target < 1 || target > count.value) return
+  if (disabled || (event.currentTarget as HTMLElement|null)?.matches(':disabled') || target === page.value || target < 1 || target > count.value) return
   if (event.defaultPrevented || event.altKey || event.ctrlKey || event.metaKey || event.shiftKey) return
   const focused = nav.value?.ownerDocument.activeElement
   if (modelValue === undefined) localPage.value = target
@@ -55,7 +63,7 @@ async function selectPage(target: number, event: MouseEvent | KeyboardEvent) {
 }
 
 function onKeydown(event: KeyboardEvent) {
-  if (hrefForPage || disabled || !count.value || event.defaultPrevented || event.altKey || event.ctrlKey || event.metaKey || event.shiftKey) return
+  if (hrefForPage || disabled || !count.value || event.isComposing || event.defaultPrevented || event.altKey || event.ctrlKey || event.metaKey || event.shiftKey) return
   const target = pageKey(event.key, page.value, count.value, nav.value?.matches(':dir(rtl)'))
   if (target === undefined) return
   void selectPage(target, event)
@@ -93,12 +101,8 @@ function onKeydown(event: KeyboardEvent) {
       </template>
       <p class="palm-ui-pagination__counter" aria-hidden="true">
         <span>{{ pageText }}</span>
-        <span class="palm-ui-pagination__digits">
-          <span v-for="(digit, index) in digits" :key="digits.length - index" class="palm-ui-pagination__digit">
-            <Transition :name="`palm-ui-pagination-${direction}`" :css="animated">
-              <span :key="digit" data-pagination-digit>{{ digit }}</span>
-            </Transition>
-          </span>
+        <span ref="digits" class="palm-ui-pagination__digits" v-once>
+          <span v-for="(digit, index) in initialDigits" :key="index" class="palm-ui-pagination__digit"><span data-pagination-digit>{{ digit }}</span></span>
         </span>
         <span>{{ ofText }}</span>
         <span>{{ count }}</span>
