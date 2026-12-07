@@ -85,6 +85,12 @@ jobs:
           ref: 80fa957d591ca9b91135bf6de0471bad64ead45f
           path: .dependencies/upload
           persist-credentials: false
+      - uses: actions/checkout@11bd71901bbe5b1630ceea73d27597364c9af683
+        with:
+          repository: palmui/table
+          ref: 511201dd95b13be9fb405d6c11e3e0013b4cfb70
+          path: .dependencies/table
+          persist-credentials: false
       - name: Pack independent dependencies
         run: |
           (cd .dependencies/core && npm install --ignore-scripts && npm pack --pack-destination "$RUNNER_TEMP")
@@ -99,8 +105,9 @@ jobs:
           (cd .dependencies/choice && npm install --ignore-scripts --no-save "$RUNNER_TEMP/palmui-core-0.1.0.tgz" "$RUNNER_TEMP/palmui-tokens-0.1.0.tgz" "$RUNNER_TEMP/palmui-styles-0.1.0.tgz" && npm pack --pack-destination "$RUNNER_TEMP")
           (cd .dependencies/slider && npm install --ignore-scripts --no-save "$RUNNER_TEMP/palmui-core-0.1.0.tgz" "$RUNNER_TEMP/palmui-tokens-0.1.0.tgz" "$RUNNER_TEMP/palmui-styles-0.1.0.tgz" "$RUNNER_TEMP/palmui-forms-0.1.0.tgz" && npm pack --pack-destination "$RUNNER_TEMP")
           (cd .dependencies/upload && npm install --ignore-scripts --no-save "$RUNNER_TEMP/palmui-core-0.1.0.tgz" && npm pack --pack-destination "$RUNNER_TEMP")
+          (cd .dependencies/table && npm install --ignore-scripts && npm pack --pack-destination "$RUNNER_TEMP")
       - name: Install workspace dependencies
-        run: npm install --ignore-scripts --no-save "$RUNNER_TEMP/palmui-core-0.1.0.tgz" "$RUNNER_TEMP/palmui-tokens-0.1.0.tgz" "$RUNNER_TEMP/palmui-styles-0.1.0.tgz" "$RUNNER_TEMP/palmui-modal-0.1.0.tgz" "$RUNNER_TEMP/palmui-forms-0.1.0.tgz" "$RUNNER_TEMP/palmui-popover-0.1.0.tgz" "$RUNNER_TEMP/palmui-select-0.1.0.tgz" "$RUNNER_TEMP/palmui-navigation-0.1.0.tgz" "$RUNNER_TEMP/palmui-disclosure-0.1.0.tgz" "$RUNNER_TEMP/palmui-choice-0.1.0.tgz" "$RUNNER_TEMP/palmui-slider-0.1.0.tgz" "$RUNNER_TEMP/palmui-upload-0.1.0.tgz"
+        run: npm install --ignore-scripts --no-save "$RUNNER_TEMP/palmui-core-0.1.0.tgz" "$RUNNER_TEMP/palmui-tokens-0.1.0.tgz" "$RUNNER_TEMP/palmui-styles-0.1.0.tgz" "$RUNNER_TEMP/palmui-modal-0.1.0.tgz" "$RUNNER_TEMP/palmui-forms-0.1.0.tgz" "$RUNNER_TEMP/palmui-popover-0.1.0.tgz" "$RUNNER_TEMP/palmui-select-0.1.0.tgz" "$RUNNER_TEMP/palmui-navigation-0.1.0.tgz" "$RUNNER_TEMP/palmui-disclosure-0.1.0.tgz" "$RUNNER_TEMP/palmui-choice-0.1.0.tgz" "$RUNNER_TEMP/palmui-slider-0.1.0.tgz" "$RUNNER_TEMP/palmui-upload-0.1.0.tgz" "$RUNNER_TEMP/palmui-table-0.1.0.tgz"
       - run: npm test
       - run: npx playwright install --with-deps chromium
       - run: npm run test:browser
@@ -117,9 +124,10 @@ jobs:
           npm pack --workspace @palmui/vue-choice --pack-destination "$RUNNER_TEMP"
           npm pack --workspace @palmui/vue-slider --pack-destination "$RUNNER_TEMP"
           npm pack --workspace @palmui/vue-upload --pack-destination "$RUNNER_TEMP"
+          npm pack --workspace @palmui/vue-table --pack-destination "$RUNNER_TEMP"
           npm pack --workspace @palmui/vue --pack-destination "$RUNNER_TEMP"
           mkdir "$RUNNER_TEMP/consumer"
           cd "$RUNNER_TEMP/consumer"
           npm init -y >/dev/null
-          npm install --ignore-scripts "$RUNNER_TEMP/palmui-core-0.1.0.tgz" "$RUNNER_TEMP/palmui-tokens-0.1.0.tgz" "$RUNNER_TEMP/palmui-modal-0.1.0.tgz" "$RUNNER_TEMP/palmui-vue-core-0.1.0.tgz" "$RUNNER_TEMP/palmui-vue-modal-0.1.0.tgz" "$RUNNER_TEMP/palmui-styles-0.1.0.tgz" "$RUNNER_TEMP/palmui-vue-primitives-0.1.0.tgz" "$RUNNER_TEMP/palmui-vue-0.1.0.tgz" "$RUNNER_TEMP/palmui-forms-0.1.0.tgz" "$RUNNER_TEMP/palmui-vue-forms-0.1.0.tgz" "$RUNNER_TEMP/palmui-popover-0.1.0.tgz" "$RUNNER_TEMP/palmui-vue-popover-0.1.0.tgz" "$RUNNER_TEMP/palmui-select-0.1.0.tgz" "$RUNNER_TEMP/palmui-vue-select-0.1.0.tgz" "$RUNNER_TEMP/palmui-navigation-0.1.0.tgz" "$RUNNER_TEMP/palmui-vue-navigation-0.1.0.tgz" "$RUNNER_TEMP/palmui-disclosure-0.1.0.tgz" "$RUNNER_TEMP/palmui-vue-disclosure-0.1.0.tgz" "$RUNNER_TEMP/palmui-choice-0.1.0.tgz" "$RUNNER_TEMP/palmui-vue-choice-0.1.0.tgz" "$RUNNER_TEMP/palmui-slider-0.1.0.tgz" "$RUNNER_TEMP/palmui-vue-slider-0.1.0.tgz" "$RUNNER_TEMP/palmui-upload-0.1.0.tgz" "$RUNNER_TEMP/palmui-vue-upload-0.1.0.tgz" vue@3.5.45
+          npm install --ignore-scripts "$RUNNER_TEMP/palmui-core-0.1.0.tgz" "$RUNNER_TEMP/palmui-tokens-0.1.0.tgz" "$RUNNER_TEMP/palmui-modal-0.1.0.tgz" "$RUNNER_TEMP/palmui-vue-core-0.1.0.tgz" "$RUNNER_TEMP/palmui-vue-modal-0.1.0.tgz" "$RUNNER_TEMP/palmui-styles-0.1.0.tgz" "$RUNNER_TEMP/palmui-vue-primitives-0.1.0.tgz" "$RUNNER_TEMP/palmui-vue-0.1.0.tgz" "$RUNNER_TEMP/palmui-forms-0.1.0.tgz" "$RUNNER_TEMP/palmui-vue-forms-0.1.0.tgz" "$RUNNER_TEMP/palmui-popover-0.1.0.tgz" "$RUNNER_TEMP/palmui-vue-popover-0.1.0.tgz" "$RUNNER_TEMP/palmui-select-0.1.0.tgz" "$RUNNER_TEMP/palmui-vue-select-0.1.0.tgz" "$RUNNER_TEMP/palmui-navigation-0.1.0.tgz" "$RUNNER_TEMP/palmui-vue-navigation-0.1.0.tgz" "$RUNNER_TEMP/palmui-disclosure-0.1.0.tgz" "$RUNNER_TEMP/palmui-vue-disclosure-0.1.0.tgz" "$RUNNER_TEMP/palmui-choice-0.1.0.tgz" "$RUNNER_TEMP/palmui-vue-choice-0.1.0.tgz" "$RUNNER_TEMP/palmui-slider-0.1.0.tgz" "$RUNNER_TEMP/palmui-vue-slider-0.1.0.tgz" "$RUNNER_TEMP/palmui-upload-0.1.0.tgz" "$RUNNER_TEMP/palmui-vue-upload-0.1.0.tgz" "$RUNNER_TEMP/palmui-table-0.1.0.tgz" "$RUNNER_TEMP/palmui-vue-table-0.1.0.tgz" vue@3.5.45
           node --input-type=module -e "import { useStoreSnapshot, Dialog, Avatar } from '@palmui/vue'; import { Avatar as DirectAvatar } from '@palmui/vue-primitives'; import { Dialog as Direct } from '@palmui/vue-modal'; import { effectScope } from 'vue'; import { createStore } from '@palmui/core'; import assert from 'node:assert/strict'; assert.equal(Dialog,Direct); assert.equal(Avatar,DirectAvatar); const scope=effectScope(); assert.equal(scope.run(()=>useStoreSnapshot(createStore(42))).value,42); scope.stop();"

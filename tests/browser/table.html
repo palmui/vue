@@ -1,0 +1,6 @@
+<!doctype html><html lang="en" data-palm-theme="midnight"><head><meta charset="utf-8"><title>Table</title></head><body><main id="app"></main><script type="module">
+import '@palmui/tokens/palm.css';import '@palmui/styles/index.css';import '@palmui/table/styles.css';
+import {createApp,h,shallowRef} from 'vue';import {Table} from '@palmui/vue-table';
+const sort=shallowRef(null),selected=shallowRef([99]),rows=[{id:1,value:'item10'},{id:2,value:'item2'},{id:3,value:null}];
+const app=createApp({setup:()=>()=>h(Table,{caption:'Records',rows,rowKey:r=>r.id,columns:[{key:'value',label:'Value',sortable:true,value:r=>r.value}],sort:sort.value,'onUpdate:sort':v=>sort.value=v,selectedKeys:selected.value,'onUpdate:selectedKeys':v=>selected.value=v,selectable:true}, {'bulk-actions':ctx=>h('span',String(ctx.count))})});app.mount('#app');window.api={selected:()=>selected.value,sort:()=>sort.value};document.body.dataset.ready='true';
+</script></body></html>
