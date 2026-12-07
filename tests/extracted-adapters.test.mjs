@@ -41,3 +41,14 @@ test('TagInput has a stable aggregate export and SSR-safe native form controls',
  assert.match(html,/name="tags"/);
  assert.match(html,/value="Café"/);
 });
+
+test('location selectors use public aggregate adapters and render on the server',async()=>{
+ const {CountrySelect,TimeZoneSelect,phoneFlag}=await import('@palmui/vue-select');
+ const forms=await import('@palmui/vue-forms');
+ assert.equal(aggregate.CountrySelect,CountrySelect);assert.equal(aggregate.TimeZoneSelect,TimeZoneSelect);
+ assert.equal(forms.phoneFlag,phoneFlag);
+ const country=await render(CountrySelect,{modelValue:'GB',label:'Country',locale:'en',countries:['US']});
+ assert.match(country,/United Kingdom/);assert.match(country,/\+44/);
+ const zone=await render(TimeZoneSelect,{modelValue:'Asia/Kathmandu',label:'Time zone',locale:'en',date:new Date('2026-07-15T12:00:00Z')});
+ assert.match(zone,/Kathmandu/);assert.match(zone,/UTC\+05:45/);
+});

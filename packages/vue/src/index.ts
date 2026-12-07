@@ -8,3 +8,6 @@ export * from '@palmui/vue-navigation';
 export * from '@palmui/vue-disclosure';
 export * from '@palmui/vue-choice';
 export * from '@palmui/vue-slider';
+
+// Both Select and Forms expose this compatibility helper; use the shared owner.
+export { phoneFlag } from '@palmui/vue-select';

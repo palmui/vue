@@ -33,3 +33,17 @@ test('alternative Vue select shares selected-row popup geometry',async({page})=>
  await expect.poll(async()=>{const a=await combo.boundingBox(),b=await row.boundingBox();return a&&b?Math.abs(a.y+a.height/2-b.y-b.height/2):Infinity;}).toBeLessThan(3);
  await page.keyboard.press('Escape');await expect(combo).toBeFocused();
 });
+
+test('country and time-zone adapters retain ISO IDs, alias search and fractional offsets',async({page})=>{
+ const country=page.getByRole('combobox',{name:'Country',exact:true});await country.click();
+ await page.getByPlaceholder('Search countries').fill('+44');
+ await page.getByRole('option',{name:/United Kingdom/}).click();
+ await expect.poll(()=>page.evaluate(()=>window.api.country())).toBe('GB');
+ const zone=page.getByRole('combobox',{name:'Time zone',exact:true});await zone.click();
+ await page.getByPlaceholder('Search time zones').fill('Asia/Kolkata');
+ await expect(page.getByRole('option')).toHaveCount(1);
+ await page.keyboard.press('Escape');
+ await zone.click();await page.getByPlaceholder('Search time zones').fill('+05:45');
+ await page.getByRole('option',{name:/Kathmandu/}).click();
+ await expect.poll(()=>page.evaluate(()=>window.api.zone())).toBe('Asia/Kathmandu');
+});
