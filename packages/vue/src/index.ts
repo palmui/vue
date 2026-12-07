@@ -24,3 +24,5 @@ export * from '@palmui/vue-color-picker';
 // ProfileCard retains its primitive export and is also available from @palmui/vue-cards.
 
 export * from '@palmui/vue-date-picker';
+
+export * from '@palmui/vue-booking';
