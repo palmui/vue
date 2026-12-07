@@ -4,18 +4,20 @@ A single Vue 3.5+ npm workspace with independently publishable adapters and an a
 
 - `packages/core` / `@palmui/vue-core`: scoped bindings for framework-independent controllers.
 - `packages/modal` / `@palmui/vue-modal`: Dialog, Drawer, ModalProvider and content context, backed by the independent `@palmui/modal`.
+- `packages/primitives` / `@palmui/vue-primitives`: Avatar, AvatarGroup, Badge, Progress, Spinner, with shared token-driven CSS.
 - `packages/vue` / `@palmui/vue`: aggregate entry point.
 
 The Vanilla package owns behavior, state, types and DOM integration independent of Vue. Vue owns rendering, props, emits, slots, dependency injection and scoped subscriptions. Do not duplicate component algorithms or CSS. Vue is always external and a peer dependency.
 
 ```ts
 import '@palmui/tokens/palm.css';
+import '@palmui/styles/index.css';
 import '@palmui/modal/styles.css';
 import { Dialog, Drawer, ModalProvider, createModalService } from '@palmui/vue';
 ```
 
 See [modal package documentation](packages/modal/README.md) for controlled state, events and service usage.
 
-Before npm publication, build and pack `palmui/core`, `palmui/tokens` and `palmui/modal`, then install those tarballs in the workspace with `npm install --ignore-scripts --no-save /path/to/*.tgz` (specify only the three independent packages). CI uses pinned public revisions. Run `npm test` and `npm run test:browser` after installing Chromium.
+Before npm publication, build and pack `palmui/core`, `palmui/tokens`, `palmui/styles` and `palmui/modal`, then install those tarballs in the workspace with `npm install --ignore-scripts --no-save /path/to/*.tgz` (specify only the four independent packages). CI uses pinned public revisions. Run `npm test` and `npm run test:browser` after installing Chromium.
 
 The store binding preserves snapshot identity; components subscribe at mount, unsubscribe with their scopes, and never subscribe during SSR. Provide matching initial snapshots for hydration. Independent adapter npm releases are pending.

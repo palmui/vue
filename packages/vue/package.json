@@ -38,6 +38,7 @@
   },
   "dependencies": {
     "@palmui/vue-core": "0.1.0",
-    "@palmui/vue-modal": "0.1.0"
+    "@palmui/vue-modal": "0.1.0",
+    "@palmui/vue-primitives": "0.1.0"
   }
 }

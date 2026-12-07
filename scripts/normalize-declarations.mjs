@@ -1,11 +1,10 @@
 import { readdirSync, readFileSync, writeFileSync, existsSync } from 'node:fs';
 import { dirname, join, resolve } from 'node:path';
-import { fileURLToPath } from 'node:url';
 
 // Vue's compiler emits Component.vue.d.ts. A relative .vue.js specifier
 // resolves to that file under both TypeScript NodeNext and Bundler.
 // Runtime exports are bundled separately in dist/index.js.
-const root = fileURLToPath(new URL('../dist/', import.meta.url));
+const root = resolve(process.argv[2] ?? 'dist');
 function visit(folder) {
   for (const entry of readdirSync(folder, { withFileTypes: true })) {
     const path = join(folder, entry.name);

@@ -1,0 +1,27 @@
+<!doctype html>
+<html lang="en" data-palm-theme="midnight">
+<head><meta charset="utf-8"><title>Palm UI primitives</title></head>
+<body><main id="app"></main><script type="module">
+import '@palmui/tokens/palm.css';
+import '@palmui/styles/index.css';
+import { createApp, h, shallowRef, nextTick } from 'vue';
+import { Avatar, AvatarGroup, Badge, Progress, Spinner } from '@palmui/vue-primitives';
+const avatar = shallowRef({ name: 'Anna Example', src: '' });
+const progress = shallowRef({ value: 25, max: 100, label: 'Work', showValue: true });
+const spinner = shallowRef({ active: false, delay: 0, label: 'Loading' });
+const app = createApp({ setup: () => () => h('div', [
+  h(Avatar, avatar.value),
+  h(AvatarGroup, { items: [{ id: 1, name: 'Alice' }, { id: 2, name: 'Bob' }], max: 1, label: 'Members' }),
+  h(Badge, { tone: 'green' }, () => 'Ready'),
+  h(Progress, progress.value),
+  h(Spinner, spinner.value),
+]) });
+app.mount('#app');
+window.api = {
+  avatar: async value => { avatar.value = value; await nextTick(); },
+  progress: async value => { progress.value = value; await nextTick(); },
+  spinner: async value => { spinner.value = value; await nextTick(); },
+  destroy: () => app.unmount(),
+};
+document.body.dataset.ready = 'true';
+</script></body></html>
