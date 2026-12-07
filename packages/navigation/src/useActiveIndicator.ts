@@ -1,6 +1,6 @@
 import { onMounted, onScopeDispose, readonly, shallowRef, toValue, watch, type MaybeRefOrGetter } from 'vue'
 
-interface IndicatorRect { readonly x: number; readonly y: number; readonly width: number; readonly height: number }
+import { measureIndicatorRect, type IndicatorRect } from '@palmui/navigation'
 /** Measures only on layout/selection changes. CSS owns every animation frame. */
 export function useActiveIndicator(
   track: MaybeRefOrGetter<HTMLElement | null>,
@@ -18,12 +18,8 @@ export function useActiveIndicator(
       let frame: number | undefined
       const update = () => {
         frame = undefined
-        if (!host.isConnected || !button.isConnected) return
-        const parent = host.getBoundingClientRect(), target = button.getBoundingClientRect()
-        const css = view.getComputedStyle(host)
-        const scaleX = parent.width / (parseFloat(css.width) || host.offsetWidth || 1) || 1
-        const scaleY = parent.height / (parseFloat(css.height) || host.offsetHeight || 1) || 1
-        const next = { x: (target.left - parent.left) / scaleX - host.clientLeft + host.scrollLeft, y: (target.top - parent.top) / scaleY - host.clientTop + host.scrollTop, width: target.width / scaleX, height: target.height / scaleY }
+        const next = measureIndicatorRect(host, button)
+        if (!next) { position.value = null; return }
         const previous = position.value
         if (!previous || Object.keys(next).some(key => Math.abs(next[key as keyof IndicatorRect] - previous[key as keyof IndicatorRect]) > .1)) position.value = next
         const viewport = host.parentElement
