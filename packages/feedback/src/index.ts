@@ -7,3 +7,5 @@ export { default as NotificationBell } from './NotificationBell.vue';
 export { default as CommentSubscriptionButton } from './CommentSubscriptionButton.vue';
 export type { TourStep, TourProgress, ConsentCategory, ConsentSelection, SetupChecklistItem } from './feedback.types.js';
 export type { TimelineEvent, TimelineLabels, TimelineProps, TimelineStatus, TimelineVariant } from './timeline.types.js';
+export { default as Poll } from './Poll.vue';
+export type { PollLabels, PollOption, PollOptionSlot, PollProps } from './poll.types.js';
