@@ -35,7 +35,7 @@
     "@palmui/core": "^0.1.0"
   },
   "scripts": {
-    "build": "vite build && vue-tsc -p tsconfig.json --declaration --emitDeclarationOnly",
+    "build": "vite build && vue-tsc -p tsconfig.json --declaration --emitDeclarationOnly && node scripts/normalize-declarations.mjs",
     "prepack": "npm run build"
   },
   "dependencies": {
