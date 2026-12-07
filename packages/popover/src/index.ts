@@ -9,3 +9,7 @@ export type { AnchoredPlacement, AnchoredPopoverOptions } from './useAnchoredPop
 export type { PopoverSide, PopoverAlign, PopoverProps, PopoverControls, PopoverTriggerProps, PopoverTriggerSlot, PopoverContentSlot } from './popover.types.js';
 export type { DropdownMenuItem, DropdownMenuGroup, DropdownMenuProps, DropdownMenuControls } from './dropdown-menu/types.js';
 export type { TooltipPlacement, TooltipBinding, TooltipOptions } from '@palmui/popover';
+
+export { default as Link } from './Link.vue';
+export { linkPreviewLabels } from './link.types.js';
+export type { LinkProps, LinkPreviewLabels } from './link.types.js';
