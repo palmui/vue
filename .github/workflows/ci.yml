@@ -136,7 +136,7 @@ jobs:
       - uses: actions/checkout@11bd71901bbe5b1630ceea73d27597364c9af683
         with:
           repository: palmui/media
-          ref: 6a186f11cf8fa057ea146b59d615f6321c4ed027
+          ref: f515b4220cf18a8cfd100cb5fb53ffa339919b4d
           path: .dependencies/media
           persist-credentials: false
       - name: Pack independent dependencies
@@ -164,7 +164,7 @@ jobs:
           (cd .dependencies/booking && npm install --ignore-scripts --no-save "$RUNNER_TEMP/palmui-core-0.1.0.tgz" "$RUNNER_TEMP/palmui-tokens-0.1.0.tgz" "$RUNNER_TEMP/palmui-styles-0.1.0.tgz" "$RUNNER_TEMP/palmui-date-picker-0.1.0.tgz" "$RUNNER_TEMP/shelamkoff-date-picker-0.1.0.tgz" "$RUNNER_TEMP/palmui-popover-0.1.0.tgz" && npm pack --pack-destination "$RUNNER_TEMP")
           (cd .dependencies/carousel && npm install --ignore-scripts --no-save "$RUNNER_TEMP/palmui-tokens-0.1.0.tgz" "$RUNNER_TEMP/palmui-styles-0.1.0.tgz" && npm pack --pack-destination "$RUNNER_TEMP")
           cp .dependencies/carousel/vendor/carousel-ee56680-expand-loop.tgz "$RUNNER_TEMP/shelamkoff-carousel-1.0.0.tgz"
-          (cd .dependencies/media && npm install --ignore-scripts --no-save "$RUNNER_TEMP/palmui-tokens-0.1.0.tgz" "$RUNNER_TEMP/palmui-styles-0.1.0.tgz" && npm pack --pack-destination "$RUNNER_TEMP")
+          (cd .dependencies/media && npm install --ignore-scripts --no-save "$RUNNER_TEMP/palmui-core-0.1.0.tgz" "$RUNNER_TEMP/palmui-modal-0.1.0.tgz" "$RUNNER_TEMP/palmui-tokens-0.1.0.tgz" "$RUNNER_TEMP/palmui-styles-0.1.0.tgz" && npm pack --pack-destination "$RUNNER_TEMP")
       - name: Install workspace dependencies
         run: npm install --ignore-scripts --no-save "$RUNNER_TEMP/palmui-core-0.1.0.tgz" "$RUNNER_TEMP/palmui-tokens-0.1.0.tgz" "$RUNNER_TEMP/palmui-styles-0.1.0.tgz" "$RUNNER_TEMP/palmui-modal-0.1.0.tgz" "$RUNNER_TEMP/palmui-forms-0.1.0.tgz" "$RUNNER_TEMP/palmui-popover-0.1.0.tgz" "$RUNNER_TEMP/palmui-select-0.1.0.tgz" "$RUNNER_TEMP/palmui-navigation-0.1.0.tgz" "$RUNNER_TEMP/palmui-disclosure-0.1.0.tgz" "$RUNNER_TEMP/palmui-choice-0.1.0.tgz" "$RUNNER_TEMP/palmui-slider-0.1.0.tgz" "$RUNNER_TEMP/palmui-upload-0.1.0.tgz" "$RUNNER_TEMP/palmui-table-0.1.0.tgz" "$RUNNER_TEMP/palmui-feedback-0.1.0.tgz" "$RUNNER_TEMP/palmui-filters-0.1.0.tgz" "$RUNNER_TEMP/shelamkoff-date-picker-0.1.0.tgz" "$RUNNER_TEMP/palmui-cards-0.1.0.tgz" "$RUNNER_TEMP/palmui-color-picker-0.1.0.tgz" "$RUNNER_TEMP/shelamkoff-color-picker-1.0.0.tgz" "$RUNNER_TEMP/palmui-date-picker-0.1.0.tgz" "$RUNNER_TEMP/palmui-booking-0.1.0.tgz" "$RUNNER_TEMP/palmui-carousel-0.1.0.tgz" "$RUNNER_TEMP/shelamkoff-carousel-1.0.0.tgz" "$RUNNER_TEMP/palmui-media-0.1.0.tgz"
       - run: npm test

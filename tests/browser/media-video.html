@@ -1,0 +1,29 @@
+<!doctype html>
+<html lang="en" data-palm-theme="midnight">
+<head><meta charset="utf-8"><title>Vue video adapters</title></head>
+<body><main id="host" style="width: 640px"></main>
+<script type="module">
+import { createApp, h, shallowRef } from 'vue';
+import { VideoEmbed, VideoPlaylist, VideoCard } from '@palmui/vue-media';
+import '@palmui/tokens/palm.css';
+import '@palmui/styles/index.css';
+import '@palmui/modal/styles.css';
+import '@palmui/media/styles.css';
+let app;
+window.mountVideo = (name, initial, accept = true) => {
+  app?.unmount();
+  const options = shallowRef(initial);
+  const events = [];
+  const components = { embed: VideoEmbed, playlist: VideoPlaylist, card: VideoCard };
+  const handlers = name === 'embed' ? {
+    'onUpdate:active': active => { events.push(['active',active]); if(accept)options.value={...options.value,active}; },
+    onPlay: event => events.push(['play',event.provider]),
+  } : name === 'playlist' ? {
+    'onUpdate:modelValue': modelValue => { events.push(['selection',modelValue]); if(accept)options.value={...options.value,modelValue}; },
+  } : { onClick: event => { event.preventDefault();events.push(['click']); } };
+  app = createApp({render:()=>h(components[name],{...options.value,...handlers})});
+  app.mount('#host');
+  window.api={events,update:patch=>{options.value={...options.value,...patch}},destroy:()=>{app?.unmount();app=undefined}};
+};
+document.body.dataset.ready='true';
+</script></body></html>
