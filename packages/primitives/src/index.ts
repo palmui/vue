@@ -24,3 +24,6 @@ export { default as Checkbox } from './Checkbox.vue';
 export { default as Radio } from './Radio.vue';
 export { default as Switch } from './Switch.vue';
 export type { CheckboxProps, RadioProps, SwitchProps } from './selection.types.js';
+
+export { default as ProfileCard } from './ProfileCard.vue';
+export type { ProfileCardProps, ProfileCardStat } from './profile-card.types.js';

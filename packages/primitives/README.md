@@ -19,3 +19,5 @@ All prop types and variant constants are exported, and the same components are a
 ## Native selection controls
 
 Checkbox, Radio and Switch use native HTML inputs, with shared reset and radio group lifecycle from @palmui/core via @palmui/vue-core. Use a single shared v-model for the members of a Radio group, and a common nonempty name. Native form ownership, required/disabled state and form submission are retained. The controlled model is authoritative after the event settles. Form resets propose the initial model after native dispatch; canceled resets do not change the model. Checkbox retains the outline/bounce variants and the indeterminate property. Styles are provided by `@palmui/styles/selection.css` or the aggregate. Switch class/style continue to customize the label; native form and accessibility attributes are forwarded to its input.
+
+`ProfileCard` composes the shared card and button styles. Load `@palmui/styles/profile-card.css` (included in the aggregate stylesheet). The `saved` model and `contact` event keep application state external.
