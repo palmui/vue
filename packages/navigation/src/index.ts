@@ -1,6 +1,6 @@
 import NavMenuPanelComponent from './nav-menu/NavMenuPanel.vue';
 import type { NavMenuPanel as NavMenuPanelDefinition } from './nav-menu/types.js';
-export const NavMenuPanel = NavMenuPanelComponent;
+export const NavMenuPanel: typeof NavMenuPanelComponent = NavMenuPanelComponent;
 export type NavMenuPanel = NavMenuPanelDefinition;
 export { default as NavMenu } from './nav-menu/NavMenu.vue';
 export { default as Tabs } from './Tabs.vue';
