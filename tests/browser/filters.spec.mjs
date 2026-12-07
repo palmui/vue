@@ -25,3 +25,20 @@ test('apply mode keeps reset changes in draft until explicit confirmation',async
  await page.locator('.palm-ui-data-filters__popup').getByRole('button',{name:'Apply',exact:true}).click();
  await expect.poll(()=>page.evaluate(()=>window.api.model().rules.length)).toBe(0);
 });
+
+test('controlled rejection reconciles the transaction before another edit',async({page})=>{
+ const model={combinator:'and',rules:[{kind:'rule',id:'published',field:'status',operator:'eq',value:'published'}]};
+ await page.evaluate(model=>{window.api.setModel(model);window.api.setAccept(false)},model);
+ await expect(page.locator('.palm-ui-data-filters__chip-edit')).toHaveCount(1);
+ await page.getByRole('button',{name:'Clear',exact:true}).click();
+ await expect.poll(()=>page.evaluate(()=>window.api.events.length)).toBe(1);
+ expect(await page.evaluate(()=>window.api.model())).toEqual(model);
+ await expect(page.locator('.palm-ui-data-filters__chip-edit')).toHaveCount(1);
+ await page.getByRole('button',{name:'Add',exact:true}).click();
+ await page.getByRole('button',{name:'Title',exact:true}).click();
+ await page.getByRole('textbox',{name:'Value'}).fill('example');
+ await page.evaluate(()=>window.api.setAccept(true));
+ await page.getByRole('button',{name:'Done',exact:true}).click();
+ await expect.poll(()=>page.evaluate(()=>window.api.model().rules.length)).toBe(2);
+ expect(await page.evaluate(()=>window.api.model().rules[0].id)).toBe('published');
+});

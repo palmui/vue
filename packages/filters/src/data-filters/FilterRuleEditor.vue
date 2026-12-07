@@ -10,11 +10,12 @@ import type { FieldSize } from '@palmui/vue-forms'
 import type { DataFiltersLabels, FilterField, FilterRule, FilterValue, FilterValueSlot } from './types.js'
 import { filterOperatorHasValue } from '@palmui/filters'
 
-const { rule, field, labels, size, locale, disabled } = defineProps<{
+const { rule, field, labels, size, locale, disabled, revision } = defineProps<{
   rule: FilterRule; field: FilterField; labels: DataFiltersLabels;
-  size: FieldSize; locale: string; disabled: boolean;
+  size: FieldSize; locale: string; disabled: boolean; revision: number;
 }>()
-const emit = defineEmits<{ update: [rule: FilterRule]; cancel: [] }>()
+const emit = defineEmits<{ update: [rule: FilterRule, revision: number]; cancel: [] }>()
+const editorRevision = revision
 const slots = defineSlots<{ value?(props: FilterValueSlot): unknown }>()
 const hasValue = computed(() => filterOperatorHasValue(rule.operator))
 const between = computed(() => rule.operator === 'between')
@@ -38,7 +39,7 @@ watch(() => rule, (next, previous) => {
 const datePart = (index: number) => { const value = readPart(index); return typeof value === 'string' ? value : null }
 const dateSelection = computed<FilterCalendarSelection>(() => between.value ? [datePart(0), datePart(1)] : datePart(0))
 
-function setValue(value: FilterValue) { if (!disabled) emit('update', { ...rule, value }) }
+function setValue(value: FilterValue) { if (!disabled) emit('update', { ...rule, value }, editorRevision) }
 function readPart(index: number) { return between.value ? parts.value[index] : rule.value }
 function setPart(index: number, value: string | number | null) {
   if (!between.value) { setValue(value); return }

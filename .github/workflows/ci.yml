@@ -100,7 +100,7 @@ jobs:
       - uses: actions/checkout@11bd71901bbe5b1630ceea73d27597364c9af683
         with:
           repository: palmui/filters
-          ref: aff9d57782a42f43d8491704281c63b57deec8f4
+          ref: 4798f20103b294d90337143113417eb2bd3c3236
           path: .dependencies/filters
           persist-credentials: false
       - name: Pack independent dependencies

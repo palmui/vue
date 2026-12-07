@@ -10,9 +10,8 @@ import FilterGroupRows from './data-filters/FilterGroupRows.vue'
 import FilterOperatorMenu from './data-filters/FilterOperatorMenu.vue'
 import FilterRuleEditor from './data-filters/FilterRuleEditor.vue'
 import FilterSurface from './data-filters/FilterSurface.vue'
-import { findFilterNode, nextFilterId, saveFilterRule, updateFilterNode } from '@palmui/filters'
 import { defaultFilterLabels, defaultFilterOperatorLabels } from '@palmui/filters'
-import { emptyFilter, filterOperators, isFilterRuleValid, serializeFilter, filterRuleCount, filterFieldIds, createFilterPresentation, filterLocale } from '@palmui/filters'
+import { emptyFilter, filterOperators, serializeFilter, filterRuleCount, createFilterPresentation, filterLocale, createFilterEditorState, reduceFilterEditor, filterEditorValid, filterEditorInstantChoice, filterEditorChanged, equalFilterExpressions, type FilterEditorAction, type FilterEditorMode, type FilterEditorConfig } from '@palmui/filters'
 import type { DataFiltersProps, FilterCombinator, FilterExpression, FilterField, FilterNode, FilterRule, FilterValueSlot, FilterView } from './data-filters/types.js'
 
 defineOptions({ inheritAttrs: false })
@@ -31,15 +30,19 @@ const trigger = useTemplateRef<InstanceType<typeof Button>>('trigger')
 const surface = useTemplateRef<InstanceType<typeof FilterSurface>>('surface')
 const popupId = `palm-ui-data-filters-${useId()}`
 const actionOpener = shallowRef<HTMLElement | null>(null)
-const chipOpener = shallowRef<string>()
-const open = shallowRef(false)
-const draft = shallowRef<FilterExpression>(emptyFilter())
-const mode = shallowRef<'quick' | 'panel' | 'facet' | 'views'>('panel')
-const step = shallowRef<'group' | 'field' | 'rule' | 'review'>('group')
-const editing = shallowRef<FilterRule>()
-const targetGroup = shallowRef<string>()
-const createGroup = shallowRef(false)
-const query = shallowRef('')
+const editor = shallowRef(createFilterEditorState(model.value))
+const editorConfig = (): FilterEditorConfig => ({
+  fields: fields.value, variant: props.variant, applyMode: props.applyMode,
+  allowOr: props.allowOr, allowGroups: props.allowGroups, disabled: props.disabled, customValue: Boolean(slots.value),
+})
+const chipOpener = computed(() => editor.value.chipId ?? undefined)
+const open = computed({ get: () => editor.value.open, set: value => { if (!value) dispatch({ type: 'close' }, false) } })
+const draft = computed(() => editor.value.draft)
+const mode = computed(() => editor.value.mode)
+const step = computed(() => editor.value.step)
+const editing = computed(() => editor.value.editing)
+const createGroup = computed(() => editor.value.createGroup)
+const query = computed({ get: () => editor.value.query, set: value => dispatch({ type: 'query', query: value }, false) })
 const fieldLayout = computed(() => props.variant === 'fields')
 const visibleChips = computed(() => {
   const limit = Math.floor(props.maxChips ?? 0)
@@ -54,7 +57,7 @@ const surfaceTitle = computed(() => {
   return labels.value.advanced
 })
 const triggerExpanded = computed(() => open.value && actionOpener.value === trigger.value?.button)
-const valid = computed(() => !!editing.value && isFilterRuleValid(editing.value, field.value))
+const valid = computed(() => filterEditorValid(editor.value, editorConfig()))
 const facetOptionsField = computed(() => {
   const item = field.value
   const operator = editing.value?.operator
@@ -62,8 +65,7 @@ const facetOptionsField = computed(() => {
   if (item.type === 'boolean') return item
   if ((item.type === 'select' || item.type === 'multi-select') && !item.loadOptions && !item.searchOptions) return item
 })
-const instantChoiceChip = computed(() => mode.value === 'quick' && !!chipOpener.value && props.applyMode === 'instant' &&
-  !slots.value && field.value?.type === 'select' && !field.value.loadOptions && !field.value.searchOptions)
+const instantChoiceChip = computed(() => filterEditorInstantChoice(editor.value, editorConfig()))
 const availableFields = computed(() => [...fields.value.values()].filter(item => filterOperators(item).length))
 const filteredFields = computed(() => {
   const match = query.value.trim().toLocaleLowerCase(locale.value)
@@ -71,155 +73,84 @@ const filteredFields = computed(() => {
 })
 const activeView = computed(() => props.views?.find(view => serializeFilter(view.filter) === serializeFilter(model.value)))
 const count = computed(() => filterRuleCount(model.value))
-const activeFields = computed(() => filterFieldIds(draft.value))
-const changed = computed(() => serializeFilter(draft.value) !== serializeFilter(model.value))
+const changed = computed(() => filterEditorChanged(editor.value))
 const presentation = computed(() => createFilterPresentation({ fields: fields.value, locale: locale.value, labels: labels.value, operatorLabels: operators.value }))
 const ruleParts = (rule: FilterRule) => presentation.value.ruleParts(rule)
 const describe = (node: FilterNode) => presentation.value.describe(node)
-function publish(next: FilterExpression) {
-  if (serializeFilter(model.value) === serializeFilter(next)) return
-  model.value = next
-  emit('apply', next)
-}
-function updateDraft(next: FilterExpression) {
-  draft.value = next
-  if (props.applyMode === 'instant') publish(next)
-}
-function setCombinator(id: string | undefined, combinator: FilterCombinator) {
-  if (combinator === 'or' && !props.allowOr) return
-  updateDraft(id ? updateFilterNode(draft.value, id, node => node.kind === 'group' ? { ...node, combinator } : node)
-    : { ...draft.value, combinator })
-}
-function remove(id: string, event?: MouseEvent) {
-  if (!open.value && event && props.applyMode === 'apply' && !showReview(event)) return
-  if (open.value) {
-    updateDraft(updateFilterNode(draft.value, id, () => null))
-    void nextTick(() => surface.value?.focusStep())
+function dispatch(action: FilterEditorAction, restore = true) {
+  const previous = editor.value
+  const result = reduceFilterEditor(previous, action, editorConfig())
+  editor.value = result.state
+  const proposed = result.publish
+  if (proposed !== undefined) {
+    model.value = proposed
+    emit('apply', proposed)
+    // The parent is authoritative. A rejected or transformed proposal must not leave a stale editor.
+    void nextTick(() => {
+      if (editor.value.applied === proposed && !equalFilterExpressions(model.value, proposed)) {
+        dispatch({ type: 'externalModel', model: model.value }, false)
+      }
+    })
   }
-  else {
-    publish(updateFilterNode(model.value, id, () => null))
-    void nextTick(() => trigger.value?.focus({ preventScroll: true }))
-  }
+  if (result.selectedView !== undefined) emit('select-view', result.selectedView)
+  if (restore && previous.open && !editor.value.open) surface.value?.close()
 }
-function clear(event?: MouseEvent) {
-  if (!open.value && event && props.applyMode === 'apply' && !showReview(event)) return
-  if (open.value) {
-    updateDraft(emptyFilter())
-    if (mode.value === 'facet') {
-      if (props.applyMode === 'instant') surface.value?.close()
-      else step.value = 'review'
-    } else void nextTick(() => surface.value?.focusStep())
-  } else {
-    publish(emptyFilter())
-    void nextTick(() => trigger.value?.focus({ preventScroll: true }))
-  }
-}
-
-function show(next: typeof mode.value, event: MouseEvent) {
+function show(next: FilterEditorMode, event: MouseEvent, chipId?: string, review = false) {
   if (props.disabled) return false
   const element = event.currentTarget as HTMLElement
   if (open.value && actionOpener.value === element) { surface.value?.close(); return false }
+  const previous = editor.value
   actionOpener.value = element
-  chipOpener.value = undefined
-  draft.value = model.value
-  mode.value = next
-  step.value = next === 'facet' ? 'field' : 'group'
-  editing.value = undefined
-  targetGroup.value = undefined
-  createGroup.value = false
-  query.value = ''
-  open.value = true
-  return true
+  dispatch({ type: 'open', mode: next, chipId, review })
+  return editor.value.open && editor.value !== previous
 }
 function showReview(event: MouseEvent) {
-  if (!show(fieldLayout.value ? 'facet' : 'panel', event)) return false
-  if (fieldLayout.value) step.value = 'review'
-  return true
+  return show(fieldLayout.value ? 'facet' : 'panel', event, undefined, fieldLayout.value)
 }
-function startField(groupId?: string | undefined, newGroup = false) {
-  targetGroup.value = groupId
-  createGroup.value = newGroup
-  editing.value = undefined
-  query.value = ''
-  step.value = 'field'
+function setCombinator(id: string | undefined, combinator: FilterCombinator) {
+  dispatch({ type: 'combinator', groupId: id, combinator })
 }
-function add(event: MouseEvent) { if (show('quick', event)) startField() }
-function chooseField(field: FilterField) {
-  const allowed = filterOperators(field)
-  const operator = mode.value === 'facet' && field.type === 'select' && allowed.includes('eq') ? 'eq'
-    : mode.value === 'facet' && field.type === 'multi-select' ? allowed.find(value => value === 'anyOf' || value === 'allOf') ?? allowed[0]
-    : allowed[0]
-  if (!operator) return
-  if (mode.value === 'facet') {
-    const existing = draft.value.rules.find((node): node is FilterRule => node.kind === 'rule' && node.field === field.id)
-    if (existing) { edit(existing); return }
-    if (activeFields.value.has(field.id)) {
-      mode.value = 'panel'
-      step.value = 'group'
-      return
-    }
-  }
-  editing.value = { kind: 'rule', id: nextFilterId(draft.value), field: field.id, operator, value: null }
-  step.value = 'rule'
+function remove(id: string, event?: MouseEvent) {
+  if (!open.value && event && props.applyMode === 'apply' && !showReview(event)) return
+  const wasOpen = open.value
+  dispatch({ type: 'remove', id })
+  if (open.value) void nextTick(() => surface.value?.focusStep())
+  else if (!wasOpen) void nextTick(() => trigger.value?.focus({ preventScroll: true }))
 }
-function edit(rule: FilterRule) {
-  editing.value = rule
-  targetGroup.value = undefined
-  createGroup.value = false
-  step.value = 'rule'
+function clear(event?: MouseEvent) {
+  if (!open.value && event && props.applyMode === 'apply' && !showReview(event)) return
+  const wasOpen = open.value
+  dispatch({ type: 'clear' })
+  if (open.value) void nextTick(() => surface.value?.focusStep())
+  else if (!wasOpen) void nextTick(() => trigger.value?.focus({ preventScroll: true }))
 }
+function startField(groupId?: string, newGroup = false) { dispatch({ type: 'startField', groupId, newGroup }) }
+function add(event: MouseEvent) { show('quick', event) }
+function chooseField(field: FilterField) { dispatch({ type: 'chooseField', fieldId: field.id }) }
+function edit(rule: FilterRule) { dispatch({ type: 'edit', ruleId: rule.id }) }
 function editChip(node: FilterNode, event: MouseEvent) {
-  if (!show(node.kind === 'group' ? 'panel' : fieldLayout.value ? 'facet' : 'quick', event)) return
-  chipOpener.value = node.id
-  if (node.kind === 'rule') edit(node)
+  show(node.kind === 'group' ? 'panel' : fieldLayout.value ? 'facet' : 'quick', event, node.id)
 }
 function updateOperator(rule: FilterRule) {
-  editing.value = rule
-  if (instantChoiceChip.value && (rule.operator === 'empty' || rule.operator === 'notEmpty')) commitRule()
+  if (editing.value?.id !== rule.id || editing.value.field !== rule.field) return
+  dispatch({ type: 'operator', operator: rule.operator, revision: editor.value.revision })
 }
-function updateChoice(rule: FilterRule) {
-  editing.value = rule
-  if (instantChoiceChip.value) commitRule()
+function updateValue(rule: FilterRule, revision: number, immediateChoice = false) {
+  if (editing.value?.id !== rule.id || editing.value.field !== rule.field || editing.value.operator !== rule.operator) return
+  dispatch({ type: 'value', value: rule.value, revision, immediateChoice }, true)
 }
-function commitRule() {
-  if (props.disabled || !open.value) return
-  const rule = editing.value
-  if (!rule || !valid.value) return
-  const newGroup = createGroup.value ? props.allowOr ? 'or' : 'and' : undefined
-  const next = saveFilterRule(draft.value, rule, targetGroup.value, newGroup)
-  if (mode.value !== 'panel') {
-    publish(next)
-    surface.value?.close()
-    return
-  }
-  updateDraft(next)
-  step.value = 'group'
-  editing.value = undefined
-}
-function back() {
-  const editingExisting = editing.value && findFilterNode(draft.value, editing.value.id)
-  if (mode.value === 'quick' && editingExisting) {
-    surface.value?.close()
-    return
-  }
-  if (mode.value === 'quick' && step.value === 'field') {
-    startField()
-    return
-  }
-  step.value = mode.value === 'facet' || (step.value === 'rule' && !editingExisting) ? 'field' : 'group'
-  editing.value = undefined
-}
-function startGroup() {
-  if (!props.allowGroups) return
-  startField(undefined, true)
-}
+function updateChoice(rule: FilterRule, revision: number) { updateValue(rule, revision, true) }
+function updateEditing(rule: FilterRule, revision: number) { updateValue(rule, revision) }
+function commitRule() { dispatch({ type: 'commitRule' }) }
+function back() { dispatch({ type: 'back' }) }
+function startGroup() { startField(undefined, true) }
 function toggleCombinator(event: MouseEvent) {
   const combinator = model.value.combinator === 'and' ? 'or' : 'and'
-  if (props.applyMode === 'apply') {
-    if (show('panel', event)) setCombinator(undefined, combinator)
-  } else publish({ ...model.value, combinator })
+  if (combinator === 'or' && !props.allowOr) return
+  if (props.applyMode === 'apply' && !show('panel', event)) return
+  setCombinator(undefined, combinator)
 }
-function apply() { publish(draft.value); surface.value?.close() }
+function apply() { dispatch({ type: 'apply' }) }
 async function recoverFocus() {
   await nextTick()
   if (open.value) return
@@ -230,7 +161,7 @@ async function recoverFocus() {
   }
   trigger.value?.focus({ preventScroll: true })
 }
-function selectView(view: FilterView | null) { publish(view?.filter ?? emptyFilter()); emit('select-view', view); surface.value?.close() }
+function selectView(view: FilterView | null) { dispatch({ type: 'selectView', view }) }
 function submitRule(event: KeyboardEvent) {
   const input = event.target
   if (!event.defaultPrevented && !event.isComposing && input instanceof HTMLInputElement && input.type !== 'search' &&
@@ -242,13 +173,7 @@ function submitRule(event: KeyboardEvent) {
 
 watch(() => [props.variant, props.applyMode, props.responsive], () => { open.value = false })
 watch(() => props.disabled, disabled => { if (disabled) open.value = false })
-watch(model, next => {
-  if (!open.value) return
-  if (serializeFilter(next) !== serializeFilter(draft.value)) {
-    draft.value = next
-    open.value = false
-  }
-})
+watch(model, next => dispatch({ type: 'externalModel', model: next }, false), { flush: 'sync' })
 </script>
 
 <template>
@@ -317,11 +242,11 @@ watch(model, next => {
         <p v-if="!filteredFields.length" class="palm-ui-data-filters__muted">{{ labels.noFields }}</p>
       </template>
       <div v-else-if="step === 'rule' && editing && field" class="palm-ui-data-filters__rule-controls" @keydown.enter="submitRule">
-        <FilterFacetOptions v-if="facetOptionsField" :key="editing.id" :rule="editing" :field="facetOptionsField"
+        <FilterFacetOptions v-if="facetOptionsField" :key="editor.revision" :revision="editor.revision" :rule="editing" :field="facetOptionsField"
           :labels="labels" :size="size" :locale="locale" :disabled="disabled"
           :activate-selected="instantChoiceChip" @update="updateChoice" />
-        <FilterRuleEditor v-else :rule="editing" :field="field" :labels="labels" :size="size"
-          :locale="locale" :disabled="disabled" @update="editing = $event" @cancel="surface?.close()">
+        <FilterRuleEditor v-else :key="editor.revision" :revision="editor.revision" :rule="editing" :field="field" :labels="labels" :size="size"
+          :locale="locale" :disabled="disabled" @update="updateEditing" @cancel="surface?.close()">
           <template v-if="slots.value" #value="scope"><slot name="value" v-bind="scope" /></template>
         </FilterRuleEditor>
         <p v-if="!valid && editing.value !== null && !facetOptionsField && (editing.operator !== 'between' || slots.value)"

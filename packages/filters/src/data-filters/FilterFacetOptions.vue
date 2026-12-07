@@ -13,8 +13,10 @@ const props = defineProps<{
   locale: string
   disabled?: boolean | undefined
   activateSelected?: boolean | undefined
+  revision: number
 }>()
-const emit = defineEmits<{ update: [rule: FilterRule] }>()
+const emit = defineEmits<{ update: [rule: FilterRule, revision: number] }>()
+const editorRevision = props.revision
 const groupId = useId()
 // Keep native radio grouping while opting out of the enclosing form.
 const detachedFormId = `palm-ui-filter-options-${groupId}`
@@ -38,7 +40,7 @@ function change(option: FilterOption, active: boolean) {
   const value = multiple.value
     ? active ? [...selected.value, option.value] : selected.value.filter(value => value !== option.value)
     : singleValue(option)
-  emit('update', { ...props.rule, value })
+  emit('update', { ...props.rule, value }, editorRevision)
 }
 function activate(option: FilterOption) {
   if (props.activateSelected && !multiple.value && checked(option)) change(option, true)
