@@ -1,21 +1,10 @@
 import { computed, nextTick, shallowRef, watch, type Ref } from 'vue'
-import type { TreeRow as NavigationTreeRow } from '@palmui/navigation'
+import { treeOffsets, treeIndexAt, treeWindowIndices, type TreeRow as NavigationTreeRow } from '@palmui/navigation'
 import type { TreeNode } from './tree-view.types.js'
 type TreeRow = NavigationTreeRow<TreeNode>
 
 const estimatedHeight = 56
 const overscan = 4
-
-function indexAt(offsets: readonly number[], offset: number) {
-  let low = 0
-  let high = Math.max(0, offsets.length - 2)
-  while (low < high) {
-    const middle = Math.ceil((low + high) / 2)
-    if (offsets[middle]! <= offset) low = middle
-    else high = middle - 1
-  }
-  return low
-}
 
 export function useVirtualTreeRows(
   viewport: Readonly<Ref<HTMLElement | null>>,
@@ -33,28 +22,17 @@ export function useVirtualTreeRows(
   let scrollRevision = 0
 
   const indices = computed(() => new Map(rows.value.map((row, index) => [row.node.id, index])))
-  const offsets = computed(() => {
-    const offsets = [0]
-    let total = 0
-    if (height.value) for (const row of rows.value) {
-      total += sizeById.value.get(row.node.id) ?? estimatedHeight
-      offsets.push(total)
-    }
-    return offsets
-  })
+  const offsets = computed(() => height.value ? treeOffsets(rows.value.map(row => row.node.id), sizeById.value, estimatedHeight) : [0])
   const totalHeight = computed(() => offsets.value.at(-1) ?? 0)
   const rendered = computed(() => {
     if (!height.value) return rows.value.map(row => ({ row, offset: 0 }))
     if (!rows.value.length) return []
-    const first = Math.max(0, indexAt(offsets.value, scrollTop.value) - overscan)
-    const last = Math.min(rows.value.length - 1, indexAt(offsets.value, scrollTop.value + (viewportHeight.value || height.value)) + overscan)
-    const window = new Set<number>()
-    for (let index = first; index <= last; index++) window.add(index)
-    for (const key of [tabStop.value, activeRow.value]) {
+    const pinned = [tabStop.value, activeRow.value].flatMap(key => {
       const index = key === undefined ? undefined : indices.value.get(key)
-      if (index !== undefined) window.add(index)
-    }
-    return [...window].sort((a, b) => a - b).map(index => ({ row: rows.value[index]!, offset: offsets.value[index]! }))
+      return index === undefined ? [] : [index]
+    })
+    return treeWindowIndices(offsets.value, scrollTop.value, viewportHeight.value || height.value, overscan, pinned)
+      .map(index => ({ row: rows.value[index]!, offset: offsets.value[index]! }))
   })
 
   function readViewport() {
@@ -102,7 +80,7 @@ export function useVirtualTreeRows(
     const current = new ResizeObserver(entries => {
       const currentRows = rows.value
       const top = host.scrollTop
-      const start = indexAt(offsets.value, top)
+      const start = treeIndexAt(offsets.value, top)
       const anchor = currentRows[start]?.node.id
       const delta = top - (offsets.value[start] ?? 0)
       const revision = scrollRevision
