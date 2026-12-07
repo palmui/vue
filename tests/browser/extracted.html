@@ -17,6 +17,7 @@ const app=createApp({setup:()=>()=>h('div',{style:'display:grid;gap:24px;padding
  h(DropdownMenu,{label:'Actions',groups:[{id:'one',items:[{id:'edit',label:'Edit'}]}]}),
  h(Tooltip,{text:'Help',openDelay:0,closeDelay:0},{default:()=>[h('button','Tip')]}),
  h(Select,{label:'Choice',modelValue:selection.value,'onUpdate:modelValue':v=>selection.value=v,options:[{label:'One',value:1},{label:'Two',value:2}]}),
+ h(Select,{label:'Alternative',variant:'alternative',modelValue:2,alignItemWithTrigger:true,options:[{label:'First',value:1},{label:'Selected',value:2},{label:'Last',value:3}]}),
  h(Select,{label:'Remote',modelValue:remote.value,'onUpdate:modelValue':v=>remote.value=v,options:async()=>({data:[{label:'Loaded',value:3}]})}),
 ])});
 app.mount('#app');window.api={number:()=>number.value,selection:()=>selection.value,remote:()=>remote.value,destroy:()=>app.unmount()};
