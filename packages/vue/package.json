@@ -52,6 +52,7 @@
     "@palmui/vue-feedback": "0.1.0",
     "@palmui/vue-filters": "0.1.0",
     "@palmui/vue-cards": "0.1.0",
-    "@palmui/vue-color-picker": "0.1.0"
+    "@palmui/vue-color-picker": "0.1.0",
+    "@palmui/vue-date-picker": "0.1.0"
   }
 }
