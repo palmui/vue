@@ -3,6 +3,7 @@ import { computed, nextTick, shallowRef, useId, useTemplateRef, watch } from 'vu
 import { IconPaperclip, IconPlus, IconUpload } from '@tabler/icons-vue'
 import { Button } from '@palmui/vue-primitives'
 import { Field } from '@palmui/vue-forms'
+import { createFileSizeFormatter } from '@palmui/upload'
 import UploadAttachments from './UploadAttachments.vue'
 import UploadImageTile from './UploadImageTile.vue'
 import { useFileUploadQueue } from './useFileUploadQueue.js'
@@ -28,14 +29,8 @@ const id = useId()
 const root = useTemplateRef<HTMLElement>('root')
 const input = useTemplateRef<HTMLInputElement>('input')
 const dragDepth = shallowRef(0)
-const units = ['byte', 'kilobyte', 'megabyte', 'gigabyte'] as const
-const formatters = computed(() => units.map(unit => new Intl.NumberFormat(props.locale ?? 'ru', {
-  style: 'unit', unit, unitDisplay: 'short', maximumFractionDigits: 1,
-})))
-function sizeOf(bytes: number) {
-  const index = bytes >= 1 ? Math.min(units.length - 1, Math.floor(Math.log(bytes) / Math.log(1024))) : 0
-  return formatters.value[index]!.format(bytes / 1024 ** index)
-}
+const formatSize = computed(() => createFileSizeFormatter(props.locale))
+const sizeOf = (bytes: number) => formatSize.value(bytes)
 const hintText = computed(() => props.hint || (props.maxFileSize !== undefined && Number.isFinite(props.maxFileSize)
   ? labels.value.maxSize.replace('{size}', () => sizeOf(Math.max(0, props.maxFileSize!))) : ''))
 

@@ -82,7 +82,7 @@ jobs:
       - uses: actions/checkout@11bd71901bbe5b1630ceea73d27597364c9af683
         with:
           repository: palmui/upload
-          ref: 80fa957d591ca9b91135bf6de0471bad64ead45f
+          ref: a35c9e3b402a90228215c678414e65fe44e67751
           path: .dependencies/upload
           persist-credentials: false
       - uses: actions/checkout@11bd71901bbe5b1630ceea73d27597364c9af683
