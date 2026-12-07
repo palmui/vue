@@ -19,3 +19,8 @@ export { default as BreadcrumbPage } from './breadcrumb/BreadcrumbPage.vue';
 export { default as BreadcrumbSeparator } from './breadcrumb/BreadcrumbSeparator.vue';
 export { default as BreadcrumbEllipsis } from './breadcrumb/BreadcrumbEllipsis.vue';
 export type { BreadcrumbProps, BreadcrumbLinkProps } from './breadcrumb/types.js';
+
+export { default as Checkbox } from './Checkbox.vue';
+export { default as Radio } from './Radio.vue';
+export { default as Switch } from './Switch.vue';
+export type { CheckboxProps, RadioProps, SwitchProps } from './selection.types.js';

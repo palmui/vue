@@ -1,0 +1,35 @@
+<!doctype html>
+<html lang="en" data-palm-theme="midnight">
+<head><meta charset="utf-8"><title>Native selection contracts</title></head>
+<body><main id="app"></main><script type="module">
+import '@palmui/tokens/palm.css';
+import '@palmui/styles/index.css';
+import { createApp, h, shallowRef, nextTick } from 'vue';
+import { Checkbox, Radio, Switch } from '@palmui/vue-primitives';
+const checkbox = shallowRef(false), toggle = shallowRef(false), radio = shallowRef('a');
+const owner = shallowRef('form-a'), accept = shallowRef(true), cancelReset = shallowRef(false), mixed = shallowRef(false), variant = shallowRef('outline');
+const changes = [];
+const app = createApp({ setup: () => () => h('div', [
+  h('form', { id: 'form-a', onReset: event => { if (cancelReset.value) event.preventDefault(); } }, [
+    h('button', { type: 'reset' }, 'Reset A'),
+  ]),
+  h('form', { id: 'form-b' }, [h('button', { type: 'reset' }, 'Reset B')]),
+  h(Checkbox, { label: 'Checkbox', form: owner.value, name: 'checkbox', value: 'yes', modelValue: checkbox.value, indeterminate: mixed.value, variant: variant.value, 'onUpdate:modelValue': value => { changes.push(['checkbox', value]); if (accept.value) checkbox.value = value; } }),
+  h(Switch, { label: 'Switch', form: owner.value, name: 'switch', value: 'on', id: 'switch-input', class: 'switch-wrapper', 'aria-describedby': 'hint', modelValue: toggle.value, 'onUpdate:modelValue': value => { changes.push(['switch', value]); if (accept.value) toggle.value = value; } }),
+  h('span', { id: 'hint' }, 'Switch hint'),
+  ...['a', 'b', 'c'].map(value => h(Radio, { key: value, label: value.toUpperCase(), form: owner.value, name: 'radio', value, modelValue: radio.value, 'onUpdate:modelValue': next => { changes.push(['radio', next]); if (accept.value) radio.value = next; } })),
+]) });
+app.mount('#app');
+window.api = {
+  accept: value => { accept.value = value; },
+  cancelReset: value => { cancelReset.value = value; },
+  owner: async value => { owner.value = value; await nextTick(); },
+  mixed: async value => { mixed.value = value; await nextTick(); },
+  variant: async value => { variant.value = value; await nextTick(); },
+  values: () => ({ checkbox: checkbox.value, switch: toggle.value, radio: radio.value }),
+  form: id => Object.fromEntries(new FormData(document.getElementById(id))),
+  changes,
+  destroy: () => app.unmount(),
+};
+document.body.dataset.ready = 'true';
+</script></body></html>

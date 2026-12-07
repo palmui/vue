@@ -113,3 +113,22 @@ test('breadcrumb emits semantic list, current page and decorative separator; rou
   assert.match(html, /role="presentation" aria-hidden="true"/);
   assert.match(html, /palm-ui-breadcrumb-ellipsis" aria-hidden="true"/);
 });
+
+test('native selection primitives retain SSR form and accessibility contracts', async () => {
+  const { Checkbox, Radio, Switch } = await import('@palmui/vue-primitives');
+  const aggregate = await import('@palmui/vue');
+  assert.equal(aggregate.Checkbox, Checkbox);
+  assert.equal(aggregate.Radio, Radio);
+  assert.equal(aggregate.Switch, Switch);
+  const checkbox = await render(Checkbox, { label: 'Agree', modelValue: true, form: 'settings', name: 'agree', variant: 'bounce' });
+  assert.match(checkbox, /type="checkbox"/);
+  assert.match(checkbox, /form="settings"/);
+  assert.match(checkbox, /data-variant="bounce"/);
+  const radio = await render(Radio, { label: 'Email', modelValue: 'email', name: 'channel', value: 'email' });
+  assert.match(radio, /type="radio"/);
+  assert.match(radio, /name="channel"/);
+  const toggle = await render(Switch, { label: 'Notify', name: 'notify', id: 'notify-input', 'aria-describedby': 'hint' });
+  assert.match(toggle, /<input[^>]+role="switch"/);
+  assert.match(toggle, /<input[^>]+id="notify-input"/);
+  assert.match(toggle, /<input[^>]+aria-describedby="hint"/);
+});

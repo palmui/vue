@@ -5,7 +5,7 @@ export default defineConfig({
   plugins: [vue()],
   build: {
     lib: { entry: fileURLToPath(new URL('./src/index.ts', import.meta.url)), formats: ['es'], fileName: () => 'index.js' },
-    rolldownOptions: { external: ['vue', '@tabler/icons-vue'] },
+    rolldownOptions: { external: ['vue', '@tabler/icons-vue', '@palmui/vue-core'] },
     sourcemap: true,
   },
 });

@@ -15,3 +15,7 @@ Button and IconButton use the native button element. Loading disables activation
 Breadcrumb is an LTR composition of native nav/list/link elements. BreadcrumbLink supports router components via `as` and does not forward an absent href. BreadcrumbPage marks the current page; separators and ellipses are decorative. The application owns any collapsed-menu behavior.
 
 All prop types and variant constants are exported, and the same components are also re-exported by `@palmui/vue`. Packages are not yet published on npm; workspace CI verifies actual packed exports. Tabler Icons is a dependency, not a copied implementation.
+
+## Native selection controls
+
+Checkbox, Radio and Switch use native HTML inputs, with shared reset and radio group lifecycle from @palmui/core via @palmui/vue-core. Use a single shared v-model for the members of a Radio group, and a common nonempty name. Native form ownership, required/disabled state and form submission are retained. The controlled model is authoritative after the event settles. Form resets propose the initial model after native dispatch; canceled resets do not change the model. Checkbox retains the outline/bounce variants and the indeterminate property. Styles are provided by `@palmui/styles/selection.css` or the aggregate. Switch class/style continue to customize the label; native form and accessibility attributes are forwarded to its input.
