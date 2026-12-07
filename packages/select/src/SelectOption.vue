@@ -12,7 +12,7 @@ const {
   isMultiple = false,
 } = defineProps<{
   label: string
-  icon?: SelectIcon
+  icon?: SelectIcon | undefined
   isSelected?: boolean
   isHighlighted?: boolean
   isDisabled?: boolean

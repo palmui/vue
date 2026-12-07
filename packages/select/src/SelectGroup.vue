@@ -3,12 +3,12 @@ import { computed, useId, type Component } from 'vue'
 import type { SelectIcon } from './types.js'
 
 const { label, icon } = defineProps<{
-  label?: string
-  icon?: SelectIcon
+  label?: string | undefined
+  icon?: SelectIcon | undefined
 }>()
 defineSlots<{
   default(): unknown
-  label(props: { label: string; icon?: SelectIcon }): unknown
+  label(props: { label: string; icon?: SelectIcon | undefined }): unknown
 }>()
 const labelId = `select-group-${useId()}`
 

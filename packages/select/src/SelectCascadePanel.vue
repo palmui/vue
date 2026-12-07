@@ -11,10 +11,10 @@ const {
   expandedPath: SelectValue[]
   selectedValue: SelectValue | null
   selectAnyLevel: boolean
-  backText?: string
-  selectText?: string
-  emptyText?: string
-  rootLabel?: string
+  backText?: string | undefined
+  selectText?: string | undefined
+  emptyText?: string | undefined
+  rootLabel?: string | undefined
 }>()
 const emit = defineEmits<{
   toggle: [option: CascadeOptionDef, depth: number]
