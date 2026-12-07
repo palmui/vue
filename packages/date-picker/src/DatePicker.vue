@@ -35,7 +35,7 @@ defineExpose({
 </script>
 
 <template>
-  <CalendarDatePicker v-if="useCalendar" ref="calendar" v-bind="field" :options="calendarOptions" :model-value="model"
+  <CalendarDatePicker v-if="useCalendar" ref="calendar" v-bind="field" :options="calendarOptions" :model-value="model ?? null"
     :id="options?.triggerId ?? undefined" :aria-label="options?.ariaLabel ?? undefined"
     :aria-labelledby="options?.ariaLabelledby ?? undefined" :described-by="options?.ariaDescribedby ?? undefined"
     :invalid="options?.invalid" :align="options?.popoverAlign" @change="change" />
