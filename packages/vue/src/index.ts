@@ -15,3 +15,5 @@ export { phoneFlag } from '@palmui/vue-select';
 export * from '@palmui/vue-upload';
 
 export * from '@palmui/vue-table';
+
+export * from '@palmui/vue-feedback';

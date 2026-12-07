@@ -1,0 +1,147 @@
+<script setup lang="ts">
+import { computed, nextTick, shallowRef, useId, useTemplateRef, watch } from 'vue'
+import { checklistProgress, toggleChecklistItem } from '@palmui/feedback'
+import { IconCheck, IconChevronDown, IconX } from '@tabler/icons-vue'
+import { Button } from '@palmui/vue-primitives'
+import { Progress } from '@palmui/vue-primitives'
+import type { SetupChecklistItem } from './feedback.types.js'
+
+const completed = defineModel<readonly string[]>({ default: () => [] })
+const dismissed = defineModel<boolean>('dismissed', { default: false })
+const { items, title = 'Начало работы', description, formatProgress, variant = 'card', position = 'fixed', collapsible = true, dismissible = true, labels } = defineProps<{
+  items: readonly SetupChecklistItem[]
+  title?: string
+  description?: string
+  formatProgress?: (done: number, total: number) => string
+  variant?: 'card' | 'inline' | 'floating'
+  position?: 'fixed' | 'inline'
+  collapsible?: boolean
+  dismissible?: boolean
+  labels?: Partial<{ close: string; progress: string; optional: string; expand: string; collapse: string }>
+}>()
+const emit = defineEmits<{ action: [item: SetupChecklistItem]; secondaryAction: [item: SetupChecklistItem]; complete: [] }>()
+const collapsed = shallowRef(false)
+const expanded = shallowRef(false)
+const requestedTask = shallowRef<string | null>()
+const listId = useId()
+const list = useTemplateRef<HTMLUListElement>('list')
+const launcher = useTemplateRef<InstanceType<typeof Button>>('launcher')
+const panel = useTemplateRef<HTMLElement>('panel')
+const checklist = computed(() => checklistProgress(items, completed.value))
+const completeIds = computed(() => checklist.value.completeIds)
+const total = computed(() => checklist.value.total)
+const count = computed(() => checklist.value.count)
+const firstIncomplete = computed(() => checklist.value.firstIncomplete)
+const activeTask = computed(() => requestedTask.value === undefined ? firstIncomplete.value : requestedTask.value)
+
+function toggleTask(id: string) {
+  requestedTask.value = activeTask.value === id ? null : id
+}
+
+function moveTaskFocus(event: KeyboardEvent) {
+  if (event.altKey || event.ctrlKey || event.metaKey || !(event.target instanceof HTMLButtonElement)) return
+  if (!event.target.matches('.palm-ui-setup-checklist__trigger')) return
+  const buttons = Array.from(list.value?.querySelectorAll<HTMLButtonElement>('.palm-ui-setup-checklist__trigger') ?? [])
+  const index = buttons.indexOf(event.target)
+  if (index < 0) return
+  const moves: Record<string, number> = { ArrowUp: index - 1, ArrowDown: index + 1, Home: 0, End: buttons.length - 1 }
+  const next = Object.hasOwn(moves, event.key) ? moves[event.key] : undefined
+  if (next === undefined) return
+  event.preventDefault()
+  buttons[(next + buttons.length) % buttons.length]?.focus()
+}
+
+function update(item: SetupChecklistItem, event: Event): void {
+  const input = event.target as HTMLInputElement
+  const previous = count.value
+  completed.value = toggleChecklistItem(completed.value, item.id, input.checked)
+  void nextTick(() => {
+    input.checked = completeIds.value.has(item.id)
+    if (previous < total.value && count.value === total.value) emit('complete')
+  })
+}
+
+watch(completeIds, (ids, previous) => {
+  const task = requestedTask.value
+  if (task && ids.has(task) && !previous.has(task)) requestedTask.value = undefined
+})
+
+watch(activeTask, (_, previous) => {
+  const row = [...(list.value?.children ?? [])].find(element => element.getAttribute('data-task-id') === previous)
+  const details = row?.querySelector('.palm-ui-setup-checklist__details')
+  if (details?.contains(details.ownerDocument.activeElement)) {
+    row?.querySelector<HTMLElement>('.palm-ui-setup-checklist__trigger')?.focus({ preventScroll: true })
+  }
+})
+
+watch(expanded, (open) => {
+  if (open) panel.value?.focus({ preventScroll: true })
+  else launcher.value?.focus({ preventScroll: true })
+}, { flush: 'post' })
+</script>
+
+<template>
+  <div v-if="!dismissed" class="palm-ui-setup-checklist" :data-variant="variant" :data-position="position">
+    <Button v-if="variant === 'floating' && !expanded" ref="launcher" variant="secondary" :aria-expanded="false" @click="expanded = true">{{ title }}</Button>
+    <section v-else ref="panel" class="palm-ui-setup-checklist__panel" :aria-label="title" tabindex="-1"
+      @keydown.esc="variant === 'floating' && (expanded = false)">
+      <header class="palm-ui-feedback-heading">
+        <div>
+          <h2>{{ title }}</h2>
+          <p v-if="description" class="palm-ui-setup-checklist__description">{{ description }}</p>
+        </div>
+        <div class="palm-ui-feedback-actions">
+          <button v-if="collapsible" type="button" class="palm-ui-dialog__close" :aria-controls="listId" :aria-expanded="!collapsed"
+            :aria-label="collapsed ? labels?.expand ?? 'Развернуть' : labels?.collapse ?? 'Свернуть'" @click="collapsed = !collapsed">
+            <IconChevronDown :size="16" class="palm-ui-setup-checklist__chevron" aria-hidden="true" />
+          </button>
+          <button v-if="dismissible || variant === 'floating'" type="button" class="palm-ui-dialog__close"
+            :aria-label="labels?.close ?? 'Закрыть'" @click="variant === 'floating' ? expanded = false : dismissed = true">
+            <IconX :size="17" aria-hidden="true" />
+          </button>
+        </div>
+      </header>
+      <div v-if="total" class="palm-ui-setup-checklist__progress">
+        <Progress :value="count" :max="total" :label="labels?.progress ?? 'Прогресс настройки'" size="sm" tone="current" />
+        <small>{{ formatProgress?.(count, total) ?? `${count} / ${total}` }}</small>
+      </div>
+      <ul v-show="!collapsed || !collapsible" :id="listId" ref="list" class="palm-ui-setup-checklist__list" @keydown="moveTaskFocus">
+        <li v-for="(item, index) in items" :key="item.id" :data-task-id="item.id"
+          :data-active="activeTask === item.id || undefined" :data-completed="completeIds.has(item.id) || undefined">
+          <div class="palm-ui-setup-checklist__row">
+            <label class="palm-ui-setup-checklist__check">
+              <input type="checkbox" :aria-label="item.title" :checked="completeIds.has(item.id)" :disabled="item.done" @change="update(item, $event)" />
+              <span aria-hidden="true"><IconCheck :size="14" /></span>
+            </label>
+            <button v-if="item.description || item.action || item.secondaryAction" type="button" class="palm-ui-setup-checklist__trigger"
+              :aria-controls="`${listId}-task-${index}`" :aria-expanded="activeTask === item.id" @click="toggleTask(item.id)">
+              <component :is="item.icon" v-if="item.icon" :size="16" aria-hidden="true" />
+              <span class="palm-ui-setup-checklist__title">{{ item.title }}</span>
+              <small v-if="item.optional" class="palm-ui-setup-checklist__optional">{{ labels?.optional ?? 'Необязательно' }}</small>
+              <IconChevronDown :size="15" class="palm-ui-setup-checklist__chevron" aria-hidden="true" />
+            </button>
+            <div v-else class="palm-ui-setup-checklist__static">
+              <component :is="item.icon" v-if="item.icon" :size="16" aria-hidden="true" />
+              <span class="palm-ui-setup-checklist__title">{{ item.title }}</span>
+              <small v-if="item.optional" class="palm-ui-setup-checklist__optional">{{ labels?.optional ?? 'Необязательно' }}</small>
+            </div>
+          </div>
+          <div v-if="item.description || item.action || item.secondaryAction" :id="`${listId}-task-${index}`"
+            class="palm-ui-setup-checklist__details" :inert="activeTask !== item.id" :aria-hidden="activeTask !== item.id || undefined">
+            <div class="palm-ui-setup-checklist__clip">
+              <div class="palm-ui-setup-checklist__body">
+                <p v-if="item.description" class="palm-ui-setup-checklist__description">{{ item.description }}</p>
+                <div v-if="item.action || item.secondaryAction" class="palm-ui-setup-checklist__actions">
+                  <a v-if="item.action?.href" class="palm-ui-button palm-ui-button--primary palm-ui-button--sm" :href="item.action.href" @click="emit('action', item)">{{ item.action.label }}</a>
+                  <Button v-else-if="item.action" size="sm" @click="emit('action', item)">{{ item.action.label }}</Button>
+                  <a v-if="item.secondaryAction?.href" class="palm-ui-button palm-ui-button--ghost palm-ui-button--sm" :href="item.secondaryAction.href" @click="emit('secondaryAction', item)">{{ item.secondaryAction.label }}</a>
+                  <Button v-else-if="item.secondaryAction" size="sm" variant="ghost" @click="emit('secondaryAction', item)">{{ item.secondaryAction.label }}</Button>
+                </div>
+              </div>
+            </div>
+          </div>
+        </li>
+      </ul>
+    </section>
+  </div>
+</template>
