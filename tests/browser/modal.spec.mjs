@@ -1,0 +1,86 @@
+import { test, expect } from '@playwright/test';
+
+test.beforeEach(async ({ page }) => {
+  await page.goto('/tests/browser/fixture.html');
+  await expect(page.locator('body')).toHaveAttribute('data-ready', 'true');
+});
+
+test('uncontrolled dialog opens, focuses input, closes by Escape and lazily unmounts content', async ({ page }) => {
+  await page.evaluate(() => window.mount());
+  expect(await page.evaluate(() => window.api.counts())).toEqual({ mounts: 0, unmounts: 0 });
+  await page.getByRole('button', { name: 'Open' }).click();
+  const dialog = page.getByRole('dialog', { name: 'Settings' });
+  await expect(dialog).toHaveAttribute('data-state', 'open');
+  await expect(dialog.getByRole('textbox')).toBeFocused();
+  await page.keyboard.press('Escape');
+  await expect(dialog).toBeHidden();
+  await expect(page.getByRole('button', { name: 'Open' })).toBeFocused();
+  expect(await page.evaluate(() => window.api.events)).toEqual(['open', 'after-open', 'close:escape', 'after-close:escape']);
+  expect(await page.evaluate(() => window.api.counts())).toEqual({ mounts: 1, unmounts: 1 });
+});
+
+test('controlled model is authoritative: ignored open and close do not change native state', async ({ page }) => {
+  await page.evaluate(() => window.mount({ controlled: true, accept: false }));
+  expect(await page.evaluate(() => window.api.open())).toBe(false);
+  await expect(page.locator('dialog')).not.toHaveAttribute('open', '');
+  await page.evaluate(() => window.api.setModel(true));
+  await expect(page.locator('dialog')).toHaveAttribute('data-state', 'open');
+  expect(await page.evaluate(() => window.api.close())).toBe(false);
+  await expect(page.locator('dialog')).toHaveAttribute('open', '');
+  await page.evaluate(() => window.api.accept(true));
+  expect(await page.evaluate(() => window.api.close())).toBe(true);
+  await expect(page.locator('dialog')).not.toHaveAttribute('open', '');
+  expect(await page.evaluate(() => window.api.events)).toContain('after-close:programmatic');
+});
+
+test('authoritative model closure aborts a pending async guard', async ({ page }) => {
+  await page.evaluate(() => window.mount({ controlled: true, guard: true }));
+  await page.evaluate(() => window.api.setModel(true));
+  await expect(page.locator('dialog')).toHaveAttribute('data-state', 'open');
+  await page.keyboard.press('Escape');
+  await expect(page.locator('.palm-ui-dialog__panel')).toHaveAttribute('aria-busy', 'true');
+  await page.evaluate(() => window.api.setModel(false));
+  await expect(page.locator('dialog')).not.toHaveAttribute('open', '');
+  expect(await page.evaluate(() => window.guard.signal.aborted)).toBe(true);
+  expect(await page.evaluate(() => window.api.events)).toContain('after-close:model');
+});
+
+test('Drawer shares the same controller and keeps content mounted when configured', async ({ page }) => {
+  await page.evaluate(() => window.mount({ drawer: true, keepMounted: true }));
+  await page.getByRole('button', { name: 'Open' }).click();
+  const drawer = page.getByRole('dialog', { name: 'Settings' });
+  await expect(drawer).toHaveAttribute('data-side', 'left');
+  await expect(drawer).toHaveAttribute('data-state', 'open');
+  await drawer.getByRole('button', { name: 'Закрыть панель' }).click();
+  await expect(drawer).toBeHidden();
+  expect(await page.evaluate(() => window.api.counts())).toEqual({ mounts: 1, unmounts: 0 });
+});
+
+test('nested dialogs wait for their parent and release scroll locks on ancestor close', async ({ page }) => {
+  await page.evaluate(() => window.mount({ nested: true }));
+  await page.getByRole('button', { name: 'Open' }).click();
+  await expect(page.getByRole('dialog', { name: 'Nested' })).toBeVisible();
+  await expect(page.getByRole('textbox', { name: 'Nested field' })).toBeFocused();
+  await page.evaluate(() => window.api.close());
+  await expect(page.locator('dialog[open]')).toHaveCount(0);
+  expect(await page.evaluate(() => document.body.style.getPropertyValue('overflow-y'))).toBe('');
+});
+
+test('programmatic service shares typed content result and unmount settles remaining handles', async ({ page }) => {
+  await page.evaluate(() => {
+    window.mountService();
+    window.first = window.serviceApi.service.open({ title: 'Edit', component: window.serviceApi.Content });
+  });
+  await expect(page.getByRole('dialog', { name: 'Edit' })).toBeVisible();
+  await page.getByRole('button', { name: 'Save' }).click();
+  expect(await page.evaluate(() => window.first.closed)).toEqual({ reason: 'programmatic', value: 42 });
+  await expect(page.locator('dialog')).toHaveCount(0);
+  await page.evaluate(() => {
+    window.second = window.serviceApi.service.open({ title: 'Text', content: '<img src=x>' });
+  });
+  await expect(page.getByRole('dialog', { name: 'Text' })).toContainText('<img src=x>');
+  await expect(page.locator('dialog img')).toHaveCount(0);
+  await page.evaluate(() => window.serviceApi.destroy());
+  expect(await page.evaluate(() => window.second.closed)).toEqual({ reason: 'dispose', value: undefined });
+  expect(await page.evaluate(() => document.body.style.getPropertyValue('overflow-y'))).toBe('');
+});

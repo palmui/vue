@@ -19,20 +19,35 @@ jobs:
           ref: 39f8f9d5bd918a6cef9960672da3b4999d658645
           path: .dependencies/core
           persist-credentials: false
-      - name: Pack independent core
+      - uses: actions/checkout@11bd71901bbe5b1630ceea73d27597364c9af683
+        with:
+          repository: palmui/tokens
+          ref: 1cf81476c9bd078bc2ac2c74eced886d48d061e4
+          path: .dependencies/tokens
+          persist-credentials: false
+      - uses: actions/checkout@11bd71901bbe5b1630ceea73d27597364c9af683
+        with:
+          repository: palmui/modal
+          ref: 8e7e0158e3feb373f094193b307af7437048ce76
+          path: .dependencies/modal
+          persist-credentials: false
+      - name: Pack independent dependencies
         run: |
-          cd .dependencies/core
-          npm install --ignore-scripts
-          npm pack --pack-destination "$RUNNER_TEMP"
+          (cd .dependencies/core && npm install --ignore-scripts && npm pack --pack-destination "$RUNNER_TEMP")
+          (cd .dependencies/tokens && npm pack --pack-destination "$RUNNER_TEMP")
+          (cd .dependencies/modal && npm install --ignore-scripts --no-save "$RUNNER_TEMP/palmui-core-0.1.0.tgz" "$RUNNER_TEMP/palmui-tokens-0.1.0.tgz" && npm pack --pack-destination "$RUNNER_TEMP")
       - name: Install workspace dependencies
-        run: npm install --ignore-scripts --no-save "$RUNNER_TEMP/palmui-core-0.1.0.tgz"
+        run: npm install --ignore-scripts --no-save "$RUNNER_TEMP/palmui-core-0.1.0.tgz" "$RUNNER_TEMP/palmui-tokens-0.1.0.tgz" "$RUNNER_TEMP/palmui-modal-0.1.0.tgz"
       - run: npm test
+      - run: npx playwright install --with-deps chromium
+      - run: npm run test:browser
       - name: Verify independently packaged workspace exports
         run: |
           npm pack --workspace @palmui/vue-core --pack-destination "$RUNNER_TEMP"
+          npm pack --workspace @palmui/vue-modal --pack-destination "$RUNNER_TEMP"
           npm pack --workspace @palmui/vue --pack-destination "$RUNNER_TEMP"
           mkdir "$RUNNER_TEMP/consumer"
           cd "$RUNNER_TEMP/consumer"
           npm init -y >/dev/null
-          npm install --ignore-scripts "$RUNNER_TEMP/palmui-core-0.1.0.tgz" "$RUNNER_TEMP/palmui-vue-core-0.1.0.tgz" "$RUNNER_TEMP/palmui-vue-0.1.0.tgz" vue@3.5.45
-          node --input-type=module -e "import { useStoreSnapshot } from '@palmui/vue'; import { effectScope } from 'vue'; import { createStore } from '@palmui/core'; import assert from 'node:assert/strict'; const scope=effectScope(); assert.equal(scope.run(()=>useStoreSnapshot(createStore(42))).value,42); scope.stop();"
+          npm install --ignore-scripts "$RUNNER_TEMP/palmui-core-0.1.0.tgz" "$RUNNER_TEMP/palmui-tokens-0.1.0.tgz" "$RUNNER_TEMP/palmui-modal-0.1.0.tgz" "$RUNNER_TEMP/palmui-vue-core-0.1.0.tgz" "$RUNNER_TEMP/palmui-vue-modal-0.1.0.tgz" "$RUNNER_TEMP/palmui-vue-0.1.0.tgz" vue@3.5.45
+          node --input-type=module -e "import { useStoreSnapshot, Dialog } from '@palmui/vue'; import { Dialog as Direct } from '@palmui/vue-modal'; import { effectScope } from 'vue'; import { createStore } from '@palmui/core'; import assert from 'node:assert/strict'; assert.equal(Dialog,Direct); const scope=effectScope(); assert.equal(scope.run(()=>useStoreSnapshot(createStore(42))).value,42); scope.stop();"

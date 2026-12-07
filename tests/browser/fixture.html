@@ -1,0 +1,52 @@
+<!doctype html>
+<html lang="en" data-palm-theme="midnight">
+<head><meta charset="utf-8"><meta name="viewport" content="width=device-width, initial-scale=1"><title>Palm UI Vue modal</title></head>
+<body><div id="app"></div>
+<script type="module">
+import '@palmui/tokens/palm.css';
+import '@palmui/modal/styles.css';
+import { createApp, h, shallowRef, onMounted, onBeforeUnmount, nextTick } from 'vue';
+import { Dialog, Drawer, ModalProvider, createModalService, useModalContext } from '@palmui/vue';
+window.mount = (config = {}) => {
+  const { controlled = false, accept = true, persistent = false, keepMounted = false, guard = false, nested = false, drawer = false } = config;
+  const model = shallowRef(false), allowed = shallowRef(accept), dialog = shallowRef(null);
+  const events = [];
+  let mounts = 0, unmounts = 0;
+  const Child = { setup() { onMounted(() => mounts++); onBeforeUnmount(() => unmounts++); return () => h('input', { 'aria-label': 'Name' }); } };
+  const view = drawer ? Drawer : Dialog;
+  const app = createApp({
+    setup() {
+      return () => h('main', [
+        h('button', { id: 'opener', onClick: () => dialog.value?.open() }, 'Open'),
+        h(view, {
+          ref: dialog, title: 'Settings', persistent, keepMounted, ...(drawer ? { side: 'left' } : {}),
+          ...(controlled ? { modelValue: model.value, 'onUpdate:modelValue': next => { if (allowed.value) model.value = next; } } : {}),
+          ...(guard ? { beforeClose: ({ signal }) => new Promise(resolve => { window.guard = { signal, resolve }; }) } : {}),
+          onOpen: () => events.push('open'), onAfterOpen: () => events.push('after-open'),
+          onClose: event => events.push('close:' + event.reason), onAfterClose: event => events.push('after-close:' + event.reason),
+          onClosePrevented: event => events.push('prevented:' + event.reason), onCloseError: error => events.push('error:' + error),
+        }, { default: () => [
+          h(Child),
+          ...(nested ? [h(Dialog, { modelValue: true, title: 'Nested', 'onUpdate:modelValue': () => {} }, { default: () => h('input', { 'aria-label': 'Nested field' }) })] : []),
+        ] }),
+      ]);
+    },
+  });
+  app.mount('#app');
+  window.api = {
+    open: () => dialog.value.open(), close: () => dialog.value.close(),
+    setModel: async next => { model.value = next; await nextTick(); },
+    accept: next => { allowed.value = next; },
+    isOpen: () => dialog.value.isOpen, events, counts: () => ({ mounts, unmounts }),
+    destroy: () => app.unmount(),
+  };
+};
+window.mountService = () => {
+  const service = createModalService();
+  const Content = { setup() { const context = useModalContext(); return () => h('button', { onClick: () => context.close(42) }, 'Save'); } };
+  const app = createApp({ render: () => h(ModalProvider, { service }) });
+  app.mount('#app');
+  window.serviceApi = { service, Content, destroy: () => app.unmount() };
+};
+document.body.dataset.ready = 'true';
+</script></body></html>

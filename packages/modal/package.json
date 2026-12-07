@@ -1,0 +1,45 @@
+{
+  "name": "@palmui/vue-modal",
+  "version": "0.1.0",
+  "description": "Palm UI Vue 3 Dialog, Drawer and programmatic modal adapter",
+  "type": "module",
+  "license": "UNLICENSED",
+  "repository": {
+    "type": "git",
+    "url": "git+https://github.com/palmui/vue.git",
+    "directory": "packages/modal"
+  },
+  "files": [
+    "dist",
+    "src",
+    "README.md",
+    "licenses",
+    "THIRD_PARTY_NOTICES.md"
+  ],
+  "main": "./dist/index.js",
+  "types": "./dist/index.d.ts",
+  "exports": {
+    ".": {
+      "types": "./dist/index.d.ts",
+      "import": "./dist/index.js",
+      "default": "./dist/index.js"
+    },
+    "./package.json": "./package.json"
+  },
+  "sideEffects": false,
+  "engines": {
+    "node": ">=20.19"
+  },
+  "peerDependencies": {
+    "vue": "^3.5.0",
+    "@palmui/core": "^0.1.0"
+  },
+  "scripts": {
+    "build": "vite build && vue-tsc -p tsconfig.json --declaration --emitDeclarationOnly",
+    "prepack": "npm run build"
+  },
+  "dependencies": {
+    "@palmui/vue-core": "0.1.0",
+    "@palmui/modal": "^0.1.0"
+  }
+}
