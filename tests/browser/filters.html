@@ -1,0 +1,10 @@
+<!doctype html><html lang="en" data-palm-theme="midnight"><head><meta charset="utf-8"><title>Filters</title></head><body><main id="app"></main><script type="module">
+import '@palmui/tokens/palm.css';import '@palmui/styles/index.css';import '@palmui/forms/styles.css';import '@palmui/modal/styles.css';import '@palmui/select/styles.css';import '@palmui/popover/styles.css';import '@shelamkoff/date-picker/style.css';import '@palmui/filters/styles.css';
+import {createApp,h,shallowRef} from 'vue';
+import {DataFilters,emptyFilter} from '@palmui/vue-filters';
+const model=shallowRef(emptyFilter()),mode=shallowRef('instant'),variant=shallowRef('conditions'),events=[];
+const fields=[{id:'title',label:'Title',type:'text'},{id:'date',label:'Date',type:'date',operators:['between','eq']},{id:'status',label:'Status',type:'select',options:[{label:'Published',value:'published'},{label:'Draft',value:'draft'}]}];
+const labels={add:'Add',chooseField:'Choose field',searchFields:'Search fields',value:'Value',done:'Done',apply:'Apply',cancel:'Cancel',clear:'Clear',close:'Close',operator:'Operator',filters:'Filters',edit:'Edit',remove:'Remove',yes:'Yes',no:'No'};
+const app=createApp({setup:()=>()=>h(DataFilters,{fields,labels,locale:'en-US',applyMode:mode.value,variant:variant.value,modelValue:model.value,'onUpdate:modelValue':v=>model.value=v,onApply:v=>events.push(v),responsive:false,operatorLabels:{between:'Between',eq:'Equals'}})});app.mount('#app');
+window.api={model:()=>model.value,events,setMode:value=>mode.value=value,setVariant:value=>variant.value=value,setModel:value=>model.value=value,destroy:()=>app.unmount()};document.body.dataset.ready='true';
+</script></body></html>

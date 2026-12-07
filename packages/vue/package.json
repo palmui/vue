@@ -49,6 +49,7 @@
     "@palmui/vue-slider": "0.1.0",
     "@palmui/vue-upload": "0.1.0",
     "@palmui/vue-table": "0.1.0",
-    "@palmui/vue-feedback": "0.1.0"
+    "@palmui/vue-feedback": "0.1.0",
+    "@palmui/vue-filters": "0.1.0"
   }
 }

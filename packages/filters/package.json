@@ -1,0 +1,51 @@
+{
+  "name": "@palmui/vue-filters",
+  "version": "0.1.0",
+  "description": "Vue 3 DataFilters editor backed by the independent filter model and inline calendar",
+  "type": "module",
+  "license": "UNLICENSED",
+  "repository": {
+    "type": "git",
+    "url": "git+https://github.com/palmui/vue.git",
+    "directory": "packages/filters"
+  },
+  "files": [
+    "dist",
+    "src",
+    "README.md"
+  ],
+  "main": "./dist/index.js",
+  "types": "./dist/index.d.ts",
+  "exports": {
+    ".": {
+      "types": "./dist/index.d.ts",
+      "import": "./dist/index.js",
+      "default": "./dist/index.js"
+    },
+    "./package.json": "./package.json"
+  },
+  "sideEffects": false,
+  "engines": {
+    "node": ">=20.19"
+  },
+  "peerDependencies": {
+    "vue": "^3.5.0",
+    "@palmui/core": "^0.1.0",
+    "@palmui/tokens": "^0.1.0",
+    "@palmui/styles": "^0.1.0",
+    "@shelamkoff/date-picker": "^0.1.0"
+  },
+  "dependencies": {
+    "@palmui/filters": "^0.1.0",
+    "@palmui/vue-forms": "0.1.0",
+    "@palmui/vue-primitives": "0.1.0",
+    "@palmui/vue-select": "0.1.0",
+    "@palmui/vue-popover": "0.1.0",
+    "@palmui/vue-modal": "0.1.0",
+    "@tabler/icons-vue": "3.51.0"
+  },
+  "scripts": {
+    "build": "vite build && vue-tsc -p tsconfig.json --declaration --emitDeclarationOnly && node ../../scripts/normalize-declarations.mjs dist",
+    "prepack": "npm run build"
+  }
+}

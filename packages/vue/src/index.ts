@@ -17,3 +17,5 @@ export * from '@palmui/vue-upload';
 export * from '@palmui/vue-table';
 
 export * from '@palmui/vue-feedback';
+
+export * from '@palmui/vue-filters';
