@@ -84,3 +84,16 @@ test('programmatic service shares typed content result and unmount settles remai
   expect(await page.evaluate(() => window.second.closed)).toEqual({ reason: 'dispose', value: undefined });
   expect(await page.evaluate(() => document.body.style.getPropertyValue('overflow-y'))).toBe('');
 });
+
+test('native close is reconciled when a controlled owner ignores the update', async ({ page }) => {
+  await page.evaluate(() => window.mount({ controlled: true, accept: false }));
+  await page.evaluate(() => window.api.setModel(true));
+  await expect(page.locator('dialog')).toHaveAttribute('data-state', 'open');
+  await page.evaluate(() => document.querySelector('dialog').close());
+  await expect.poll(() => page.evaluate(() => window.api.events.filter(e => e === 'after-open').length)).toBe(2);
+  await expect(page.locator('dialog')).toHaveAttribute('open', '');
+  expect(await page.evaluate(() => window.api.events)).toContain('after-close:native');
+  await page.evaluate(() => window.api.setModel(false));
+  await expect(page.locator('dialog')).not.toHaveAttribute('open', '');
+  expect(await page.evaluate(() => document.body.style.getPropertyValue('overflow-y'))).toBe('');
+});

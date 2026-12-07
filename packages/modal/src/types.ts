@@ -55,4 +55,4 @@ export interface ModalContentContext<Value = void> {
   close(value?: Value): Promise<boolean>;
   cancel(): Promise<boolean>;
 }
-export type { ModalCloseContext, ModalGuardContext, ModalCloseReason, ModalRequestReason, ModalInitialFocus, DrawerSide, ModalResult } from '@palmui/modal';
+export type { ModalCloseContext, ModalGuardContext, ModalCloseReason, ModalRequestReason, ModalInitialFocus, DrawerSide, ModalResult, ModalServiceConfig } from '@palmui/modal';

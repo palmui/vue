@@ -28,7 +28,7 @@ jobs:
       - uses: actions/checkout@11bd71901bbe5b1630ceea73d27597364c9af683
         with:
           repository: palmui/modal
-          ref: 8e7e0158e3feb373f094193b307af7437048ce76
+          ref: 4e15ca4c097d232856378178185569b01178b366
           path: .dependencies/modal
           persist-credentials: false
       - name: Pack independent dependencies
