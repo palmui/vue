@@ -1,6 +1,6 @@
 <script setup lang="ts">
 import { computed, nextTick, shallowRef, useId, useTemplateRef, watch } from 'vue'
-import { checklistProgress, toggleChecklistItem } from '@palmui/feedback'
+import { checklistProgress, toggleChecklistItem, checklistLabels } from '@palmui/feedback'
 import { IconCheck, IconChevronDown, IconX } from '@tabler/icons-vue'
 import { Button } from '@palmui/vue-primitives'
 import { Progress } from '@palmui/vue-primitives'
@@ -19,6 +19,7 @@ const { items, title = 'Начало работы', description, formatProgress,
   dismissible?: boolean
   labels?: Partial<{ close: string; progress: string; optional: string; expand: string; collapse: string }>
 }>()
+const copy = computed(() => ({ ...checklistLabels, ...labels }))
 const emit = defineEmits<{ action: [item: SetupChecklistItem]; secondaryAction: [item: SetupChecklistItem]; complete: [] }>()
 const collapsed = shallowRef(false)
 const expanded = shallowRef(false)
@@ -92,17 +93,17 @@ watch(expanded, (open) => {
         </div>
         <div class="palm-ui-feedback-actions">
           <button v-if="collapsible" type="button" class="palm-ui-dialog__close" :aria-controls="listId" :aria-expanded="!collapsed"
-            :aria-label="collapsed ? labels?.expand ?? 'Развернуть' : labels?.collapse ?? 'Свернуть'" @click="collapsed = !collapsed">
+            :aria-label="collapsed ? copy.expand : copy.collapse" @click="collapsed = !collapsed">
             <IconChevronDown :size="16" class="palm-ui-setup-checklist__chevron" aria-hidden="true" />
           </button>
           <button v-if="dismissible || variant === 'floating'" type="button" class="palm-ui-dialog__close"
-            :aria-label="labels?.close ?? 'Закрыть'" @click="variant === 'floating' ? expanded = false : dismissed = true">
+            :aria-label="copy.close" @click="variant === 'floating' ? expanded = false : dismissed = true">
             <IconX :size="17" aria-hidden="true" />
           </button>
         </div>
       </header>
       <div v-if="total" class="palm-ui-setup-checklist__progress">
-        <Progress :value="count" :max="total" :label="labels?.progress ?? 'Прогресс настройки'" size="sm" tone="current" />
+        <Progress :value="count" :max="total" :label="copy.progress" size="sm" tone="current" />
         <small>{{ formatProgress?.(count, total) ?? `${count} / ${total}` }}</small>
       </div>
       <ul v-show="!collapsed || !collapsible" :id="listId" ref="list" class="palm-ui-setup-checklist__list" @keydown="moveTaskFocus">
@@ -117,13 +118,13 @@ watch(expanded, (open) => {
               :aria-controls="`${listId}-task-${index}`" :aria-expanded="activeTask === item.id" @click="toggleTask(item.id)">
               <component :is="item.icon" v-if="item.icon" :size="16" aria-hidden="true" />
               <span class="palm-ui-setup-checklist__title">{{ item.title }}</span>
-              <small v-if="item.optional" class="palm-ui-setup-checklist__optional">{{ labels?.optional ?? 'Необязательно' }}</small>
+              <small v-if="item.optional" class="palm-ui-setup-checklist__optional">{{ copy.optional }}</small>
               <IconChevronDown :size="15" class="palm-ui-setup-checklist__chevron" aria-hidden="true" />
             </button>
             <div v-else class="palm-ui-setup-checklist__static">
               <component :is="item.icon" v-if="item.icon" :size="16" aria-hidden="true" />
               <span class="palm-ui-setup-checklist__title">{{ item.title }}</span>
-              <small v-if="item.optional" class="palm-ui-setup-checklist__optional">{{ labels?.optional ?? 'Необязательно' }}</small>
+              <small v-if="item.optional" class="palm-ui-setup-checklist__optional">{{ copy.optional }}</small>
             </div>
           </div>
           <div v-if="item.description || item.action || item.secondaryAction" :id="`${listId}-task-${index}`"

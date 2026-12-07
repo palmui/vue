@@ -1,10 +1,10 @@
 <script setup lang="ts">
 import { computed, shallowRef, useId } from 'vue'
-import { groupTimelineEvents, toggleTimelineKey } from '@palmui/feedback'
+import { groupTimelineEvents, toggleTimelineKey, timelineLabels } from '@palmui/feedback'
 import { IconAlertCircle, IconCheck, IconChevronDown, IconPointFilled } from '@tabler/icons-vue'
 import { Avatar } from '@palmui/vue-primitives'
 import { Button } from '@palmui/vue-primitives'
-import type { TimelineEvent, TimelineLabels, TimelineProps } from './timeline.types.js'
+import type { TimelineEvent, TimelineProps } from './timeline.types.js'
 
 const { items, variant = 'activity', groupByDay = undefined, stickyDays = false, timePosition = 'inline',
   locale = 'ru', timeZone, now, defaultExpandedKeys = [], loading = false, hasMore = false,
@@ -24,11 +24,7 @@ defineSlots<{
   footer?(context: { loading: boolean; loadMore: () => void }): unknown
 }>()
 
-const defaults: TimelineLabels = {
-  empty: 'Событий пока нет', loading: 'Загрузка событий', loadMore: 'Показать ещё',
-  complete: 'Завершено', current: 'Текущий этап', upcoming: 'Предстоит', error: 'Ошибка',
-}
-const copy = computed(() => ({ ...defaults, ...labels }))
+const copy = computed(() => ({ ...timelineLabels, ...labels }))
 const instanceId = useId()
 const localKeys = shallowRef(defaultExpandedKeys)
 const expanded = computed(() => new Set(expandedKeys.value ?? localKeys.value))
