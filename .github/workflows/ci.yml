@@ -64,7 +64,7 @@ jobs:
       - uses: actions/checkout@11bd71901bbe5b1630ceea73d27597364c9af683
         with:
           repository: palmui/disclosure
-          ref: 84ec8a63b014392aca47190f2689ee411bd543e9
+          ref: f66dd6297e0ff2aff07b6e1f3bdda549db4d6108
           path: .dependencies/disclosure
           persist-credentials: false
       - uses: actions/checkout@11bd71901bbe5b1630ceea73d27597364c9af683
