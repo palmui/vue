@@ -26,3 +26,5 @@ export * from '@palmui/vue-color-picker';
 export * from '@palmui/vue-date-picker';
 
 export * from '@palmui/vue-booking';
+
+export * from '@palmui/vue-carousel';
