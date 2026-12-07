@@ -55,6 +55,7 @@
     "@palmui/vue-color-picker": "0.1.0",
     "@palmui/vue-date-picker": "0.1.0",
     "@palmui/vue-booking": "0.1.0",
-    "@palmui/vue-carousel": "0.1.0"
+    "@palmui/vue-carousel": "0.1.0",
+    "@palmui/vue-media": "0.1.0"
   }
 }
