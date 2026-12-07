@@ -50,6 +50,8 @@
     "@palmui/vue-upload": "0.1.0",
     "@palmui/vue-table": "0.1.0",
     "@palmui/vue-feedback": "0.1.0",
-    "@palmui/vue-filters": "0.1.0"
+    "@palmui/vue-filters": "0.1.0",
+    "@palmui/vue-cards": "0.1.0",
+    "@palmui/vue-color-picker": "0.1.0"
   }
 }

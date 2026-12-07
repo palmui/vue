@@ -19,3 +19,6 @@ export * from '@palmui/vue-table';
 export * from '@palmui/vue-feedback';
 
 export * from '@palmui/vue-filters';
+
+export * from '@palmui/vue-color-picker';
+// ProfileCard retains its primitive export and is also available from @palmui/vue-cards.

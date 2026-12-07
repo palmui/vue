@@ -3,17 +3,17 @@ import { IconBookmark, IconBookmarkFilled, IconMail, IconRosetteDiscountCheckFil
 import { computed, shallowRef, useId, useTemplateRef, watch } from 'vue'
 import Button from './Button.vue'
 import IconButton from './IconButton.vue'
-import type { ProfileCardProps } from './profile-card.types.js'
+import { PROFILE_CARD_LABELS, profileImageSource, type ProfileCardProps } from '@palmui/cards'
 
 const {
   name, description, imageSrc, imageAlt, verified = false,
-  verifiedLabel = 'Подтверждённый профиль', stats = [], contactLabel = 'Связаться', saveLabel = 'Сохранить профиль',
+  verifiedLabel = PROFILE_CARD_LABELS.verifiedLabel, stats = [], contactLabel = PROFILE_CARD_LABELS.contactLabel, saveLabel = PROFILE_CARD_LABELS.saveLabel,
 } = defineProps<ProfileCardProps>()
 const emit = defineEmits<{ contact: [] }>()
 const saved = defineModel<boolean>('saved', { default: false })
 const headingId = useId()
 
-const source = computed(() => imageSrc?.trim() ?? '')
+const source = computed(() => profileImageSource(imageSrc))
 const photo = useTemplateRef<HTMLImageElement>('photo')
 const failed = shallowRef(false)
 watch(source, () => { failed.value = false }, { flush: 'sync' })
