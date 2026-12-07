@@ -1,0 +1,42 @@
+<script setup lang="ts">
+import { computed, useId, useTemplateRef } from 'vue'
+import type { TabsProps, TabItem } from './tabs/types.js'
+import { tabStop as resolveTabStop, nextTab } from '@palmui/navigation'
+import { useActiveIndicator } from './useActiveIndicator.js'
+import { useContentMotion } from './useContentMotion.js'
+
+const props = withDefaults(defineProps<TabsProps>(), { variant: 'underline', fullWidth: false, animateContent: true })
+const model = defineModel<string>({ required: true })
+defineSlots<{ default(props: { value: string }): unknown; tab?(props: { item: TabItem; selected: boolean }): unknown; 'after-list'?(): unknown }>()
+const id = `tabs-${useId()}`
+const root = useTemplateRef<HTMLElement>('root')
+const buttons = useTemplateRef<HTMLButtonElement[]>('buttons')
+const activeIndex = computed(() => props.items.findIndex(item => item.value === model.value))
+const content = useTemplateRef<HTMLElement>('content')
+const { animating } = useContentMotion(content, model, activeIndex, () => props.animateContent)
+const tabStop = computed(() => resolveTabStop(props.items, model.value))
+const buttonFor = (value: string) => buttons.value?.find(button => button.dataset.value === value) ?? null
+const revision = computed(() => JSON.stringify([props.items.map(item => [item.value, item.label, item.disabled]), props.variant, props.size, props.fullWidth]))
+const { position } = useActiveIndicator(root, () => buttonFor(model.value), revision)
+const indicatorStyle = computed(() => position.value ? { '--palm-tabs-x': `${position.value.x}px`, '--palm-tabs-y': `${position.value.y}px`, '--palm-tabs-width': `${position.value.width}px`, '--palm-tabs-height-rect': `${position.value.height}px` } : undefined)
+function onKeydown(event: KeyboardEvent, current: string) {
+  if (!['ArrowRight', 'ArrowLeft', 'Home', 'End'].includes(event.key)) return
+  event.preventDefault()
+  const rtl = (event.currentTarget as Element).ownerDocument.defaultView?.getComputedStyle(event.currentTarget as Element).direction === 'rtl'
+  const next = nextTab(props.items, current, event.key, rtl)
+  if (!next) return
+  model.value = next.value
+  buttonFor(next.value)?.focus()
+}
+</script>
+
+<template>
+  <div class="tabs-root" :class="props.size && `palm-ui-tabs-size--${props.size}`" :data-full-width="props.fullWidth || undefined">
+    <div class="palm-ui-tabs-scroll"><div ref="root" class="palm-ui-tabs" role="tablist" :aria-label="props.label" :data-variant="props.variant">
+      <span v-show="position" class="palm-ui-tabs__indicator" :data-disabled="props.items[activeIndex]?.disabled || undefined" :style="indicatorStyle" aria-hidden="true"></span>
+      <button v-for="(item, index) in props.items" :id="`${id}-tab-${index}`" :key="item.value" ref="buttons" type="button" class="palm-ui-tab" role="tab" :data-value="item.value" :aria-selected="model === item.value" :aria-controls="`${id}-panel`" :tabindex="index === tabStop ? 0 : -1" :disabled="item.disabled" @click="model = item.value" @keydown="onKeydown($event, item.value)"><slot name="tab" :item="item" :selected="model === item.value"><component :is="item.icon" v-if="item.icon" :size="16" aria-hidden="true" />{{ item.label }}</slot></button>
+    </div></div>
+    <slot name="after-list" />
+    <div v-if="activeIndex >= 0" :id="`${id}-panel`" class="palm-ui-tabpanel" :data-animating="animating || undefined" role="tabpanel" :aria-labelledby="`${id}-tab-${activeIndex}`" tabindex="0"><div ref="content" class="palm-ui-tabs__content"><slot :value="model" /></div></div>
+  </div>
+</template>

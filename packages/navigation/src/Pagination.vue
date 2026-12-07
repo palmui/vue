@@ -1,0 +1,109 @@
+<script setup lang="ts">
+import { IconChevronLeft, IconChevronRight, IconDots } from '@tabler/icons-vue'
+import { computed, nextTick, shallowRef, useTemplateRef, watch } from 'vue'
+import type { PaginationProps } from './pagination.types.js'
+import { pageCount, clampPage as clampPageValue, paginationItems, pageKey } from '@palmui/navigation'
+
+const {
+  total, modelValue, defaultPage = 1, variant = 'numbered', animated = true, disabled, hrefForPage, labels,
+  showPrevious = true, showNext = true,
+} = defineProps<PaginationProps>()
+const emit = defineEmits<{ 'update:modelValue': [page: number] }>()
+const nav = useTemplateRef<HTMLElement>('nav')
+const localPage = shallowRef(defaultPage)
+const direction = shallowRef<'forward' | 'backward'>('forward')
+
+const count = computed(() => pageCount(total))
+const hasArrows = computed(() => showPrevious || showNext)
+const layout = computed(() => hasArrows.value ? variant : 'numbered')
+function clampPage(value: number) { return clampPageValue(value, count.value) }
+const page = computed(() => clampPage(modelValue ?? localPage.value))
+watch(count, () => { if (modelValue === undefined && count.value > 0) localPage.value = page.value })
+watch(page, (next, previous) => { direction.value = next > previous ? 'forward' : 'backward' }, { flush: 'sync' })
+
+const items = computed(() => paginationItems(count.value, page.value))
+const currentIndex = computed(() => items.value.indexOf(page.value))
+const arrows = computed(() => [
+  { name: 'previous', visible: showPrevious, icon: IconChevronLeft, label: labels?.previous ?? 'Назад', target: page.value - 1 },
+  { name: 'next', visible: showNext, icon: IconChevronRight, label: labels?.next ?? 'Далее', target: page.value + 1 },
+].map(arrow => ({
+  ...arrow,
+  unavailable: disabled || arrow.target < 1 || arrow.target > count.value,
+})))
+const pageText = computed(() => labels?.page ?? 'Страница')
+const ofText = computed(() => labels?.of ?? 'из')
+const status = computed(() => labels?.status?.(page.value, count.value) ?? `${pageText.value} ${page.value} ${ofText.value} ${count.value}`)
+const digits = computed(() => String(page.value).split(''))
+
+async function selectPage(target: number, event: MouseEvent | KeyboardEvent) {
+  if (disabled || target === page.value || target < 1 || target > count.value) return
+  if (event.defaultPrevented || event.altKey || event.ctrlKey || event.metaKey || event.shiftKey) return
+  const focused = nav.value?.ownerDocument.activeElement
+  if (modelValue === undefined) localPage.value = target
+  emit('update:modelValue', target)
+  if (hrefForPage) return
+
+  await nextTick()
+  const element = nav.value
+  if (!element || page.value !== target) return
+  if (event instanceof KeyboardEvent || (focused && (!focused.isConnected || focused.matches(':disabled')))) {
+    const current = element.querySelector<HTMLElement>('[aria-current="page"]')
+    const available = element.querySelector<HTMLElement>('button[data-direction]:enabled')
+    const focusTarget = current?.getClientRects().length ? current : available ?? element
+    focusTarget.focus({ preventScroll: true })
+  }
+}
+
+function onKeydown(event: KeyboardEvent) {
+  if (hrefForPage || disabled || !count.value || event.defaultPrevented || event.altKey || event.ctrlKey || event.metaKey || event.shiftKey) return
+  const target = pageKey(event.key, page.value, count.value, nav.value?.matches(':dir(rtl)'))
+  if (target === undefined) return
+  void selectPage(target, event)
+  event.preventDefault()
+}
+</script>
+
+<template>
+  <nav ref="nav" class="palm-ui-pagination" :data-variant="layout" :data-arrows="hasArrows" :data-animated="animated"
+    :aria-label="labels?.navigation ?? 'Страницы'" tabindex="-1" @keydown="onKeydown">
+    <div class="palm-ui-pagination__layout">
+      <template v-for="arrow in arrows" :key="arrow.name">
+        <ol v-if="arrow.name === 'next' && layout === 'numbered' && items.length" class="palm-ui-pagination__pages"
+          :style="{ '--palm-ui-pagination-index': currentIndex }">
+          <li class="palm-ui-pagination__indicator" aria-hidden="true"></li>
+          <li v-for="item in items" :key="item" class="palm-ui-pagination__item" :aria-hidden="typeof item !== 'number' || undefined">
+            <component :is="!disabled && hrefForPage ? 'a' : 'button'" v-if="typeof item === 'number'"
+              class="palm-ui-button palm-ui-button--ghost palm-ui-pagination__control palm-ui-pagination__page"
+              :href="!disabled && hrefForPage ? hrefForPage(item) : undefined" :type="!disabled && hrefForPage ? undefined : 'button'"
+              :disabled="disabled || undefined" :aria-current="page === item ? 'page' : undefined"
+              :aria-label="labels?.pageLabel?.(item) ?? `${pageText} ${item}`" @click="selectPage(item, $event)">
+              <span>{{ item }}</span>
+            </component>
+            <span v-else class="palm-ui-pagination__gap"><IconDots :size="16" /></span>
+          </li>
+        </ol>
+        <component v-if="arrow.visible" :is="!arrow.unavailable && hrefForPage ? 'a' : 'button'"
+          class="palm-ui-button palm-ui-button--ghost palm-ui-pagination__control palm-ui-pagination__arrow"
+          :data-direction="arrow.name" :type="!arrow.unavailable && hrefForPage ? undefined : 'button'"
+          :href="!arrow.unavailable && hrefForPage ? hrefForPage(arrow.target) : undefined"
+          :disabled="arrow.unavailable || undefined" :aria-label="arrow.label" @click="selectPage(arrow.target, $event)">
+          <component :is="arrow.icon" :size="16" aria-hidden="true" />
+          <span>{{ arrow.label }}</span>
+        </component>
+      </template>
+      <p class="palm-ui-pagination__counter" aria-hidden="true">
+        <span>{{ pageText }}</span>
+        <span class="palm-ui-pagination__digits">
+          <span v-for="(digit, index) in digits" :key="digits.length - index" class="palm-ui-pagination__digit">
+            <Transition :name="`palm-ui-pagination-${direction}`" :css="animated">
+              <span :key="digit" data-pagination-digit>{{ digit }}</span>
+            </Transition>
+          </span>
+        </span>
+        <span>{{ ofText }}</span>
+        <span>{{ count }}</span>
+      </p>
+      <span role="status" class="palm-ui-pagination__status">{{ status }}</span>
+    </div>
+  </nav>
+</template>

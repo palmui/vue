@@ -4,3 +4,7 @@ export * from '@palmui/vue-primitives';
 export * from '@palmui/vue-forms';
 export * from '@palmui/vue-popover';
 export * from '@palmui/vue-select';
+export * from '@palmui/vue-navigation';
+export * from '@palmui/vue-disclosure';
+export * from '@palmui/vue-choice';
+export * from '@palmui/vue-slider';

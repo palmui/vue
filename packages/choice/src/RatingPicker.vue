@@ -1,0 +1,57 @@
+<script setup lang="ts">
+import { computed, useId } from 'vue'
+import ChoiceChips from './ChoiceChips.vue'
+import { ratingOptions, ratingTone as resolveRatingTone } from '@palmui/choice'
+import type { ChoiceChipsValue } from './choice-chips.types.js'
+
+const {
+  label = 'Оценка',
+  disabled = false,
+  bordered = false,
+  variant = 'compact',
+  minLabel = 'Маловероятно',
+  maxLabel = 'Очень вероятно',
+} = defineProps<{
+  label?: string | undefined
+  disabled?: boolean | undefined
+  bordered?: boolean | undefined
+  variant?: 'compact' | 'nps'
+  minLabel?: string | undefined
+  maxLabel?: string | undefined
+}>()
+const model = defineModel<number | null>({ default: null })
+const labelId = useId()
+const endpointsId = `${labelId}-endpoints`
+const nps = computed(() => variant === 'nps')
+const showEndpoints = computed(() => nps.value && !!(minLabel || maxLabel))
+const options = computed(() => ratingOptions(variant))
+const ratingTone = computed(() => resolveRatingTone(model.value))
+
+function select(value: ChoiceChipsValue) {
+  if (typeof value === 'number') model.value = value
+}
+</script>
+
+<template>
+  <div class="palm-ui-rating-picker" :data-scale="variant">
+    <span :id="labelId" class="palm-ui-rating-picker__label">{{ label }}</span>
+    <ChoiceChips
+      class="palm-ui-rating-picker__options"
+      :data-bordered="bordered || undefined"
+      :data-rating-tone="ratingTone"
+      mode="single"
+      :options="options"
+      :label="label"
+      :aria-labelledby="labelId"
+      :aria-describedby="showEndpoints ? endpointsId : undefined"
+      :model-value="model"
+      :disabled="disabled"
+      :animate="false"
+      @update:model-value="select"
+    />
+    <div v-if="showEndpoints" :id="endpointsId" class="palm-ui-rating-picker__endpoints">
+      <span>{{ minLabel }}</span>
+      <span>{{ maxLabel }}</span>
+    </div>
+  </div>
+</template>

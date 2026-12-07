@@ -42,6 +42,10 @@
     "@palmui/vue-primitives": "0.1.0",
     "@palmui/vue-forms": "0.1.0",
     "@palmui/vue-popover": "0.1.0",
-    "@palmui/vue-select": "0.1.0"
+    "@palmui/vue-select": "0.1.0",
+    "@palmui/vue-navigation": "0.1.0",
+    "@palmui/vue-disclosure": "0.1.0",
+    "@palmui/vue-choice": "0.1.0",
+    "@palmui/vue-slider": "0.1.0"
   }
 }

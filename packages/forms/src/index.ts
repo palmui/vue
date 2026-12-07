@@ -9,3 +9,4 @@ export type { InputGroupProps, InputGroupSlotContext } from './input-group.types
 export type { NumberInputProps, NumberInputWheel } from './number-input.types.js';
 export type { CurrencyInputProps, CurrencyPosition, CurrencyDisplay, CurrencyFormatOptions } from './currency-input/types.js';
 export type { StepperStyle, StepperAppearance, StepperOptions } from './steppers/types.js';
+export { default as SearchInput } from './SearchInput.vue';

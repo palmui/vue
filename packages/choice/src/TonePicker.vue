@@ -1,0 +1,34 @@
+<script setup lang="ts">
+import { computed, useTemplateRef } from 'vue'
+import { IconCircleHalf2 } from '@tabler/icons-vue'
+import { enabledChoices, choiceTabStop, choiceKey } from '@palmui/choice'
+import { DEFAULT_TONE_OPTIONS, type TonePickerProps, type TonePickerValue } from './tone-picker/types.js'
+
+const model = defineModel<TonePickerValue>({ default: null })
+const props = withDefaults(defineProps<TonePickerProps>(), { label: 'Тон', options: () => DEFAULT_TONE_OPTIONS })
+const root = useTemplateRef<HTMLDivElement>('root')
+const enabled = computed(() => enabledChoices(props.options, props.disabled))
+const tabStop = computed(() => choiceTabStop(props.options, new Set([model.value]), props.disabled) ?? -1)
+function choose(index: number) {
+  const option = props.options[index]
+  if (option && !props.disabled && !props.readonly && !option.disabled) model.value = option.value
+}
+function keyboard(event: KeyboardEvent, index: number) {
+  if (!['ArrowLeft', 'ArrowRight', 'ArrowUp', 'ArrowDown', 'Home', 'End'].includes(event.key)) return
+  event.preventDefault()
+  if (props.disabled || props.readonly || !enabled.value.length) return
+  const rtl = getComputedStyle(event.currentTarget as Element).direction === 'rtl'
+  const next = choiceKey(enabled.value, index, event.key, rtl)
+  if (next === undefined) return
+  choose(next)
+  root.value?.querySelectorAll<HTMLButtonElement>('[role="radio"]')[next]?.focus()
+}
+</script>
+
+<template>
+  <div ref="root" class="palm-ui-tone-picker" role="radiogroup" :aria-label="props.label" :aria-disabled="props.disabled || undefined" :aria-readonly="props.readonly || undefined">
+    <button v-for="(option, index) in props.options" :key="option.value ?? 'default'" type="button" role="radio" class="palm-ui-tone-picker__option" :aria-label="option.label" :title="option.label" :aria-checked="model === option.value" :disabled="props.disabled || option.disabled" :tabindex="index === tabStop ? 0 : -1" @click="choose(index)" @keydown="keyboard($event, index)">
+      <span class="palm-ui-tone-picker__swatch" :class="`palm-ui-tone-picker__swatch--${option.value ?? 'default'}`" aria-hidden="true"><IconCircleHalf2 v-if="option.value === null" :size="20" /><span class="palm-ui-tone-picker__label">{{ option.label }}</span></span>
+    </button>
+  </div>
+</template>
