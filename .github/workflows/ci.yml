@@ -106,7 +106,7 @@ jobs:
       - uses: actions/checkout@11bd71901bbe5b1630ceea73d27597364c9af683
         with:
           repository: palmui/cards
-          ref: 5234d92cb16587e9c70d1e39d0e860e0c3e265c5
+          ref: 432ae6df3ec75dc778c4e8b6b5e993e45f924aa7
           path: .dependencies/cards
           persist-credentials: false
       - uses: actions/checkout@11bd71901bbe5b1630ceea73d27597364c9af683

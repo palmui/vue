@@ -132,3 +132,12 @@ test('native selection primitives retain SSR form and accessibility contracts', 
   assert.match(toggle, /<input[^>]+id="notify-input"/);
   assert.match(toggle, /<input[^>]+aria-describedby="hint"/);
 });
+
+ test('avatar variants share the canonical cards contract', async () => {
+  const cards = await import('@palmui/cards')
+  assert.equal(avatarSizes, cards.avatarSizes)
+  assert.equal(avatarShapes, cards.avatarShapes)
+  assert.equal(avatarGroupLayouts, cards.avatarGroupLayouts)
+  const props = { name: 'A\u0301da Lovelace' }
+  assert.ok((await render(Avatar, props)).includes('>' + cards.avatarInitials(props.name) + '<'))
+});

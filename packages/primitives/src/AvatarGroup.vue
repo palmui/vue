@@ -1,18 +1,13 @@
 <script setup lang="ts">
 import { computed } from 'vue'
 import Avatar from './Avatar.vue'
-import type { AvatarGroupProps } from './avatar.types.js'
+import { avatarGroupPresentation, type AvatarGroupProps } from '@palmui/cards'
 
 const { items, label = 'Участники', size = 'md', shape = 'circle', layout = 'stack', max, moreLabel } = defineProps<AvatarGroupProps>()
-const limit = computed(() => max === undefined || !Number.isFinite(max) ? items.length : Math.max(0, Math.trunc(max)))
-const visible = computed(() => items.slice(0, limit.value))
-const hidden = computed(() => items.slice(limit.value))
-const overflowName = computed(() => {
-  const count = hidden.value.length
-  const caption = moreLabel?.(count) ?? `Ещё ${count}`
-  const names = hidden.value.map(item => item.name.trim()).filter(Boolean).join(', ')
-  return names ? `${caption}. ${names}` : caption
-})
+const presentation = computed(() => avatarGroupPresentation({items, label, size, shape, layout, max, moreLabel}))
+const visible = computed(() => presentation.value.visible)
+const hidden = computed(() => presentation.value.hidden)
+const overflowName = computed(() => presentation.value.overflowName)
 </script>
 
 <template>

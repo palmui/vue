@@ -1,19 +1,13 @@
 <script setup lang="ts">
 import { IconUser } from '@tabler/icons-vue'
 import { computed, shallowRef, useTemplateRef, watch } from 'vue'
-import type { AvatarProps } from './avatar.types.js'
+import { avatarPresentation, type AvatarProps } from '@palmui/cards'
 
 const { name = '', src = '', fallback = '', size = 'md', shape = 'circle', tone } = defineProps<AvatarProps>()
-const label = computed(() => name.trim())
-const source = computed(() => src?.trim() ?? '')
-const initials = computed(() => {
-  const custom = fallback.trim()
-  if (custom || !label.value) return custom
-  const words = label.value.normalize().split(/\s+/)
-  const first = Array.from(words[0] ?? '')[0] ?? ''
-  const last = words.length > 1 ? Array.from(words.at(-1) ?? '')[0] ?? '' : ''
-  return `${first}${last}`.toUpperCase()
-})
+const presentation = computed(() => avatarPresentation({ name, src, fallback, size, shape, tone }))
+const label = computed(() => presentation.value.name)
+const source = computed(() => presentation.value.src)
+const initials = computed(() => presentation.value.initials)
 
 const photo = useTemplateRef<HTMLImageElement>('photo')
 const state = shallowRef<'pending' | 'loaded' | 'error'>('pending')
