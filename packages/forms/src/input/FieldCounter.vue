@@ -1,9 +1,11 @@
 <script setup lang="ts">
 import { computed } from 'vue'
+import { fieldCounter } from '@palmui/forms'
 import type { FieldCounterMode } from '../types.js'
 const props = defineProps<{ id: string; count: number; limit: number; mode: Exclude<FieldCounterMode, false> }>()
-const ratio = computed(() => props.limit === 0 ? 1 : Math.min(1, props.count / props.limit))
-const state = computed(() => props.count >= props.limit ? 'limit' : ratio.value >= 0.85 ? 'near' : undefined)
+const presentation = computed(() => fieldCounter(props.count, props.limit))
+const ratio = computed(() => presentation.value.ratio)
+const state = computed(() => presentation.value.state)
 </script>
 <template>
   <div class="palm-ui-field-counter" :data-mode="mode" :data-state="state">

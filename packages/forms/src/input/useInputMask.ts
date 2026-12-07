@@ -1,6 +1,7 @@
 import { computed, nextTick, onScopeDispose, shallowRef, watch, type Ref } from 'vue'
 import IMask, { type InputMask } from 'imask'
 import { limitText, textLimit } from '@palmui/forms/length'
+import { textMaskValue } from '@palmui/forms'
 import { useFormReset } from '@palmui/vue-core'
 
 interface MaskProps { mask?: string | undefined; unmask?: boolean | undefined; maxlength?: number | undefined; disabled?: boolean | undefined; readonly?: boolean | undefined; required?: boolean | undefined; form?: string | undefined }
@@ -11,13 +12,7 @@ export function useInputMask(props: Readonly<MaskProps>, model: Ref<string>, inp
   let resetTask: ReturnType<typeof setTimeout> | undefined
   const initial = model.value
   const enabled = computed(() => !!props.mask)
-  const format = (value: string) => {
-    if (!props.mask) return value
-    const pattern = IMask.createMask({ mask: props.mask })
-    if (props.unmask) pattern.unmaskedValue = value
-    else pattern.value = value
-    return pattern.value
-  }
+  const format = (value: string) => textMaskValue(value, props).display
   const draft = shallowRef(format(model.value))
   const initialPattern = props.mask && props.unmask ? IMask.createMask({ mask: props.mask }) : undefined
   if (initialPattern) initialPattern.value = draft.value
