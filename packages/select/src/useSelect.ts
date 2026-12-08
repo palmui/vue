@@ -243,7 +243,15 @@ export function useSelect<T extends Record<string, unknown> = Record<string, unk
   const scrolling = useSelectScroll(optionsListRef, isOpen,
     () => hasMoreData.value && !isLoading.value && !isLoadingMore.value && !data.error.value,
     data.loadMore, scrollTop)
-  watch(data.revision, () => { scrollTop.value = 0 }, { flush: 'sync' })
+  function resetScroll() {
+    scrollTop.value = 0
+    if (optionsListRef.value) optionsListRef.value.scrollTop = 0
+  }
+  // A new remote request starts from the beginning. Local label/metadata
+  // refreshes (including live location selectors) do not reset the window.
+  watch(data.revision, () => {
+    if (data.remote.value) resetScroll()
+  }, { flush: 'sync' })
 
   // ============================================
   // IDs
@@ -487,8 +495,7 @@ export function useSelect<T extends Record<string, unknown> = Record<string, unk
       if (searchDebounceTimer !== undefined) clearTimeout(searchDebounceTimer)
       searchDebounceTimer = setTimeout(() => emit('search', val), Math.max(0, props.debounceMs ?? 300))
     }
-    scrollTop.value = 0
-    if (optionsListRef.value) optionsListRef.value.scrollTop = 0
+    resetScroll()
   })
 
   // A replacement page or changed options must never leave Enter targeting
@@ -496,13 +503,17 @@ export function useSelect<T extends Record<string, unknown> = Record<string, unk
   // by identity, otherwise clear the highlight.
   watch(filteredOptions, (opts, previous) => {
     const index = highlightedIndex.value
-    if (index < 0) return
     const old = previous[index]
+    const keepScroll = previous.length > 0 && previous.every((option, i) => {
+      const current = opts[i]
+      return current !== undefined && sameSelectValue(getOptionValue(option), getOptionValue(current))
+    })
+    if (!keepScroll) resetScroll()
     if (!old) { highlightedIndex.value = -1; return }
     const value = getOptionValue(old)
     const next = opts.findIndex(option => !option.disabled && sameSelectValue(getOptionValue(option), value))
     highlightedIndex.value = next
-    if (next >= 0 && next !== index && isOpen.value) void scrollToHighlighted()
+    if (next >= 0 && (!keepScroll || next !== index) && isOpen.value) void scrollToHighlighted()
   }, { flush: 'sync' })
 
   // ============================================

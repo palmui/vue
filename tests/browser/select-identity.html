@@ -12,14 +12,14 @@ const rankedSearch=(query,rows)=>{
  return rows;
 };
 const virtualValue=shallowRef(null);
-const virtualOptions=Array.from({length:160},(_,i)=>({value:i,label:'Row '+String(i).padStart(3,'0')}));
+const virtualOptions=shallowRef(Array.from({length:160},(_,i)=>({value:i,label:'Row '+String(i).padStart(3,'0')})));
 const options=[{value:NaN,label:'Not a number'},{value:0,label:'Numeric zero'},{value:'0',label:'Text zero'}];
 const cascadeOptions=[{value:NaN,label:'Branch',children:[{value:0,label:'Numeric zero'},{value:'0',label:'Text zero'}]}];
 createApp({setup:()=>()=>h('div',{style:'display:grid;gap:12px;padding:12px;width:640px'},[
  h('div',{id:'multi'},[h(Select,{label:'Multiple',options,multiple:true,clearable:true,searchable:false,modelValue:multi.value,'onUpdate:modelValue':v=>multi.value=v})]),
  h('div',{id:'cascade'},[h(Select,{label:'Cascade',cascade:true,cascadeOptions,clearable:true,modelValue:cascade.value,'onUpdate:modelValue':v=>cascade.value=v})]),
- h('div',{id:'virtual'},[h(Select,{label:'Virtual',options:virtualOptions,virtual:true,virtualBuffer:2,searchable:true,modelValue:virtualValue.value,'onUpdate:modelValue':v=>virtualValue.value=v})]),
+ h('div',{id:'virtual'},[h(Select,{label:'Virtual',options:virtualOptions.value,virtual:true,virtualBuffer:2,searchable:true,modelValue:virtualValue.value,'onUpdate:modelValue':v=>virtualValue.value=v})]),
  h('div',{id:'ranked'},[h(Select,{label:'Ranked',options:rankedOptions.value,search:rankedSearch,modelValue:rankedValue.value,'onUpdate:modelValue':v=>rankedValue.value=v})]),
 ])}).mount('#app');
-window.api={multi:()=>multi.value,cascade:()=>cascade.value,ranked:()=>rankedValue.value,replaceRanked:options=>{rankedOptions.value=options}};document.body.dataset.ready='true';
+window.api={multi:()=>multi.value,cascade:()=>cascade.value,ranked:()=>rankedValue.value,replaceRanked:options=>{rankedOptions.value=options},refreshVirtual:()=>{virtualOptions.value=virtualOptions.value.map(row=>({...row,label:'Updated '+String(row.value).padStart(3,'0')}))}};document.body.dataset.ready='true';
 </script></body></html>

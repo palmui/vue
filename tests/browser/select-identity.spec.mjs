@@ -89,3 +89,22 @@ test('replacing Vue options preserves highlighted identity or clears an obsolete
  await search.press('ArrowDown');await search.press('Enter');
  expect(await page.evaluate(()=>window.api.ranked())).toBe('b');
 });
+
+test('Vue virtual list keeps its rendered window and scroll when option labels refresh',async({page})=>{
+ const box=page.locator('#virtual'),trigger=box.getByRole('combobox'),search=box.locator('.search-input'),list=box.getByRole('listbox');
+ await trigger.click();
+ await expect(search).toBeFocused();
+ await expect.poll(()=>list.evaluate(el=>el.scrollHeight-el.clientHeight)).toBeGreaterThan(1000);
+ await list.evaluate(el=>{el.scrollTop=1600;el.dispatchEvent(new Event('scroll'))});
+ const first=list.locator('[data-option-index]').first();
+ await expect.poll(async()=>Number(await first.getAttribute('data-option-index'))).toBeGreaterThan(10);
+ const before=await list.evaluate(el=>({top:el.scrollTop,first:Number(el.querySelector('[data-option-index]').dataset.optionIndex)}));
+ await page.evaluate(()=>window.api.refreshVirtual());
+ await expect(first).toHaveText('Updated '+String(before.first).padStart(3,'0'));
+ await expect.poll(()=>list.evaluate(el=>({top:el.scrollTop,first:Number(el.querySelector('[data-option-index]').dataset.optionIndex)}))).toEqual(before);
+ await search.fill('Updated 000');
+ await expect(list.getByRole('option')).toHaveCount(1);
+ await expect.poll(()=>list.evaluate(el=>el.scrollTop)).toBe(0);
+ await search.press('ArrowDown');await search.press('Enter');
+ await expect(trigger).toContainText('Updated 000');
+});
