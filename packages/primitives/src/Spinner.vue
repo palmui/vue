@@ -17,7 +17,7 @@ onScopeDispose(controller.destroy)
 <template>
   <span v-if="visible" class="palm-ui-spinner" role="status" :aria-label="label" :data-variant="variant"
     :data-size="size" :data-tone="tone" :style="{ '--palm-ui-spinner-duration': `${duration}s` }">
-    <svg v-if="variant === 'ring' || variant === 'youtube'" viewBox="0 0 40 40" aria-hidden="true">
+    <svg v-if="variant === 'ring' || variant === 'sweeping-arc'" viewBox="0 0 40 40" aria-hidden="true">
       <circle v-if="variant === 'ring'" class="palm-ui-spinner__track" cx="20" cy="20" r="16" />
       <circle class="palm-ui-spinner__arc" cx="20" cy="20" r="16" pathLength="100" />
     </svg>

@@ -4,10 +4,10 @@ export type ButtonVariant = 'primary' | 'secondary' | 'outline' | 'ghost' | 'dan
 
 export const underlineButtonEffects = ['underline-left', 'underline-right', 'underline-center'] as const
 export const iconButtonEffects = [
-  'none', 'bloom', 'volt', 'fill-up', 'fill-down', 'fill-left', 'fill-right', 'fill-x', 'fill-y',
-  'shadow-grow', 'glow', 'border-draw', 'pulse', 'hard-shadow', 'brutalist', 'shadow-slide', 'ring-pulse',
+  'none', 'bloom', 'inset-to-outline', 'fill-up', 'fill-down', 'fill-left', 'fill-right', 'fill-x', 'fill-y',
+  'shadow-grow', 'glow', 'border-draw', 'pulse', 'hard-shadow', 'shadow-press', 'shadow-slide', 'ring-pulse',
 ] as const
-export const buttonEffects = [...iconButtonEffects, 'phenomenon', ...underlineButtonEffects] as const
+export const buttonEffects = [...iconButtonEffects, 'radial-fill', ...underlineButtonEffects] as const
 export type ButtonEffect = typeof buttonEffects[number]
 export type IconButtonEffect = typeof iconButtonEffects[number]
 export function isUnderlineButtonEffect(value: unknown): value is typeof underlineButtonEffects[number] {

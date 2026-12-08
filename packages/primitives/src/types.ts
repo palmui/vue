@@ -1,6 +1,6 @@
 export type Tone = 'white' | 'blue' | 'accent' | 'green' | 'yellow' | 'red';
 export type ProgressVariant = 'bar' | 'segmented' | 'ring';
-export type SpinnerVariant = 'ring' | 'youtube' | 'dots' | 'bars' | 'pulse' | 'orbit' | 'spokes';
+export type SpinnerVariant = 'ring' | 'sweeping-arc' | 'dots' | 'bars' | 'pulse' | 'orbit' | 'spokes';
 export type FeedbackSize = 'sm' | 'md' | 'lg';
 export type FeedbackTone = Tone | 'current';
 

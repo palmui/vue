@@ -62,6 +62,10 @@ test('spinner normalizes invalid delay and speed and never starts server timers'
   assert.match(immediate, /--palm-ui-spinner-duration:1s/);
   assert.doesNotMatch(await render(Spinner, { active: true, delay: 500 }), /role="status"/);
   assert.doesNotMatch(await render(Spinner, { active: false }), /role="status"/);
+  const arc = await render(Spinner, { variant: 'sweeping-arc' });
+  assert.match(arc, /data-variant="sweeping-arc"/);
+  assert.match(arc, /palm-ui-spinner__arc/);
+  assert.doesNotMatch(arc, /palm-ui-spinner__track/);
 });
 
 test('button preserves native semantics, slot state and the visual loading contract', async () => {
@@ -88,8 +92,13 @@ test('button variants resolve underline effects and tonal priority consistently'
   const { Button, buttonEffects, iconButtonEffects, isUnderlineButtonEffect } = await import('@palmui/vue-primitives');
   const aggregate = await import('@palmui/vue');
   assert.equal(aggregate.Button, Button);
-  assert.ok(buttonEffects.includes('phenomenon'));
-  assert.ok(!iconButtonEffects.includes('phenomenon'));
+  assert.ok(buttonEffects.includes('radial-fill'));
+  assert.ok(!iconButtonEffects.includes('radial-fill'));
+  for (const effect of ['inset-to-outline', 'shadow-press', 'radial-fill']) {
+    assert.ok(buttonEffects.includes(effect));
+    assert.ok((await render(Button, { effect })).includes(`data-effect="${effect}"`));
+  }
+  for (const legacy of ['volt', 'phenomenon', 'brutalist']) assert.ok(!buttonEffects.includes(legacy));
   assert.equal(isUnderlineButtonEffect('underline-left'), true);
   assert.equal(isUnderlineButtonEffect(null), false);
   assert.doesNotMatch(await render(Button, { variant: 'primary', effect: 'underline-left' }), /data-effect=/);
