@@ -22,7 +22,12 @@
       "import": "./dist/index.js",
       "default": "./dist/index.js"
     },
-    "./package.json": "./package.json"
+    "./package.json": "./package.json",
+    "./nav-menu": {
+      "types": "./dist/nav-menu.d.ts",
+      "import": "./dist/nav-menu.js",
+      "default": "./dist/nav-menu.js"
+    }
   },
   "sideEffects": false,
   "engines": {

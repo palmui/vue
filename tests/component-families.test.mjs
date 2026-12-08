@@ -17,3 +17,9 @@ test('new component families are available through both public entry points', ()
   assert.ok(SearchInput);
   assert.equal(aggregate.SearchInput, SearchInput);
 });
+
+test('navigation-only entry shares the existing component identities', async () => {
+  const menu = await import('@palmui/vue-navigation/nav-menu');
+  assert.equal(menu.NavMenu,navigation.NavMenu);
+  assert.equal(menu.NavMenuPanel,navigation.NavMenuPanel);
+});
