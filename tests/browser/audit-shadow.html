@@ -36,7 +36,7 @@ window.mountProbe=async(kind,mode,scrollable=false)=>{
  const selections=[];
  const components={
   collapse:()=>h(Collapsible,{label:'Disclosure',open:value.value,'onUpdate:open':v=>value.value=v,animate:false},{default:()=>h('input',{id:'collapse-field'})}),
-  swap:()=>h(SwapPanel,{swapped:value.value,'onUpdate:swapped':v=>value.value=v,animate:false},{first:()=>h('input',{id:'first-field',value:'First'}),second:()=>h('input',{id:'second-field',value:'Second'})}),
+  swap:()=>h(SwapPanel,{swapped:value.value,'onUpdate:swapped':v=>value.value=v,animate:false},{first:()=>h('input',{id:'first-field',defaultValue:'First'}),second:()=>h('input',{id:'second-field',defaultValue:'Second'})}),
   link:()=>h(Link,{href:'/docs',preview:true,previewLabels:{preview:'Preview',copy:'Copy'}},{default:()=> 'Docs'}),
   search:()=>h(SearchInput,{...bind(),label:'Search',dropdownLabel:'Results'},{dropdown:()=>h('button',{id:'result'},'Result')}),
   email:()=>h(EmailInput,{...bind(),label:'Email',domains:['example.com','example.net']}),

@@ -156,7 +156,9 @@ for (const mode of ['open','closed']) {
  test('Vue swap preserves focused input and value in '+mode+' nested roots',async({page})=>{
   await page.evaluate(mode=>window.mountProbe('swap',mode),mode);
   await page.evaluate(()=>{window.probe.focus('#second-field');window.probe.find('#second-field').value='Edited';window.originalField=window.probe.find('#second-field');window.probe.setValue(true)});
-  await expect.poll(()=>page.evaluate(()=>window.probe.root.activeElement===window.originalField&&window.probe.find('#second-field')===window.originalField&&window.originalField.value==='Edited')).toBe(true);
+  await expect.poll(()=>page.evaluate(()=>window.probe.find('#second-field')===window.originalField)).toBe(true);
+  await expect.poll(()=>page.evaluate(()=>window.originalField.value)).toBe('Edited');
+  await expect.poll(()=>page.evaluate(()=>window.probe.root.activeElement===window.originalField)).toBe(true);
   await page.evaluate(()=>{window.probe.focusSibling();window.probe.setValue(false)});
   await expect.poll(()=>page.evaluate(()=>window.probe.root.activeElement===window.probe.sibling)).toBe(true);
   await page.evaluate(()=>delete window.originalField);
