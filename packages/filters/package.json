@@ -33,7 +33,7 @@
     "@palmui/core": "^0.1.0",
     "@palmui/tokens": "^0.1.0",
     "@palmui/styles": "^0.1.0",
-    "@shelamkoff/date-picker": "^0.1.0"
+    "@shelamkoff/date-picker": "^0.2.0"
   },
   "dependencies": {
     "@palmui/filters": "^0.1.0",
