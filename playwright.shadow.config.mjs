@@ -2,6 +2,7 @@ import { defineConfig } from '@playwright/test';
 
 // Targeted behavioral regressions; the full catalog matrix is run by the gallery.
 export default defineConfig({
+  forbidOnly: !!process.env.CI,
   testDir: './tests/browser',
   testMatch: ['**/audit-shadow.spec.mjs', '**/media-video.spec.mjs'],
   timeout: 30000,
