@@ -1,0 +1,40 @@
+<!doctype html><html lang="en" data-palm-theme="midnight"><head><meta charset="utf-8"><title>Location selector lifecycle</title></head>
+<body><main id="host" style="width:360px;padding:24px"></main><script type="module">
+import '@palmui/tokens/palm.css';
+import '@palmui/styles/index.css';
+import '@palmui/select/styles.css';
+import {createApp,h,nextTick} from 'vue';
+import {CountrySelect,TimeZoneSelect} from '@palmui/vue-select';
+let app;
+const retired=[];
+const settle=()=>new Promise(resolve=>requestAnimationFrame(()=>requestAnimationFrame(resolve)));
+window.locationAudit={
+ async mount(kind){
+   if(app)throw Error('Previous application is still mounted');
+   const country=kind!=='zone',flags=kind==='flags';
+   const component=country?CountrySelect:TimeZoneSelect;
+   const props=country?{label:'Location',locale:'en',modelValue:'US',showFlag:flags,prefix:flags?'flag':'none'}:
+     {label:'Location',locale:'en',modelValue:'Europe/London',showTime:true,detect:false};
+   app=createApp({render:()=>h(component,props)});
+   app.mount('#host');await nextTick();
+ },
+ async capture(){
+   const root=document.querySelector('#host .palm-ui-selectbox'),popup=root?.querySelector('.palm-ui-selectbox-dropdown');
+   if(!root||!popup)throw Error('Selector not open');
+   retired.push(new WeakRef(root),new WeakRef(popup));
+   const images=[...root.querySelectorAll('img')];
+   await Promise.allSettled(images.map(image=>image.decode()));
+   return [...new Set(images.map(image=>image.currentSrc||image.src))].sort();
+ },
+ async unmount(){
+   app?.unmount();app=undefined;
+   await nextTick();await settle();
+ },
+ sample(){
+   const retained=retired.filter(ref=>ref.deref()!==undefined);
+   retired.splice(0,retired.length,...retained);
+   return {historyLength:history.length,retainedWrappers:retained.length};
+ }
+};
+document.body.dataset.ready='true';
+</script></body></html>
