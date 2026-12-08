@@ -1,13 +1,11 @@
 <script setup lang="ts">
 import { computed } from 'vue'
+import { passwordStrengthPresentation } from '@palmui/forms'
 import type { PasswordInputProps, PasswordStrengthState, PasswordStrengthVariant } from './types.js'
 const props = withDefaults(defineProps<{ id: string; state: PasswordStrengthState; label: string; labels?: PasswordInputProps['strengthLabels']; variant?: PasswordStrengthVariant | undefined }>(), { variant: 'segments' })
-const defaults = { 0: 'Очень слабый', 1: 'Слабый', 2: 'Средний', 3: 'Хороший', 4: 'Сильный', idle: 'Введите пароль', pending: 'Оцениваем…', error: 'Оценка недоступна' }
-const text = computed(() => {
-  const key = props.state.score ?? (props.state.status === 'ready' ? 'idle' : props.state.status)
-  return props.labels?.[key] ?? defaults[key]
-})
-const level = computed(() => props.state.score !== null ? Math.max(1, props.state.score) : 0)
+const presentation = computed(() => passwordStrengthPresentation(props.state, props.labels))
+const text = computed(() => presentation.value.text)
+const level = computed(() => presentation.value.level)
 </script>
 <template>
   <div class="palm-ui-password-strength" :data-score="state.score ?? undefined" :data-status="state.status" :data-variant="props.variant">
