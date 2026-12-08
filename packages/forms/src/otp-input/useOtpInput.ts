@@ -1,4 +1,4 @@
-import { otpLength, otpCharacters, normalizeOtp, editOtp } from '@palmui/forms/otp'
+import { otpLength, otpCharacters, normalizeOtp, editOtp, createOtpComposition } from '@palmui/forms/otp'
 import { computed, nextTick, onMounted, onScopeDispose, shallowRef, watch, watchEffect, type Ref } from 'vue'
 import type { OtpInputProps } from './types.js'
 import { useFormReset } from '@palmui/vue-core'
@@ -10,7 +10,7 @@ export function useOtpInput(props: Readonly<OtpInputProps>, model: Ref<string>, 
   const slots = shallowRef(normalize(model.value))
   const initial = model.value
   const active = shallowRef(0), focused = shallowRef(false)
-  const composing = new Set<number>()
+  const composing = createOtpComposition()
   let disposed = false, accepted: string | undefined, atEnd = false
   const full = computed(() => slots.value.length === length.value && slots.value.every(Boolean))
   const value = computed(() => slots.value.join(''))
@@ -30,8 +30,10 @@ export function useOtpInput(props: Readonly<OtpInputProps>, model: Ref<string>, 
   function publish(next: string[]): void {
     const wasFull = full.value, before = value.value
     slots.value = next
-    accepted = value.value
-    model.value = value.value
+    if (before !== value.value) {
+      accepted = value.value
+      model.value = value.value
+    }
     if (hidden.value) hidden.value.value = value.value
     restoreDOM()
     if (!disposed && full.value && (!wasFull || before !== value.value)) complete(value.value)
@@ -48,12 +50,15 @@ export function useOtpInput(props: Readonly<OtpInputProps>, model: Ref<string>, 
     }
   }
   function onInput(event: Event, index: number) {
-    if (composing.has(index) || (event instanceof InputEvent && event.isComposing)) return
-    edit((event.target as HTMLInputElement).value, index)
+    const action = composing.input(index, event as InputEvent)
+    if (action === 'edit') edit((event.target as HTMLInputElement).value, index)
+    else if (action === 'restore') restoreDOM()
   }
   function paste(event: ClipboardEvent, index: number) {
-    if (!event.clipboardData) return
-    event.preventDefault(); edit(event.clipboardData.getData('text/plain'), index)
+    if (event.defaultPrevented || !event.clipboardData) return
+    event.preventDefault()
+    const text = event.clipboardData.getData('text/plain')
+    if (text) edit(text, index)
   }
   function keydown(event: KeyboardEvent, index: number) {
     if (event.defaultPrevented || event.isComposing || composing.has(index) || event.ctrlKey || event.metaKey || event.altKey) return
@@ -71,7 +76,7 @@ export function useOtpInput(props: Readonly<OtpInputProps>, model: Ref<string>, 
     // External values and resets start a new editing session, even when the
     // last slot remains focused after completing the previous code.
     atEnd = false
-    composing.clear()
+    composing.cancel()
     slots.value = normalize(raw)
     active.value = Math.min(active.value, length.value - 1)
     restoreDOM()
@@ -83,7 +88,7 @@ export function useOtpInput(props: Readonly<OtpInputProps>, model: Ref<string>, 
     if (refocus) void nextTick(() => { if (!disposed && !props.disabled) focus(active.value) })
   })
   watch([() => props.disabled, () => props.readonly], ([disabled, readonly]) => {
-    if (disabled || readonly) { composing.clear(); atEnd = false; restoreDOM() }
+    if (disabled || readonly) { composing.cancel(); atEnd = false; restoreDOM() }
   }, { flush: 'sync' })
   watchEffect(() => {
     const unavailable = props.disabled || props.readonly
@@ -96,6 +101,6 @@ export function useOtpInput(props: Readonly<OtpInputProps>, model: Ref<string>, 
     void nextTick(() => { if (!disposed && model.value !== initial) sync(model.value) })
   }, () => props.form)
   onMounted(() => { if (props.autofocus && !props.disabled) focus(0) })
-  onScopeDispose(() => { disposed = true; composing.clear() })
-  return { length, slots, value, active, focused, focus, activate: (index: number) => { active.value = index; atEnd = false }, onInput, paste, keydown, compositionStart: (index: number) => { if (!props.disabled && !props.readonly) composing.add(index) }, compositionEnd: (event: CompositionEvent, index: number) => { if (composing.delete(index)) onInput(event, index); else restoreDOM() } }
+  onScopeDispose(() => { disposed = true; composing.cancel() })
+  return { length, slots, value, active, focused, focus, activate: (index: number) => { active.value = index; atEnd = false }, onInput, paste, keydown, compositionStart: (index: number) => { if (!props.disabled && !props.readonly) composing.begin(index) }, compositionEnd: (event: CompositionEvent, index: number) => { if (composing.end(index)) edit((event.target as HTMLInputElement).value, index); else restoreDOM() } }
 }

@@ -75,3 +75,25 @@ test('OTP discards a retired IME composition after an external reset',async({pag
  expect(await page.evaluate(()=>window.api.values().otp)).toBe('3');
  expect(await page.evaluate(()=>window.api.completed)).toEqual([]);
 });
+
+
+test('OTP handles Gecko terminal IME input without duplicate model updates or focus movement',async({page})=>{
+ const inputs=page.locator('.palm-ui-otp-input input[data-index]');
+ await inputs.first().focus();
+ await inputs.first().evaluate(el=>{
+   el.dispatchEvent(new CompositionEvent('compositionstart',{bubbles:true}));
+   el.value='１２٣۴';
+   el.dispatchEvent(new CompositionEvent('compositionend',{bubbles:true,data:'１２٣۴'}));
+   el.dispatchEvent(new InputEvent('input',{bubbles:true,inputType:'insertCompositionText',data:'１２٣۴',isComposing:false}));
+ });
+ await expect(inputs.last()).toBeFocused();
+ expect(await inputs.evaluateAll(nodes=>nodes.map(el=>el.value).join(''))).toBe('1234');
+ expect(await page.evaluate(()=>window.api.completed)).toEqual(['1234']);
+ expect(await page.evaluate(()=>window.api.values().otp)).toBe('1234');
+ await inputs.first().evaluate(el=>{
+   const event=new ClipboardEvent('paste',{bubbles:true,cancelable:true});
+   Object.defineProperty(event,'clipboardData',{value:{getData:()=>''}});
+   el.dispatchEvent(event);
+ });
+ expect(await page.evaluate(()=>window.api.values().otp)).toBe('1234');
+});
