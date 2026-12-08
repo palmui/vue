@@ -3,20 +3,29 @@
 import '@palmui/tokens/palm.css';
 import '@palmui/styles/index.css';
 import '@palmui/select/styles.css';
-import {createApp,h,nextTick} from 'vue';
+import {createApp,h,nextTick,shallowRef} from 'vue';
 import {CountrySelect,TimeZoneSelect} from '@palmui/vue-select';
-let app;
-const retired=[];
+let app,stableApp;
+const current=shallowRef(null),retired=[];
+const runtime=import.meta.env.PROD?'production':'development';
 const settle=()=>new Promise(resolve=>requestAnimationFrame(()=>requestAnimationFrame(resolve)));
 window.locationAudit={
- async mount(kind){
-   if(app)throw Error('Previous application is still mounted');
+ runtime,
+ async mount(kind,ownership){
+   if(app||current.value)throw Error('Previous component is still mounted');
    const country=kind!=='zone',flags=kind==='flags';
    const component=country?CountrySelect:TimeZoneSelect;
-   const props=country?{label:'Location',locale:'en',modelValue:'US',showFlag:flags,prefix:flags?'flag':'none'}:
+   const props=country?{label:'Location',locale:'en',modelValue:'US',showFlag:flags,prefix:flags?'flag':'none',
+     ...(flags?{countries:['US','GB','CA','DE','FR','JP','SE','AU']}: {})}:
      {label:'Location',locale:'en',modelValue:'Europe/London',showTime:true,detect:false};
-   app=createApp({render:()=>h(component,props)});
-   app.mount('#host');await nextTick();
+   if(ownership==='component'){
+     if(!stableApp){stableApp=createApp({render:()=>current.value?h(current.value.component,current.value.props):null});stableApp.mount('#host')}
+     current.value={component,props};
+   }else{
+     app=createApp({render:()=>h(component,props)});
+     app.mount('#host');
+   }
+   await nextTick();await settle();
  },
  async capture(){
    const root=document.querySelector('#host .palm-ui-selectbox'),popup=root?.querySelector('.palm-ui-selectbox-dropdown');
@@ -27,13 +36,14 @@ window.locationAudit={
    return [...new Set(images.map(image=>image.currentSrc||image.src))].sort();
  },
  async unmount(){
+   current.value=null;
    app?.unmount();app=undefined;
    await nextTick();await settle();
  },
  sample(){
    const retained=retired.filter(ref=>ref.deref()!==undefined);
    retired.splice(0,retired.length,...retained);
-   return {historyLength:history.length,retainedWrappers:retained.length};
+   return {historyLength:history.length,retainedWrappers:retained.length,devtoolsReplay:Array.isArray(window.__VUE_DEVTOOLS_HOOK_REPLAY__)?window.__VUE_DEVTOOLS_HOOK_REPLAY__.length:null};
  }
 };
 document.body.dataset.ready='true';
