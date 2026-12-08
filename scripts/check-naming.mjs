@@ -5,6 +5,8 @@ import { fileURLToPath } from 'node:url'
 
 const root = fileURLToPath(new URL('../packages/', import.meta.url))
 const patterns = [
+  /\b(?:TimeSlots|NativeTimeSlotsOptions|TimeSlotsProps|TimeSlotsBinding|mountTimeSlots)\b/,
+  /\bpalm-ui-time-slots\b/,
   /(['"`])(?:bloom|volt|phenomenon|brutalist|alternative|shadow-grow|hard-shadow)\1/i,
   /\beffect\s*=\s*['"]pulse['"]/,
   /\bAlternativeSelect(?:ModeProps|Props|Option|Group)\b/,

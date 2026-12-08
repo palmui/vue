@@ -4,7 +4,7 @@ import { IconChevronLeft, IconChevronRight } from '@tabler/icons-vue'
 import { createBookingIndex, bookingWeek, parseCivilDate as parse, formatCivilDate as key, shiftCivilDate as addDays, startOfCivilWeek, normalizeWeekStart, selectedTimeSlot, bookingLabels, selectBookingDate, selectBookingTime, bookingRequest } from '@palmui/booking'
 import { Button, IconButton } from '@palmui/vue-primitives'
 import { DatePicker, type DatePickerOptions } from '@palmui/vue-date-picker'
-import TimeSlots from './TimeSlots.vue'
+import TimeSlotPicker from './TimeSlotPicker.vue'
 import type { AppointmentBookingProps, AppointmentRequest, AppointmentSelection, TimeSlot } from './booking.types.js'
 
 const model = defineModel<AppointmentSelection | null>({ default: null })
@@ -90,13 +90,13 @@ function confirm(): void {
             </button>
           </div>
         </template>
-        <p v-else class="palm-ui-time-slots__empty">{{ copy.empty }}</p>
+        <p v-else class="palm-ui-time-slot-picker__empty">{{ copy.empty }}</p>
       </section>
       <section class="palm-ui-appointment-booking__time" :aria-label="copy.time">
-        <TimeSlots :model-value="chosen?.id ?? null" :slots="slots" :label="copy.time" :disabled="locked"
+        <TimeSlotPicker :model-value="chosen?.id ?? null" :slots="slots" :label="copy.time" :disabled="locked"
           :unavailable-label="copy.unavailable" :empty-label="date ? copy.empty : copy.chooseDate" @update:model-value="selectTime">
           <template v-if="$slots.slot" #slot="scope"><slot name="slot" v-bind="scope" /></template>
-        </TimeSlots>
+        </TimeSlotPicker>
       </section>
     </div>
     <p v-if="error" class="palm-ui-appointment-booking__error" role="alert">{{ error }}</p>
