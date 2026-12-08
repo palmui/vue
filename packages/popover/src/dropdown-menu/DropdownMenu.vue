@@ -1,4 +1,5 @@
 <script setup lang="ts">
+import { listenOutsideInteraction } from '@palmui/core'
 import { menuItems, focusMenuItem, type MenuNavigationKey } from '@palmui/popover'
 import { IconChevronDown } from '@tabler/icons-vue'
 import { computed, nextTick, shallowRef, useId, useTemplateRef, watch } from 'vue'
@@ -69,20 +70,12 @@ const { style, placement } = useAnchoredPopover(
   { tokenPrefix: 'dropdown-menu', fitAvailableHeight: true, point },
 )
 
-watch(anchor, (element, _, onCleanup) => {
-  if (!element) return
-  const document = element.ownerDocument
-  const dismissOutside = (event: Event) => {
-    const path = event.composedPath()
-    if (anchor.value === element && !path.includes(element) && !(popup.value && path.includes(popup.value))) close(false)
-  }
-  document.addEventListener('pointerdown', dismissOutside, true)
-  document.addEventListener('focusin', dismissOutside, true)
-  onCleanup(() => {
-    document.removeEventListener('pointerdown', dismissOutside, true)
-    document.removeEventListener('focusin', dismissOutside, true)
-  })
-})
+watch([anchor, popup], ([element, panel], _, onCleanup) => {
+  if (!element?.isConnected || !panel?.isConnected) return
+  onCleanup(listenOutsideInteraction([element, panel], () => {
+    if (anchor.value === element && popup.value === panel) close(false)
+  }))
+}, { flush: 'post' })
 
 watch(() => disabled || !visibleGroups.value.length, unavailable => {
   if (unavailable) close(false)

@@ -1,3 +1,4 @@
+import { listenOutsideInteraction } from '@palmui/core'
 import { computed, nextTick, shallowRef, watch, type Ref } from 'vue'
 import { emailSuggestions } from '@palmui/forms/email'
 import { useSelectPopup } from '@palmui/vue-select'
@@ -52,18 +53,13 @@ export function useEmailSuggestions(
   watch(candidates, () => { highlighted.value = 0 })
   watch(draft, (_, previous) => { if (dismissed.value === previous) dismissed.value = null }, { flush: 'sync' })
   const position = useSelectPopup(anchor, open, popup, { fitContent: true, onAnchorHidden: close })
-  watch([open, popup], async ([visible, element], _, onCleanup) => {
-    if (!visible || !element) return
+  watch([open, popup, anchor], async ([visible, element, trigger], _, onCleanup) => {
+    if (!visible || !element?.isConnected || !trigger?.isConnected) return
     let cancelled = false
-    const outside = (event: PointerEvent) => {
-      const path = event.composedPath()
-      if (!path.includes(element) && (!anchor.value || !path.includes(anchor.value))) close()
-    }
-    const doc = element.ownerDocument
-    doc.addEventListener('pointerdown', outside, true)
+    const stop = listenOutsideInteraction([trigger, element], close, false)
     onCleanup(() => {
       cancelled = true
-      doc.removeEventListener('pointerdown', outside, true)
+      stop()
       if (element.matches(':popover-open')) element.hidePopover()
     })
     await nextTick()

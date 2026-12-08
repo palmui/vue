@@ -1,5 +1,6 @@
 <script setup lang="ts">
 import { computed, shallowRef, useAttrs, useId, useTemplateRef, watch, type StyleValue } from 'vue'
+import { listenOutsideInteraction } from '@palmui/core'
 import { IconLoader2, IconSearch, IconX } from '@tabler/icons-vue'
 import Input from './Input.vue'
 import { useSelectPopup } from '@palmui/vue-select'
@@ -67,17 +68,11 @@ watch(popup, (element, previous, onCleanup) => {
   if (!element && previous) close()
   const host = root.value
   if (!element || !host || !expanded.value || !element.isConnected) return
-  const document = host.ownerDocument
-  const dismissOutside = (event: Event) => { if (!event.composedPath().includes(host)) close() }
-  document.addEventListener('pointerdown', dismissOutside, true)
-  document.addEventListener('focusin', dismissOutside, true)
+  const stop = listenOutsideInteraction([host], close)
+  onCleanup(stop)
   if (typeof element.showPopover === 'function') element.showPopover()
   else element.removeAttribute('popover')
   updatePopup()
-  onCleanup(() => {
-    document.removeEventListener('pointerdown', dismissOutside, true)
-    document.removeEventListener('focusin', dismissOutside, true)
-  })
 }, { flush: 'post' })
 
 function inputAttrs() {

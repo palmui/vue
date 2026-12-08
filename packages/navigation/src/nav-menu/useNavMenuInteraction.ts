@@ -1,3 +1,4 @@
+import { listenOutsideInteraction } from '@palmui/core'
 import { computed, nextTick, onMounted, onScopeDispose, shallowRef, watch, type Ref } from 'vue'
 import type { NavMenuItem, NavMenuLink, NavMenuProps } from './types.js'
 import { effectiveMenuValue, activeMenuRoot, openMenuItem } from '@palmui/navigation'
@@ -61,10 +62,8 @@ export function useNavMenuInteraction(props: Readonly<NavMenuProps>, root: Reado
     const measure = () => { const breakpoint = typeof props.mobileBreakpoint === 'number' && Number.isFinite(props.mobileBreakpoint) ? props.mobileBreakpoint : props.mobileBreakpoint === 'lg' ? 1024 : 768; const next = host.getBoundingClientRect().width < Math.max(0, breakpoint); if (ready.value && next !== isMobile.value) { close(); mobileOpen.value = false }; isMobile.value = next; ready.value = true }
     const observer = new ResizeObserver(measure); observer.observe(host); measure()
     const stop = watch(() => props.mobileBreakpoint, measure)
-    const outside = (event: Event) => { if (event.target instanceof Node && !host.contains(event.target)) { close(); if (isMobile.value && !props.modal) mobileOpen.value = false } }
-    host.ownerDocument.addEventListener('pointerdown', outside, true)
-    host.ownerDocument.addEventListener('focusin', outside)
-    dispose = () => { stop(); observer.disconnect(); host.ownerDocument.removeEventListener('pointerdown', outside, true); host.ownerDocument.removeEventListener('focusin', outside) }
+    const stopOutside = listenOutsideInteraction([host], () => { close(); if (isMobile.value && !props.modal) mobileOpen.value = false })
+    dispose = () => { stopOutside(); stop(); observer.disconnect() }
   })
   onScopeDispose(() => { cancel(); dispose?.() })
   return { isMobile, ready, openItem, activeRoot, indicatorValue, effectiveValue, triggerFor, cancel, close, toggle, enter, leaveTrigger, leave, triggerKey, panelKey, select, flushFocus }

@@ -35,6 +35,7 @@
   },
   "dependencies": {
     "@palmui/popover": "^0.1.0",
+    "@palmui/core": "^0.1.0",
     "@palmui/vue-primitives": "0.1.0",
     "@tabler/icons-vue": "^3.56.0"
   },

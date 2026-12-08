@@ -1,5 +1,6 @@
 <script setup lang="ts">
 import { computed, nextTick, onMounted, onScopeDispose, shallowRef, useTemplateRef, watch, type Component } from 'vue'
+import { listenOutsideInteraction } from '@palmui/core'
 import { IconX } from '@tabler/icons-vue'
 import { Dialog } from '@palmui/vue-modal'
 import { useAnchoredPopover } from '@palmui/vue-popover'
@@ -60,21 +61,11 @@ watch(() => props.revision, async () => {
     focusStep()
   }
 })
-watch([open, popup], ([visible, panel], _, onCleanup) => {
-  if (!visible || !panel) return
+watch([open, popup, () => props.opener], ([visible, panel, opener], _, onCleanup) => {
+  if (!visible || !panel?.isConnected) return
   shouldFocus = true
-  const doc = panel.ownerDocument
-  function outside(event: Event) {
-    const path = event.composedPath()
-    if (path.includes(panel!) || (props.opener && path.includes(props.opener))) return
-    dismiss()
-  }
-  doc.addEventListener('pointerdown', outside)
-  doc.addEventListener('focusin', outside)
-  onCleanup(() => {
-    doc.removeEventListener('pointerdown', outside)
-    doc.removeEventListener('focusin', outside)
-  })
+  const surfaces = opener?.isConnected ? [panel, opener] : [panel]
+  onCleanup(listenOutsideInteraction(surfaces, dismiss))
 }, { flush: 'post' })
 function keydown(event: KeyboardEvent) {
   if (event.key !== 'Escape' || event.defaultPrevented || event.isComposing) return
