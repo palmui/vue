@@ -1,13 +1,40 @@
 # @palmui/vue-navigation
 
-Vue 3 navigation adapters. Import @palmui/navigation/styles.css after tokens and primitive styles, and load the forms/modal/popover styles required by TreeView and NavMenu. Shared navigation algorithms are supplied by @palmui/navigation.
+Navigation menus, tabs, pagination and tree views with controlled selection and keyboard interaction.
 
-TreeView window calculation and prefix sums use the same `@palmui/navigation` functions as the native tree binding. Vue owns reactive measurements, slot rendering and focus restoration.
+Requires Vue 3.5+ and compatible Palm UI 0.1.0 packages. See [installation](https://github.com/palmui/vue#installation) for source-built packages.
 
-TreeView also shares `createTreeLoader` with the native tree. The `loadChildren(node, { signal })` callback receives an AbortSignal; replacing `items` or the loader function cancels outstanding loads and resets the cache. Replace the items array when changing topology. One-argument loader functions remain supported. Duplicate node IDs are rejected, including IDs returned by lazy loaders. Filtering searches loaded nodes only.
+## Usage
 
-Tabs and NavMenu now use the same local-coordinate indicator measurement as the native bindings. Vue retains reactive measurement scheduling and rendering.
+```ts
+import '@palmui/tokens/palm.css';
+import '@palmui/styles/index.css';
+import '@palmui/navigation/styles.css';
+```
 
-Tabs and NavMenu content transitions use `createContentMotion` from the independent navigation package. Pagination uses the same rolling-counter engine as the native binding. The counter is server-rendered once, then its noninteractive digit subtree is owned by the shared engine. Both respect reduced motion and clean up their own animations.
+```vue
+<script setup lang="ts">
+import { ref } from 'vue';
+import { Pagination } from '@palmui/vue-navigation';
+const page = ref(1);
+</script>
 
-Tabs use the native package's horizontal reveal utility for resize and selection changes. RTL scroll coordinates are handled by physical geometry; no ancestor scroll or smooth-scroll animation is needed.
+<template>
+  <Pagination v-model="page" :total="20" />
+</template>
+```
+
+## API overview
+
+| Export | Contract |
+| --- | --- |
+| NavMenu, NavMenuPanel | Responsive navigation menu and panel content. |
+| Tabs | Tab selection and content slots. |
+| Pagination | total, modelValue/defaultPage, variant (numbered/compact), animated, disabled, showPrevious, showNext, hrefForPage and localized labels. |
+| TreeView | Nested items, selection, expansion, filtering and optional async child loading. |
+
+Lazy tree loaders receive an abort signal. Replacing the items or loader invalidates the load cache; duplicate IDs are rejected. Filtering covers loaded nodes.
+
+**Reference:** [nav-menu](https://github.com/palmui/palmui.github.io/blob/main/docs/components/nav-menu.md) · [tabs](https://github.com/palmui/palmui.github.io/blob/main/docs/components/tabs.md) · [pagination](https://github.com/palmui/palmui.github.io/blob/main/docs/components/pagination.md) · [tree-view](https://github.com/palmui/palmui.github.io/blob/main/docs/components/tree-view.md) · [Native API](https://github.com/palmui/navigation)
+
+License: UNLICENSED.

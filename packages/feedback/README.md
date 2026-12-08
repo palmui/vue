@@ -1,11 +1,64 @@
 # @palmui/vue-feedback
 
-Vue adapters for Timeline, Tour, CookieConsent, SetupChecklist, RouteProgress, NotificationBell and CommentSubscriptionButton. Uses @palmui/feedback for grouping, consent normalization, checklist state, placement, progress timing and notification counts. Vue owns rendering, focus, optional storage and transitions. Import @palmui/feedback/styles.css alongside tokens, primitive and modal styles. Storage is optional; the application remains responsible for consent policy and enforcement.
+Timelines, tours, consent, checklists, polls, navigation progress and themed notifications.
 
-`Poll` uses the independent exact vote-count model from `@palmui/feedback`. Import `@palmui/feedback/poll.css`. Controlled and uncontrolled votes, slots and focus transfer remain supported.
+Requires Vue 3.5+ and compatible Palm UI 0.1.0 packages. See [installation](https://github.com/palmui/vue#installation) for source-built packages.
 
-Tour uses the same browser placement observer as the native renderer; missing, removed, and invisible targets fall back to a normal modal shade. Controlled dismissal emits finish/skip only after the parent accepts the close request.
+## Usage
 
-## Notifys
+```ts
+import '@palmui/tokens/palm.css';
+import '@palmui/styles/index.css';
+import '@palmui/modal/styles.css';
+import '@palmui/feedback/styles.css';
+```
 
-`usePalmNotifier(() => new Notifier('bottom-right'))` creates a themed notification service on mount and destroys it with the Vue component. Its shallow readonly ref is null during SSR and before mount. Call `notifier.value?.show('success', { message: 'Saved' })`. Import `notifys/style.css` followed by `@palmui/feedback/notifications.css`.
+```vue
+<script setup lang="ts">
+import { ref } from 'vue';
+import { RouteProgress, NotificationBell } from '@palmui/vue-feedback';
+const active = ref(false);
+</script>
+
+<template>
+  <RouteProgress v-model:active="active" />
+  <NotificationBell :count="3" @click="active = !active" />
+</template>
+```
+
+## API overview
+
+| Component | Consumer contract |
+| --- | --- |
+| Timeline | items, variant, grouping, timeZone, loading/hasMore, labels, v-model:expandedKeys; load-more event; marker/title/description/details/empty/footer slots. |
+| Tour | steps, progress (fraction default), spotlightPadding, labels, v-model (open), v-model:step (index); finish/skip events; default slot receives step/index. |
+| CookieConsent | categories, variant, position, policyHref, storageKey, version, labels; v-model: ConsentSelection or null; v-model:settings; decide event. |
+| SetupChecklist | items, title, description, formatProgress, variant, position, collapsible, dismissible, labels; completed-ID v-model, v-model:dismissed; action/secondaryAction/complete events. |
+| Poll | question, options, modelValue/defaultValue, showResults, disabled, pending, animate, size, tone, locale, labels; vote(id, option); option/footer slots. |
+| RouteProgress | v-model:active (false), value, delay (150 ms), finishDelay (220 ms), label, tone, position; exposed start()/finish(). |
+| NotificationBell | count (0), max (99), size, tone, disabled, animate, label, unreadLabel; click(MouseEvent). |
+| CommentSubscriptionButton | boolean v-model (false), label, pending, disabled, animate. |
+
+Consent storage is optional and the application is responsible for enforcing selected categories. Tour finish/skip requires accepted dismissal. Timeline grouping depends on platform Intl data. Poll results are supplied by the application, not a voting service.
+
+### Notifications
+
+Install the independent [Notifys](https://github.com/Shelamkoff/notifys) 2.x engine, then load its styles followed by the adapter CSS:
+
+```ts
+import 'notifys/style.css';
+import '@palmui/feedback/notifications.css';
+import { Notifier } from 'notifys';
+import { usePalmNotifier } from '@palmui/vue-feedback';
+
+// Inside component setup:
+const notifier = usePalmNotifier(() => new Notifier('bottom-right'));
+// In a mounted component's event handler:
+notifier.value?.show('success', { message: 'Saved' });
+```
+
+The composable returns a shallow readonly ref, null until mounted and during SSR; it owns and destroys the notifier. Notification messages are plain text. Apply Palm tokens at the document root.
+
+**Reference:** [feedback-components](https://github.com/palmui/palmui.github.io/blob/main/docs/components/feedback-components.md) · [timeline](https://github.com/palmui/palmui.github.io/blob/main/docs/components/timeline.md) · [poll](https://github.com/palmui/palmui.github.io/blob/main/docs/components/poll.md) · [notifications](https://github.com/palmui/palmui.github.io/blob/main/docs/components/notifications.md) · [Native API](https://github.com/palmui/feedback)
+
+License: UNLICENSED.

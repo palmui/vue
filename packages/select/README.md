@@ -1,7 +1,40 @@
 # @palmui/vue-select
 
-The existing generic Select component, default and typeahead presentations, grouping, multiple selection, virtual rows and cascade views. Import @palmui/tokens/palm.css, @palmui/styles/index.css and @palmui/select/styles.css. The independent package owns loading/debounce/cancellation/pagination, selection algorithms, nested lookup, cascade paths and virtual window and selected-row popup geometry. Vue owns rendering, keyboard events, controlled model, selected record cache, DOM measurement and lifecycle. No duplicate data loader or geometry window algorithm. The native DOM renderer is independently available as mountSelect in @palmui/select.
+Searchable single/multiple selects, cascading options, country and time-zone selection.
 
-CountrySelect and TimeZoneSelect preserve the Vue props, slots and form contract, using independent search and time-zone algorithms from `@palmui/select`. Country metadata comes from `@palmui/forms/phone`; the flag asset resolver `phoneFlag()` is shared with Vue Forms to avoid duplicate flag bundles. Import `@palmui/select/styles.css` for the shared location styles.
+Requires Vue 3.5+ and compatible Palm UI 0.1.0 packages. See [installation](https://github.com/palmui/vue#installation) for source-built packages.
 
-Country flag assets are emitted with module-relative URLs in the library build so downstream Vite consumers resolve and re-emit the packaged SVG resources rather than requesting paths relative to their application root.
+## Usage
+
+```ts
+import '@palmui/tokens/palm.css';
+import '@palmui/styles/index.css';
+import '@palmui/forms/styles.css';
+import '@palmui/popover/styles.css';
+import '@palmui/select/styles.css';
+```
+
+```vue
+<script setup lang="ts">
+import { ref } from 'vue';
+import { Select } from '@palmui/vue-select';
+const value = ref<string | null>(null);
+const options = [{ value: 'a', label: 'Alpha' }, { value: 'b', label: 'Beta' }];
+</script>
+
+<template>
+  <Select v-model="value" :options="options" searchable />
+</template>
+```
+
+## API overview
+
+Select accepts modelValue (default null), options, labelKey/valueKey/disabledKey (label/value/disabled by default), multiple, searchable, variant (default/typeahead), cascade, cascadeOptions, cascadeConfig, clearable, disabled, virtual and debounceMs (300 by default). Supports async options/search, option grouping and selection slots.
+
+Events: update:modelValue, change(value), search(query), open and close. Exposed: open(), close(), clear() and focus().
+
+Additional components: SelectOption, SelectGroup, SelectCascadePanel, CountrySelect and TimeZoneSelect. Helpers: useClickOutside, useSelectPopup, CASCADE_DEFAULTS and phoneFlag. Country flags are shipped as package assets; time-zone labels depend on Intl support.
+
+**Reference:** [select](https://github.com/palmui/palmui.github.io/blob/main/docs/components/select.md) · [typeahead-select](https://github.com/palmui/palmui.github.io/blob/main/docs/components/typeahead-select.md) · [country-select](https://github.com/palmui/palmui.github.io/blob/main/docs/components/country-select.md) · [time-zone-select](https://github.com/palmui/palmui.github.io/blob/main/docs/components/time-zone-select.md) · [Native API](https://github.com/palmui/select)
+
+License: UNLICENSED.

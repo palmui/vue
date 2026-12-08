@@ -1,15 +1,44 @@
 # @palmui/vue-forms
 
-Vue 3 adapters for Field, Input, InputGroup, NumberInput and CurrencyInput. Import @palmui/tokens/palm.css, @palmui/styles/index.css and @palmui/forms/styles.css. Numeric arithmetic, text length limits and currency parsing use the independent @palmui/forms package. Form reset uses @palmui/vue-core. Input masking delegates to IMask. Editing, composition and slot rendering remain Vue responsibilities in this extraction. 
+Text, numeric, currency, search, email, phone, OTP, password and tag inputs, field wrappers and MentionJS integration.
 
-The existing prop, model, event and slot contracts are retained. The headless numeric controller and native binding are independently available from @palmui/forms; the existing advanced Vue numeric editor currently uses its shared arithmetic rather than replacing its entire editing lifecycle. Packages are not published to npm yet.
+Requires Vue 3.5+ and compatible Palm UI 0.1.0 packages. See [installation](https://github.com/palmui/vue#installation) for source-built packages.
 
-EmailInput, PhoneInput, OtpInput and PasswordInput are now included. The independent forms package owns OTP normalization/editing, email completions, password assessment lifecycle, worker messaging and local password scoring. Vue retains editable buffers, IME handling, native form reconciliation, slots and the worker factory. Flags and worker assets are bundled by Vite. Password scoring is local and advisory; no password is sent to a service.
+## Usage
 
-The default password evaluator uses a lazy, self-contained Web Worker constructor, rather than a relative asset URL that can break when the library is prebundled by a consumer. The dictionary payload is loaded only on first evaluation. Consumers with a restrictive CSP must allow blob workers (`worker-src blob:`) or supply a custom local estimator.
+```ts
+import '@palmui/tokens/palm.css';
+import '@palmui/styles/index.css';
+import '@palmui/forms/styles.css';
+```
 
-TagInput consumes the shared `createTagInputRules()` and `tagSeparator()` from `@palmui/forms`. Vue owns chip rendering, editing, keyboard focus, form reset, slots and popup lifecycle. Import the shared form and dropdown styles (`@palmui/forms/styles.css`, `@palmui/popover/dropdown-menu.css`).
+```vue
+<script setup lang="ts">
+import { ref } from 'vue';
+import { Input } from '@palmui/vue-forms';
+const name = ref('');
+</script>
 
-## MentionJS
+<template>
+  <Input v-model="name" name="name" aria-label="Name" required />
+</template>
+```
 
-`useMentionInput(element, create, options)` mounts the independent MentionJS adapter after Vue mounts the editable element. Pass a template ref and a typed engine factory. It returns a shallow readonly ref containing the original engine instance (or null); teardown is automatic. Options are read on mount; change the element key to reconfigure structural options. Import the engine CSS followed by `@palmui/forms/mention-input.css`.
+## API overview
+
+| Export | Purpose |
+| --- | --- |
+| Field, Input, InputGroup | Field presentation, native text input and grouped controls. |
+| NumberInput, CurrencyInput | Numeric and locale-aware monetary input. |
+| SearchInput, EmailInput, PhoneInput | Search and structured text entry. |
+| OtpInput, PasswordInput, TagInput | Verification codes, password entry and tag editing. |
+| phoneFlag, useControlDivider, tagInputLabels | Reusable form presentation helpers. |
+| useMentionInput(element, create, options) | Mounts a caller-supplied MentionJS engine and disposes it when the element changes or scope ends. Returns a shallow readonly ref, null before mount. Options are read when mounting. |
+
+Input uses a string model (default empty). Its props include type, size, placeholder, name, form, mask, unmask, maxlength, disabled, readonly and required. Mask syntax: 0 for digit, a for letter, * for character, [] for optional sections. With unmask, the model and named form value are raw. maxlength counts UTF-16 code units. Events: input, change, focus, blur. Leading/trailing slots receive value, disabled, readonly, invalid and focus. Exposed: input, focus(), blur(), select().
+
+Load popover styles for tag suggestions. Password strength estimation uses a local lazy worker; CSP must allow blob workers or the caller must provide an estimator. The default estimator does not send passwords remotely.
+
+**Reference:** [input-mask](https://github.com/palmui/palmui.github.io/blob/main/docs/components/input-mask.md) · [input-slots](https://github.com/palmui/palmui.github.io/blob/main/docs/components/input-slots.md) · [input-group](https://github.com/palmui/palmui.github.io/blob/main/docs/components/input-group.md) · [number-input](https://github.com/palmui/palmui.github.io/blob/main/docs/components/number-input.md) · [currency-input](https://github.com/palmui/palmui.github.io/blob/main/docs/components/currency-input.md) · [search-input](https://github.com/palmui/palmui.github.io/blob/main/docs/components/search-input.md) · [email-input](https://github.com/palmui/palmui.github.io/blob/main/docs/components/email-input.md) · [phone-input](https://github.com/palmui/palmui.github.io/blob/main/docs/components/phone-input.md) · [otp-input](https://github.com/palmui/palmui.github.io/blob/main/docs/components/otp-input.md) · [password-input](https://github.com/palmui/palmui.github.io/blob/main/docs/components/password-input.md) · [tag-input](https://github.com/palmui/palmui.github.io/blob/main/docs/components/tag-input.md) · [mention-input](https://github.com/palmui/palmui.github.io/blob/main/docs/components/mention-input.md) · [Native API](https://github.com/palmui/forms)
+
+License: UNLICENSED.

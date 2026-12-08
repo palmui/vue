@@ -1,21 +1,27 @@
 # @palmui/vue-media
 
-Vue 3 image interactions using independent @palmui/media presentation contracts. ImageColorReveal and ExpandingGallery retain SSR markup, keyboard interaction, pointer modality, safe image sources and controlled/uncontrolled panel selection. Use @palmui/tokens/palm.css, @palmui/styles/index.css and @palmui/media/styles.css. VideoEmbed, VideoPlaylist and VideoCard retain Vue-owned SSR markup and the shared media contracts. The player subtree and lazy Plyr/SDK lifecycle are owned exclusively by @palmui/media. VideoCard uses @palmui/vue-modal for modal playback. Import @palmui/modal/styles.css for video dialogs.
+Vue video embeds, playlists and cards, interactive image panels and an Audio player composable.
 
-## Video components
+Requires Vue 3.5+ and compatible Palm UI 0.1.0 packages. See [installation](https://github.com/palmui/vue#installation) for source-built packages.
+
+## Usage
+
+```ts
+import '@palmui/tokens/palm.css';
+import '@palmui/styles/index.css';
+import '@palmui/modal/styles.css';
+import '@palmui/media/styles.css';
+```
+
+Given a video file at /preview.mp4:
 
 ```vue
 <script setup lang="ts">
-import { ref } from 'vue'
-import { VideoEmbed, VideoPlaylist, VideoCard } from '@palmui/vue-media'
-import '@palmui/tokens/palm.css'
-import '@palmui/styles/index.css'
-import '@palmui/modal/styles.css'
-import '@palmui/media/styles.css'
-
-const active = ref(false)
-const selected = ref('first')
-const items = [{ id: 'first', title: 'Preview', src: '/preview.mp4', duration: 120 }]
+import { ref } from 'vue';
+import { VideoEmbed, VideoPlaylist, VideoCard } from '@palmui/vue-media';
+const active = ref(false);
+const selected = ref('first');
+const items = [{ id: 'first', title: 'Preview', src: '/preview.mp4', duration: 120 }];
 </script>
 
 <template>
@@ -25,8 +31,22 @@ const items = [{ id: 'first', title: 'Preview', src: '/preview.mp4', duration: 1
 </template>
 ```
 
-Source normalization, duration formatting, playlist selection/thumbnail preparation, selected-row reveal, card presentation and the player lifecycle come from the independent media package. No player or external SDK is created during SSR. Native and Plyr playback begin only when activated; autoplay remains subject to browser policy. The original component CSS stays in @palmui/media.
+## API overview
 
-## Audio
+| Component | Consumer contract |
+| --- | --- |
+| VideoEmbed | src, provider (youtube/vimeo/file), mode (native/plyr), title, showTitle, poster, duration, ratio, labels; v-model:active; play({provider, src}). |
+| VideoPlaylist | items, modelValue/defaultValue, title, layout and presentation options; update:modelValue(id). |
+| VideoCard | Card props, including title, src, variant, layout, playback; click(MouseEvent). |
+| ImageColorReveal | src, title, subtitle, label, position, aspectRatio, animate (true). |
+| ExpandingGallery | items with unique string id, title and optional description/image/imagePosition; modelValue/defaultValue, horizontal/vertical orientation, label, animate; update:modelValue(id). |
 
-`usePalmAudioPlayer(holder, player, mountAudioPlayer, options)` mounts the independent Audio view after Vue mounts an empty holder. The composable returns a shallow readonly ref to the original view and disposes it on unmount or changes to the holder, player or options. Use shallow refs for player instances. The consumer owns the audio player, waveform binding and source URLs. Import `@shelamkoff/audio/styles.css` followed by `@palmui/media/audio-player.css`.
+Video providers and Plyr are loaded on activation, not during SSR; autoplay is subject to browser policy. The shared props and media types are exported. See the native package for source, selection and playback contracts.
+
+### Audio
+
+Use the independent [Audio engine](https://github.com/Shelamkoff/audio); import @shelamkoff/audio/styles.css followed by @palmui/media/audio-player.css. In component setup, call `usePalmAudioPlayer(holder, player, mountAudioPlayer, options)` with a template ref to an empty holder, an application-owned player (or shallow ref), the engine's view factory and options. The composable returns a shallow readonly view ref; it is null before mount, and cleans up the view when inputs change or the component unmounts. The application owns the player, waveform binding and media URLs; release views before destroying the player.
+
+**Reference:** [video-embed](https://github.com/palmui/palmui.github.io/blob/main/docs/components/video-embed.md) · [video-playlist](https://github.com/palmui/palmui.github.io/blob/main/docs/components/video-playlist.md) · [video-card](https://github.com/palmui/palmui.github.io/blob/main/docs/components/video-card.md) · [image-color-reveal](https://github.com/palmui/palmui.github.io/blob/main/docs/components/image-color-reveal.md) · [expanding-gallery](https://github.com/palmui/palmui.github.io/blob/main/docs/components/expanding-gallery.md) · [audio-player](https://github.com/palmui/palmui.github.io/blob/main/docs/components/audio-player.md) · [Native API](https://github.com/palmui/media)
+
+License: UNLICENSED.
