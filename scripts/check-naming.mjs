@@ -5,7 +5,8 @@ import { fileURLToPath } from 'node:url'
 
 const root = fileURLToPath(new URL('../packages/', import.meta.url))
 const patterns = [
-  /(['"`])(?:bloom|volt|phenomenon|brutalist|alternative)\1/i,
+  /(['"`])(?:bloom|volt|phenomenon|brutalist|alternative|shadow-grow|hard-shadow)\1/i,
+  /\beffect\s*=\s*['"]pulse['"]/,
   /\bAlternativeSelect(?:ModeProps|Props|Option|Group)\b/,
   /\b(?:alternative-select|selectbox-alternative-)/,
 ]

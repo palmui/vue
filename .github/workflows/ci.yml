@@ -34,7 +34,7 @@ jobs:
       - uses: actions/checkout@11bd71901bbe5b1630ceea73d27597364c9af683
         with:
           repository: palmui/styles
-          ref: 74f5ce2524f21b45a6bd6138d09f1949dfc48862
+          ref: 12052547755d2d0705465590efc1c6921d0f8390
           path: .dependencies/styles
           persist-credentials: false
       - uses: actions/checkout@11bd71901bbe5b1630ceea73d27597364c9af683
