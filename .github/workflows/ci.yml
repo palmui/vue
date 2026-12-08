@@ -176,6 +176,22 @@ jobs:
       - run: npm test
       - run: npx playwright install --with-deps chromium
       - run: npm run test:browser
+      - name: Retain date field parity evidence
+        if: failure()
+        uses: actions/upload-artifact@v4
+        with:
+          name: date-picker-parity-failures
+          path: |
+            test-results/date-picker-parity-*/date-*.png
+            test-results/date-picker-parity-*/date-*.json
+            test-results/date-picker-parity-*/calendar-*.png
+            test-results/date-picker-parity-*/calendar-*.json
+            test-results/date-picker-parity-*/time-*.png
+            test-results/date-picker-parity-*/time-*.json
+            test-results/date-picker-parity-*/period-*.png
+            test-results/date-picker-parity-*/period-*.json
+          if-no-files-found: ignore
+          retention-days: 7
       - name: Verify independently packaged workspace exports
         run: |
           npm pack --workspace @palmui/vue-core --pack-destination "$RUNNER_TEMP"
