@@ -76,7 +76,7 @@ jobs:
       - uses: actions/checkout@11bd71901bbe5b1630ceea73d27597364c9af683
         with:
           repository: palmui/slider
-          ref: a6aa6edfebeae27e95769fc276f73adb95e6935a
+          ref: 8bdb3c28f93d788f28822024f64cebcd2d338333
           path: .dependencies/slider
           persist-credentials: false
       - uses: actions/checkout@11bd71901bbe5b1630ceea73d27597364c9af683
@@ -88,7 +88,7 @@ jobs:
       - uses: actions/checkout@11bd71901bbe5b1630ceea73d27597364c9af683
         with:
           repository: palmui/table
-          ref: 451b99a9b8fdcdcec46d7ee684b4474364a6960d
+          ref: ed398951406d678a9ba972d07078066915a73e03
           path: .dependencies/table
           persist-credentials: false
       - uses: actions/checkout@11bd71901bbe5b1630ceea73d27597364c9af683
@@ -118,7 +118,7 @@ jobs:
       - uses: actions/checkout@11bd71901bbe5b1630ceea73d27597364c9af683
         with:
           repository: palmui/date-picker
-          ref: 211da32ec5e7e7451bb9942061f893085fe97270
+          ref: a2e7bf15d8c2767067bed4d6c85854b7dd77c5b1
           path: .dependencies/date-picker
           persist-credentials: false
       - uses: actions/checkout@11bd71901bbe5b1630ceea73d27597364c9af683
@@ -130,13 +130,13 @@ jobs:
       - uses: actions/checkout@11bd71901bbe5b1630ceea73d27597364c9af683
         with:
           repository: palmui/carousel
-          ref: dea9fb46662d4fe349bf9b49de285d29dff1b94e
+          ref: 8fd945089eaee2ca73b2b93c8b6dd0655f46700e
           path: .dependencies/carousel
           persist-credentials: false
       - uses: actions/checkout@11bd71901bbe5b1630ceea73d27597364c9af683
         with:
           repository: palmui/media
-          ref: 2adc4784ec9b85afc8a0f9fa18cea8ddcec481b3
+          ref: 80e232deadffcce6dba1ca7395474c803ef08b78
           path: .dependencies/media
           persist-credentials: false
       - name: Pack independent dependencies
