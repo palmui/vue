@@ -52,7 +52,7 @@ jobs:
       - uses: actions/checkout@11bd71901bbe5b1630ceea73d27597364c9af683
         with:
           repository: palmui/select
-          ref: dde9ad06a3b2617dc1407ff62859d7674dce9393
+          ref: 1961e522602e9adef0cf3add74ee1136f5023141
           path: .dependencies/select
           persist-credentials: false
       - uses: actions/checkout@11bd71901bbe5b1630ceea73d27597364c9af683
@@ -76,13 +76,13 @@ jobs:
       - uses: actions/checkout@11bd71901bbe5b1630ceea73d27597364c9af683
         with:
           repository: palmui/slider
-          ref: cbc7176e2b8b174f8b48a04f5d878b43efd02cd7
+          ref: 8bb1bc83ad6f03f9fa3e81200f471dcee016e027
           path: .dependencies/slider
           persist-credentials: false
       - uses: actions/checkout@11bd71901bbe5b1630ceea73d27597364c9af683
         with:
           repository: palmui/upload
-          ref: 868e186f50acf84234b8186929a8c39ffea012c6
+          ref: 3e9642e38a49493d4200ccbae4928c7cb5b3e4cb
           path: .dependencies/upload
           persist-credentials: false
       - uses: actions/checkout@11bd71901bbe5b1630ceea73d27597364c9af683
@@ -94,7 +94,7 @@ jobs:
       - uses: actions/checkout@11bd71901bbe5b1630ceea73d27597364c9af683
         with:
           repository: palmui/feedback
-          ref: 95f4742d73b753d0a6c0be663a58c3bbef5ae819
+          ref: a1dc3f7a941e3f1cb6602499727c03e761c7a344
           path: .dependencies/feedback
           persist-credentials: false
       - uses: actions/checkout@11bd71901bbe5b1630ceea73d27597364c9af683
@@ -130,13 +130,13 @@ jobs:
       - uses: actions/checkout@11bd71901bbe5b1630ceea73d27597364c9af683
         with:
           repository: palmui/carousel
-          ref: ea31e9539f123df340f72ce37a4c431e49ec000a
+          ref: 0d4b87d78280479c5e0151feb65dc0a72810893e
           path: .dependencies/carousel
           persist-credentials: false
       - uses: actions/checkout@11bd71901bbe5b1630ceea73d27597364c9af683
         with:
           repository: palmui/media
-          ref: 5f9cafeaea809d066f2a339f810451e625f11e98
+          ref: f96ae0f3e2ee364c273a39d25efece9d4bc0bc1c
           path: .dependencies/media
           persist-credentials: false
       - uses: actions/checkout@11bd71901bbe5b1630ceea73d27597364c9af683
