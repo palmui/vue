@@ -4,11 +4,13 @@ import '@palmui/styles/index.css';
 import { createApp, h, shallowRef } from 'vue';
 import { Select } from '@palmui/vue-select';
 const multi=shallowRef([NaN,0,'0']),cascade=shallowRef(null);
+const virtualOptions=Array.from({length:160},(_,i)=>({value:i,label:'Row '+String(i).padStart(3,'0')}));
 const options=[{value:NaN,label:'Not a number'},{value:0,label:'Numeric zero'},{value:'0',label:'Text zero'}];
 const cascadeOptions=[{value:NaN,label:'Branch',children:[{value:0,label:'Numeric zero'},{value:'0',label:'Text zero'}]}];
 createApp({setup:()=>()=>h('div',{style:'width:640px'},[
  h('div',{id:'multi'},[h(Select,{label:'Multiple',options,multiple:true,clearable:true,searchable:false,modelValue:multi.value,'onUpdate:modelValue':v=>multi.value=v})]),
  h('div',{id:'cascade'},[h(Select,{label:'Cascade',cascade:true,cascadeOptions,clearable:true,modelValue:cascade.value,'onUpdate:modelValue':v=>cascade.value=v})]),
+ h('div',{id:'virtual'},[h(Select,{label:'Virtual',options:virtualOptions,virtual:true,virtualBuffer:2,searchable:true})]),
 ])}).mount('#app');
 window.api={multi:()=>multi.value,cascade:()=>cascade.value};document.body.dataset.ready='true';
 </script></body></html>

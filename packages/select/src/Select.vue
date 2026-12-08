@@ -74,6 +74,7 @@ const cascade = useSelectCascade(
 )
 const popup = useSelectPopup(() => frameEl.value ?? selectEl.value, state.isOpen, popupEl, () => ({ alignSelected: typeaheadMode.value && props.alignItemWithTrigger, fitContent: typeaheadMode.value, onAnchorHidden: close }))
 const visibleActiveOptionId = computed(() => {
+  if (!state.isOpen.value || state.isLoading.value) return undefined
   const { startIndex, endIndex } = state.virtualScrollData.value
   return state.highlightedIndex.value >= startIndex && state.highlightedIndex.value < endIndex ? state.activeOptionId.value : undefined
 })
@@ -109,7 +110,7 @@ function onFocusOut(event: FocusEvent): void {
 }
 function retry(): void { searchInputEl.value?.focus(); void state.retry() }
 function onKeyDown(event: KeyboardEvent): void {
-  if (event.isComposing || event.keyCode === 229) return
+  if (event.defaultPrevented || event.isComposing || event.keyCode === 229 || event.altKey || event.ctrlKey || event.metaKey) return
   const fromTrigger = event.target === triggerEl.value
   const fromSearch = event.target instanceof HTMLInputElement &&
     ['text', 'search', 'email', 'tel', 'url', 'password'].includes(event.target.type) && !!event.target.closest('.dropdown-search')
@@ -208,7 +209,7 @@ defineExpose({
           :aria-invalid="props.error ? 'true' : attrs['aria-invalid'] as 'true' | 'false' | 'grammar' | 'spelling' | undefined"
           :aria-expanded="state.isOpen.value" :aria-haspopup="props.cascade ? 'dialog' : 'listbox'"
           :aria-controls="state.isOpen.value ? state.listboxId.value : undefined"
-          :aria-activedescendant="!props.cascade ? state.activeOptionId.value : undefined"
+          :aria-activedescendant="!props.cascade ? visibleActiveOptionId : undefined"
           @click="state.toggleDropdown">
           <template v-if="typeaheadMode"><span class="palm-ui-selectbox-typeahead-value"><slot name="selection" :option="state.selectedOptions.value[0]" :display-text="displayText" :has-selection="hasSelection">{{ displayText }}</slot></span><ChevronDown :size="16" class="palm-ui-selectbox-typeahead-chevron" aria-hidden="true" /></template>
           <span v-else class="palm-ui-sr-only">{{ displayText }}</span>
@@ -274,7 +275,7 @@ defineExpose({
               <Search :size="16" class="search-icon" aria-hidden="true" />
               <input ref="searchInputEl" v-model="state.searchQuery.value" type="text" class="search-input"
                 :placeholder="props.searchPlaceholder" :aria-label="props.searchPlaceholder" :aria-controls="state.listboxId.value"
-                :aria-activedescendant="state.activeOptionId.value" aria-autocomplete="list" autocomplete="off" />
+                :aria-activedescendant="visibleActiveOptionId" aria-autocomplete="list" autocomplete="off" />
             </slot>
           </div>
           <slot name="header" />
@@ -288,7 +289,7 @@ defineExpose({
               <SelectGroup v-for="(section, sectionIndex) in optionSections" :key="sectionIndex" :label="section.label" :icon="section.icon">
                 <template v-if="$slots['group-label']" #label="scope"><slot name="group-label" :group="scope" /></template>
                 <SelectOption v-for="(opt, idx) in section.options" :id="`${state.selectId.value}-option-${section.startIndex + idx}`" :key="selectValueKey(state.getOptionValue(opt))"
-                  v-memo="[opt, section.startIndex + idx, state.isSelected(opt), section.startIndex + idx === state.highlightedIndex.value, state.itemHeight.value, props.multiple, typeaheadMode, state.getOptionIcon(opt), $slots.option, $slots['option-prefix'], $slots['option-suffix']]"
+                  v-memo="[opt, section.startIndex + idx, state.isSelected(opt), section.startIndex + idx === state.highlightedIndex.value, state.itemHeight.value, state.hasMoreData.value, state.filteredOptions.value.length, props.multiple, typeaheadMode, state.getOptionIcon(opt), $slots.option, $slots['option-prefix'], $slots['option-suffix']]"
                   :class="{ 'palm-ui-typeahead-select-item': typeaheadMode }"
                   :data-option-index="section.startIndex + idx" :tabindex="typeaheadMode ? -1 : undefined"
                   :label="state.getOptionLabel(opt)" :icon="state.getOptionIcon(opt)" :is-selected="state.isSelected(opt)"
