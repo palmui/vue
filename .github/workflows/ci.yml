@@ -52,7 +52,7 @@ jobs:
       - uses: actions/checkout@11bd71901bbe5b1630ceea73d27597364c9af683
         with:
           repository: palmui/select
-          ref: b785b42bb6418cd6454aa72ded723fd978bb3034
+          ref: f4c3504c89918225de711fc84361772f741bdd15
           path: .dependencies/select
           persist-credentials: false
       - uses: actions/checkout@11bd71901bbe5b1630ceea73d27597364c9af683
@@ -88,7 +88,7 @@ jobs:
       - uses: actions/checkout@11bd71901bbe5b1630ceea73d27597364c9af683
         with:
           repository: palmui/table
-          ref: efceff2c3858e8f779deb2d8637959b9fa9357d5
+          ref: 0a57002286d8a237907053516649bd849c5e7848
           path: .dependencies/table
           persist-credentials: false
       - uses: actions/checkout@11bd71901bbe5b1630ceea73d27597364c9af683

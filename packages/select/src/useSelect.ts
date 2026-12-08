@@ -233,7 +233,8 @@ export function useSelect<T extends Record<string, unknown> = Record<string, unk
   // Virtual scroll
   // ============================================
 
-  const { virtualEnabled, virtualScrollData, itemHeight } = useSelectVirtual(props, filteredOptions, optionsListRef, scrollTop)
+  const emptyRow = computed(() => Boolean(props.nullable && !props.multiple && !searchQuery.value && !props.cascade))
+  const { virtualEnabled, virtualScrollData, itemHeight } = useSelectVirtual(props, filteredOptions, optionsListRef, scrollTop, emptyRow)
 
   // ============================================
   // Pagination & async
@@ -448,7 +449,7 @@ export function useSelect<T extends Record<string, unknown> = Record<string, unk
     const rowHeight = itemHeight.value
 
     if (virtualEnabled.value) {
-      const targetScrollTop = highlightedIndex.value * rowHeight
+      const targetScrollTop = Math.max(0, (highlightedIndex.value + (emptyRow.value ? 1 : 0)) * rowHeight)
       const containerHeight = list.clientHeight
 
       if (targetScrollTop < list.scrollTop) {
@@ -559,6 +560,7 @@ export function useSelect<T extends Record<string, unknown> = Record<string, unk
     getOptionIcon,
     handleKeyDown,
 
+    emptyRow,
     virtualEnabled,
     virtualScrollData,
     itemHeight,

@@ -11,7 +11,7 @@ const rankedSearch=(query,rows)=>{
  if(query==='rank') {const a=rows[0],b=rows[1],disabled=rows[2];rows.reverse();return [b,a,b,{value:'foreign',label:'Foreign'},{...disabled,disabled:false},disabled]}
  return rows;
 };
-const virtualValue=shallowRef(null);
+const virtualValue=shallowRef(null),nullableValue=shallowRef(null),nullableVirtual=shallowRef(true),nullableOptions=shallowRef(Array.from({length:10000},(_,i)=>({value:i,label:'Scale '+i})));
 const virtualOptions=shallowRef(Array.from({length:160},(_,i)=>({value:i,label:'Row '+String(i).padStart(3,'0')})));
 const options=[{value:NaN,label:'Not a number'},{value:0,label:'Numeric zero'},{value:'0',label:'Text zero'}];
 const cascadeOptions=[{value:NaN,label:'Branch',children:[{value:0,label:'Numeric zero'},{value:'0',label:'Text zero'}]}];
@@ -19,7 +19,8 @@ createApp({setup:()=>()=>h('div',{style:'display:grid;gap:12px;padding:12px;widt
  h('div',{id:'multi'},[h(Select,{label:'Multiple',options,multiple:true,clearable:true,searchable:false,modelValue:multi.value,'onUpdate:modelValue':v=>multi.value=v})]),
  h('div',{id:'cascade'},[h(Select,{label:'Cascade',cascade:true,cascadeOptions,clearable:true,modelValue:cascade.value,'onUpdate:modelValue':v=>cascade.value=v})]),
  h('div',{id:'virtual'},[h(Select,{label:'Virtual',options:virtualOptions.value,virtual:true,virtualBuffer:2,searchable:true,modelValue:virtualValue.value,'onUpdate:modelValue':v=>virtualValue.value=v})]),
+ h('div',{id:'nullable-scale'},[h(Select,{label:'Nullable scale',options:nullableOptions.value,variant:'typeahead',nullable:true,virtual:nullableVirtual.value,virtualBuffer:0,virtualItemHeight:32,alignItemWithTrigger:false,modelValue:nullableValue.value,'onUpdate:modelValue':v=>nullableValue.value=v})]),
  h('div',{id:'ranked'},[h(Select,{label:'Ranked',options:rankedOptions.value,search:rankedSearch,modelValue:rankedValue.value,'onUpdate:modelValue':v=>rankedValue.value=v})]),
 ])}).mount('#app');
-window.api={multi:()=>multi.value,cascade:()=>cascade.value,ranked:()=>rankedValue.value,replaceRanked:options=>{rankedOptions.value=options},refreshVirtual:()=>{virtualOptions.value=virtualOptions.value.map(row=>({...row,label:'Updated '+String(row.value).padStart(3,'0')}))}};document.body.dataset.ready='true';
+window.api={nullable:()=>nullableValue.value,setNullableOptions:n=>{nullableOptions.value=nullableOptions.value.slice(0,n)},setNullableVirtual:v=>nullableVirtual.value=v,multi:()=>multi.value,cascade:()=>cascade.value,ranked:()=>rankedValue.value,replaceRanked:options=>{rankedOptions.value=options},refreshVirtual:()=>{virtualOptions.value=virtualOptions.value.map(row=>({...row,label:'Updated '+String(row.value).padStart(3,'0')}))}};document.body.dataset.ready='true';
 </script></body></html>

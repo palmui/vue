@@ -75,6 +75,7 @@ const cascade = useSelectCascade(
 const popup = useSelectPopup(() => frameEl.value ?? selectEl.value, state.isOpen, popupEl, () => ({ alignSelected: typeaheadMode.value && props.alignItemWithTrigger, fitContent: typeaheadMode.value, onAnchorHidden: close }))
 const visibleActiveOptionId = computed(() => {
   if (!state.isOpen.value || state.isLoading.value) return undefined
+  if (state.emptyRow.value && state.highlightedIndex.value < 0) return `${state.selectId.value}-option-empty`
   const { startIndex, endIndex } = state.virtualScrollData.value
   return state.highlightedIndex.value >= startIndex && state.highlightedIndex.value < endIndex ? state.activeOptionId.value : undefined
 })
@@ -293,19 +294,19 @@ defineExpose({
           <ul :id="state.listboxId.value" ref="optionsListEl" class="dropdown-options" :class="{ 'is-virtual': state.virtualEnabled.value, 'has-groups': !!props.groups?.length, 'palm-ui-typeahead-select-viewport': typeaheadMode }"
             role="listbox" :tabindex="typeaheadMode ? -1 : undefined" :aria-activedescendant="typeaheadMode ? visibleActiveOptionId : undefined"
             :aria-multiselectable="props.multiple" :aria-label="props.listAriaLabel" :aria-busy="state.isLoading.value || state.isLoadingMore.value">
-            <SelectOption v-if="props.nullable && !props.multiple && !state.searchQuery.value" data-empty-option :label="props.placeholder" :is-selected="!hasSelection" :is-highlighted="state.highlightedIndex.value < 0" :tabindex="typeaheadMode ? -1 : undefined" @select="emptySelection" @mouseenter="state.highlightedIndex.value = -1" />
+            <SelectOption v-if="state.emptyRow.value" :id="`${state.selectId.value}-option-empty`" data-empty-option :aria-posinset="1" :aria-setsize="state.hasMoreData.value ? -1 : state.filteredOptions.value.length + 1" :style="state.virtualEnabled.value ? { height: `${state.itemHeight.value}px`, minHeight: 0 } : undefined" :label="props.placeholder" :is-selected="!hasSelection" :is-highlighted="state.highlightedIndex.value < 0" :tabindex="typeaheadMode ? -1 : undefined" @select="emptySelection" @mouseenter="state.highlightedIndex.value = -1" />
             <li v-if="state.isLoading.value" class="dropdown-loading" role="status" aria-live="polite"><slot name="loading"><LoaderCircle :size="18" class="spinner" aria-hidden="true" />{{ props.loadingText }}</slot></li>
             <template v-else-if="state.filteredOptions.value.length">
               <li v-if="state.virtualEnabled.value" role="presentation" :style="{ height: `${state.virtualScrollData.value.offsetY}px` }" aria-hidden="true" />
               <SelectGroup v-for="(section, sectionIndex) in optionSections" :key="sectionIndex" :label="section.label" :icon="section.icon">
                 <template v-if="$slots['group-label']" #label="scope"><slot name="group-label" :group="scope" /></template>
                 <SelectOption v-for="(opt, idx) in section.options" :id="`${state.selectId.value}-option-${section.startIndex + idx}`" :key="selectValueKey(state.getOptionValue(opt))"
-                  v-memo="[opt, section.startIndex + idx, state.isSelected(opt), section.startIndex + idx === state.highlightedIndex.value, state.itemHeight.value, state.hasMoreData.value, state.filteredOptions.value.length, props.multiple, typeaheadMode, state.getOptionIcon(opt), $slots.option, $slots['option-prefix'], $slots['option-suffix']]"
+                  v-memo="[opt, section.startIndex + idx, state.isSelected(opt), section.startIndex + idx === state.highlightedIndex.value, state.itemHeight.value, state.hasMoreData.value, state.filteredOptions.value.length, state.emptyRow.value, state.virtualEnabled.value, props.multiple, typeaheadMode, state.getOptionIcon(opt), $slots.option, $slots['option-prefix'], $slots['option-suffix']]"
                   :class="{ 'palm-ui-typeahead-select-item': typeaheadMode }"
                   :data-option-index="section.startIndex + idx" :tabindex="typeaheadMode ? -1 : undefined"
                   :label="state.getOptionLabel(opt)" :icon="state.getOptionIcon(opt)" :is-selected="state.isSelected(opt)"
                   :is-highlighted="section.startIndex + idx === state.highlightedIndex.value" :is-disabled="!!opt.disabled" :is-multiple="props.multiple"
-                  :aria-posinset="section.startIndex + idx + 1" :aria-setsize="state.hasMoreData.value ? -1 : state.filteredOptions.value.length"
+                  :aria-posinset="section.startIndex + idx + 1 + Number(state.emptyRow.value)" :aria-setsize="state.hasMoreData.value ? -1 : state.filteredOptions.value.length + Number(state.emptyRow.value)"
                   :style="state.virtualEnabled.value ? { height: `${state.itemHeight.value}px`, minHeight: 0 } : undefined"
                   @select="state.selectOption(opt)" @mouseenter="state.highlightedIndex.value = section.startIndex + idx">
                   <template v-if="$slots['option-prefix']" #prefix="scope"><slot name="option-prefix" :option="opt" :is-selected="scope.isSelected" :is-highlighted="scope.isHighlighted" :is-multiple="scope.isMultiple" :index="section.startIndex + idx" /></template>

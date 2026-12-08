@@ -8,6 +8,7 @@ export function useSelectVirtual<T extends Record<string, unknown>>(
   options: Readonly<Ref<NormalizedOption<T>[]>>,
   list: Readonly<Ref<HTMLElement | null>>,
   scrollTop: Ref<number>,
+  emptyRow: Readonly<Ref<boolean>>,
 ) {
   const viewportHeight = shallowRef(400)
   const measuredMinimum = shallowRef(0)
@@ -47,7 +48,7 @@ export function useSelectVirtual<T extends Record<string, unknown>>(
     const all = options.value
     if (!virtualEnabled.value) return { visibleOptions: all, offsetY: 0, totalHeight: 0, startIndex: 0, endIndex: all.length }
     const height = itemHeight.value
-    const window = virtualWindow(all.length, height, viewportHeight.value, scrollTop.value, props.virtualBuffer)
+    const window = virtualWindow(all.length, height, viewportHeight.value, Math.max(0, scrollTop.value - (emptyRow.value ? height : 0)), props.virtualBuffer)
     return { ...window, visibleOptions: all.slice(window.startIndex, window.endIndex) }
   })
   return { virtualEnabled, virtualScrollData, itemHeight }

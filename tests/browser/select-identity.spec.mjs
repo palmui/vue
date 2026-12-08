@@ -108,3 +108,43 @@ test('Vue virtual list keeps its rendered window and scroll when option labels r
  await search.press('ArrowDown');await search.press('Enter');
  await expect(trigger).toContainText('Updated 000');
 });
+
+test('Vue nullable virtual typeahead includes the empty row in geometry and accessible set positions',async({page})=>{
+ const box=page.locator('#nullable-scale'),trigger=box.getByRole('combobox'),list=box.getByRole('listbox');
+ await trigger.click();
+ const empty=list.locator('[data-empty-option]');
+ await expect(empty).toBeFocused();
+ await expect(empty).toHaveAttribute('aria-posinset','1');
+ await expect(empty).toHaveAttribute('aria-setsize','10001');
+ await expect(trigger).toHaveAttribute('aria-activedescendant',await empty.getAttribute('id'));
+ const first=list.getByRole('option',{name:'Scale 0',exact:true});
+ await expect(first).toHaveAttribute('aria-posinset','2');
+ await expect(first).toHaveAttribute('aria-setsize','10001');
+ await page.keyboard.press('End');
+ const last=list.getByRole('option',{name:'Scale 9999',exact:true});
+ await expect(last).toBeFocused();
+ await expect(last).toHaveAttribute('aria-posinset','10001');
+ await expect(trigger).toHaveAttribute('aria-activedescendant',await last.getAttribute('id'));
+ expect(await list.getByRole('option').count()).toBeLessThan(80);
+ await page.keyboard.press('ArrowUp');
+ await expect(list.getByRole('option',{name:'Scale 9998',exact:true})).toBeFocused();
+ await page.keyboard.press('Enter');
+ await expect(trigger).toHaveAttribute('aria-expanded','false');
+ expect(await page.evaluate(()=>window.api.nullable())).toBe(9998);
+ await expect(list).toHaveCount(0);
+});
+
+test('Vue select removes fixed virtual row heights when virtualization is disabled',async({page})=>{
+ await page.evaluate(()=>window.api.setNullableOptions(100));
+ const box=page.locator('#nullable-scale'),trigger=box.getByRole('combobox'),list=box.getByRole('listbox');
+ await trigger.click();
+ const first=list.getByRole('option',{name:'Scale 0',exact:true});
+ await expect.poll(()=>first.evaluate(el=>el.style.height)).not.toBe('');
+ await page.evaluate(()=>window.api.setNullableVirtual(false));
+ await expect(list.getByRole('option')).toHaveCount(101);
+ await expect.poll(()=>first.evaluate(el=>el.style.height)).toBe('');
+ await expect.poll(()=>list.locator('[data-empty-option]').evaluate(el=>el.style.height)).toBe('');
+ await page.evaluate(()=>window.api.setNullableVirtual(true));
+ await expect.poll(()=>list.getByRole('option').count()).toBeLessThan(80);
+ await expect.poll(()=>first.evaluate(el=>el.style.height)).not.toBe('');
+});
