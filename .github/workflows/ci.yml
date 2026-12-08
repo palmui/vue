@@ -28,7 +28,7 @@ jobs:
       - uses: actions/checkout@11bd71901bbe5b1630ceea73d27597364c9af683
         with:
           repository: palmui/modal
-          ref: c4397342ad8a7796fa42178eeb2d705a571de554
+          ref: 788d9e863e565473815b235cd1da55ae96e8dcdd
           path: .dependencies/modal
           persist-credentials: false
       - uses: actions/checkout@11bd71901bbe5b1630ceea73d27597364c9af683
@@ -40,7 +40,7 @@ jobs:
       - uses: actions/checkout@11bd71901bbe5b1630ceea73d27597364c9af683
         with:
           repository: palmui/forms
-          ref: 80a8c12492a482b11361a30e487f638e7a75e3fe
+          ref: a4d783dfdadf6abc5bf9afde1164ee4188063d87
           path: .dependencies/forms
           persist-credentials: false
       - uses: actions/checkout@11bd71901bbe5b1630ceea73d27597364c9af683
@@ -94,7 +94,7 @@ jobs:
       - uses: actions/checkout@11bd71901bbe5b1630ceea73d27597364c9af683
         with:
           repository: palmui/feedback
-          ref: a1dc3f7a941e3f1cb6602499727c03e761c7a344
+          ref: f04c92a6fca77ec09a7e948bba0145213369bfae
           path: .dependencies/feedback
           persist-credentials: false
       - uses: actions/checkout@11bd71901bbe5b1630ceea73d27597364c9af683
@@ -106,7 +106,7 @@ jobs:
       - uses: actions/checkout@11bd71901bbe5b1630ceea73d27597364c9af683
         with:
           repository: palmui/cards
-          ref: 763425b110eb34b6735e975aecf97cb4239cd85b
+          ref: 897afb8e98931458876d39fcf2fda5eb6c70ddf3
           path: .dependencies/cards
           persist-credentials: false
       - uses: actions/checkout@11bd71901bbe5b1630ceea73d27597364c9af683
@@ -124,7 +124,7 @@ jobs:
       - uses: actions/checkout@11bd71901bbe5b1630ceea73d27597364c9af683
         with:
           repository: palmui/booking
-          ref: 0f61dfd54c95e3841677a5fb98ea2b08b65abae2
+          ref: f740b9928231e602a6d0b3cfbdbcc35e057b94d7
           path: .dependencies/booking
           persist-credentials: false
       - uses: actions/checkout@11bd71901bbe5b1630ceea73d27597364c9af683
