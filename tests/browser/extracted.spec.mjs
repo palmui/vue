@@ -56,3 +56,18 @@ test('country flag URL resolves in the packaged Vue adapter',async({page})=>{
  await combo.click();await page.getByRole('option',{name:/United Kingdom/}).click();
  await expect.poll(()=>flag.evaluate(el=>el.complete&&el.naturalWidth>0)).toBe(true);
 })
+
+test('Vue popover resolves its trigger and returns focus inside a shadow root',async({page})=>{
+ await page.evaluate(()=>{window.destroyShadowPopover=window.mountShadowPopover()});
+ const host=page.locator('#vue-shadow-host'),trigger=host.getByRole('button',{name:'Shadow panel',exact:true});
+ await trigger.click();
+ const panel=host.getByRole('dialog',{name:'Shadow panel'}),input=host.getByRole('textbox',{name:'Shadow field'});
+ await expect(panel).toBeVisible();
+ await expect(input).toBeFocused();
+ expect(await panel.evaluate(el=>el.matches(':popover-open'))).toBe(true);
+ await page.keyboard.press('Escape');
+ await expect(panel).toHaveCount(0);
+ await expect(trigger).toBeFocused();
+ await page.evaluate(()=>window.destroyShadowPopover());
+ await expect(host).toHaveCount(0);
+});

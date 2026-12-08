@@ -32,8 +32,10 @@ let restoreFocus = true
 
 function triggerElement() {
   const host = root.value
-  const element = host?.ownerDocument.getElementById(triggerId)
-  return host?.contains(element ?? null) ? element ?? null : null
+  if (!host) return null
+  const tree = host.getRootNode()
+  const element = 'getElementById' in tree ? (tree as Document | ShadowRoot).getElementById(triggerId) : null
+  return host.contains(element) ? element : null
 }
 
 function show() {
@@ -83,7 +85,8 @@ const { style, placement } = useAnchoredPopover(panel, content, triggerElement, 
 watch(open, (visible) => {
   focusPending = visible
   const popup = panel.value
-  if (!visible && !disabled && restoreFocus && popup?.contains(popup.ownerDocument.activeElement)) restorePopupFocus(triggerElement())
+  const focusRoot = popup?.getRootNode() as Document | ShadowRoot | undefined
+  if (!visible && !disabled && restoreFocus && popup?.contains(focusRoot?.activeElement ?? null)) restorePopupFocus(triggerElement())
 }, { flush: 'sync' })
 
 watch([root, open, () => closeOnOutside], ([host, visible, closeOutside], _, onCleanup) => {
