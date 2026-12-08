@@ -25,3 +25,5 @@ export type { PasswordInputProps, PasswordInputSlotContext, PasswordStrengthVari
 export { default as TagInput } from './TagInput.vue';
 export { tagInputLabels } from '@palmui/forms';
 export type { TagInputProps, TagInputSuggestion, TagInputBackspace, TagInputLabels, TagInputRejectReason } from './tag-input/types.js';
+
+export { useMentionInput } from './useMentionInput.js';

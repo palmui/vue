@@ -11,3 +11,5 @@ export { default as Poll } from './Poll.vue';
 export type { PollLabels, PollOption, PollOptionSlot, PollProps } from './poll.types.js';
 
 export type { ConsentLabels, TourLabels } from '@palmui/feedback';
+
+export { usePalmNotifier } from './usePalmNotifier.js';

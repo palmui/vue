@@ -40,7 +40,7 @@ jobs:
       - uses: actions/checkout@11bd71901bbe5b1630ceea73d27597364c9af683
         with:
           repository: palmui/forms
-          ref: 792f3645012c656671111992e86e5867f90f03dc
+          ref: bf30e02aa23d67735d46295975a5e889d33852a7
           path: .dependencies/forms
           persist-credentials: false
       - uses: actions/checkout@11bd71901bbe5b1630ceea73d27597364c9af683
@@ -94,7 +94,7 @@ jobs:
       - uses: actions/checkout@11bd71901bbe5b1630ceea73d27597364c9af683
         with:
           repository: palmui/feedback
-          ref: 4e91e3e0a09c92f44c3ff07896a7e622205f84ac
+          ref: 88bd97183593e4fd8120c9c4228ff65bfb7dce21
           path: .dependencies/feedback
           persist-credentials: false
       - uses: actions/checkout@11bd71901bbe5b1630ceea73d27597364c9af683
@@ -136,7 +136,7 @@ jobs:
       - uses: actions/checkout@11bd71901bbe5b1630ceea73d27597364c9af683
         with:
           repository: palmui/media
-          ref: f515b4220cf18a8cfd100cb5fb53ffa339919b4d
+          ref: 8e7a05fa5f1af735131e31fff8a3986630668e1f
           path: .dependencies/media
           persist-credentials: false
       - name: Pack independent dependencies

@@ -9,3 +9,7 @@ EmailInput, PhoneInput, OtpInput and PasswordInput are now included. The indepen
 The default password evaluator uses a lazy, self-contained Web Worker constructor, rather than a relative asset URL that can break when the library is prebundled by a consumer. The dictionary payload is loaded only on first evaluation. Consumers with a restrictive CSP must allow blob workers (`worker-src blob:`) or supply a custom local estimator.
 
 TagInput consumes the shared `createTagInputRules()` and `tagSeparator()` from `@palmui/forms`. Vue owns chip rendering, editing, keyboard focus, form reset, slots and popup lifecycle. Import the shared form and dropdown styles (`@palmui/forms/styles.css`, `@palmui/popover/dropdown-menu.css`).
+
+## MentionJS
+
+`useMentionInput(element, create, options)` mounts the independent MentionJS adapter after Vue mounts the editable element. Pass a template ref and a typed engine factory. It returns a shallow readonly ref containing the original engine instance (or null); teardown is automatic. Options are read on mount; change the element key to reconfigure structural options. Import the engine CSS followed by `@palmui/forms/mention-input.css`.

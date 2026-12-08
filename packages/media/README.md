@@ -26,3 +26,7 @@ const items = [{ id: 'first', title: 'Preview', src: '/preview.mp4', duration: 1
 ```
 
 Source normalization, duration formatting, playlist selection/thumbnail preparation, selected-row reveal, card presentation and the player lifecycle come from the independent media package. No player or external SDK is created during SSR. Native and Plyr playback begin only when activated; autoplay remains subject to browser policy. The original component CSS stays in @palmui/media.
+
+## Audio
+
+`usePalmAudioPlayer(holder, player, mountAudioPlayer, options)` mounts the independent Audio view after Vue mounts an empty holder. The composable returns a shallow readonly ref to the original view and disposes it on unmount or changes to the holder, player or options. Use shallow refs for player instances. The consumer owns the audio player, waveform binding and source URLs. Import `@shelamkoff/audio/styles.css` followed by `@palmui/media/audio-player.css`.
