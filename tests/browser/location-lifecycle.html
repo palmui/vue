@@ -32,7 +32,10 @@ window.locationAudit={
    if(!root||!popup)throw Error('Selector not open');
    retired.push(new WeakRef(root),new WeakRef(popup));
    const images=[...root.querySelectorAll('img')];
-   await Promise.allSettled(images.map(image=>image.decode()));
+   await Promise.all(images.map(async image=>{
+     await image.decode();
+     if(!image.complete||image.naturalWidth===0)throw Error('Broken flag image: '+image.src.slice(0,120));
+   }));
    return [...new Set(images.map(image=>image.currentSrc||image.src))].sort();
  },
  async unmount(){

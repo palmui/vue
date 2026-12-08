@@ -27,7 +27,8 @@ for(const {kind,runtime,ownership} of scenarios){
      const assets=await page.evaluate(()=>window.locationAudit.capture());
      if(kind==='flags'){
        expect(assets.length).toBe(8);
-       expect(assets.every(src=>/^https?:/.test(src))).toBe(true);
+       const unexpected=assets.filter(src=>!/^https?:/.test(src)).map(src=>({scheme:src.split(':')[0],length:src.length,prefix:src.slice(0,100)}));
+       expect(unexpected,'flag resources must stay external in '+runtime).toEqual([]);
      }
      else expect(assets).toEqual([]);
      await page.evaluate(()=>window.locationAudit.unmount());

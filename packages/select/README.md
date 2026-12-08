@@ -33,7 +33,7 @@ Select accepts modelValue (default null), options, labelKey/valueKey/disabledKey
 
 Events: update:modelValue, change(value), search(query), open and close. Exposed: open(), close(), clear() and focus().
 
-Additional components: SelectOption, SelectGroup, SelectCascadePanel, CountrySelect and TimeZoneSelect. Helpers: useClickOutside, useSelectPopup, CASCADE_DEFAULTS and phoneFlag. Country flags are shipped as package assets; time-zone labels depend on Intl support.
+Additional components: SelectOption, SelectGroup, SelectCascadePanel, CountrySelect and TimeZoneSelect. Helpers: useClickOutside, useSelectPopup, CASCADE_DEFAULTS and phoneFlag. Country flags are shipped as package-relative SVG assets; time-zone labels depend on Intl support. To keep flags external when bundling an application with Vite, set `build.assetsInlineLimit` to `(path) => /[/\\]flags[/\\][a-z]{2}\.svg$/i.test(path) ? false : undefined`.
 
 **Reference:** [select](https://github.com/palmui/palmui.github.io/blob/main/docs/components/select.md) · [typeahead-select](https://github.com/palmui/palmui.github.io/blob/main/docs/components/typeahead-select.md) · [country-select](https://github.com/palmui/palmui.github.io/blob/main/docs/components/country-select.md) · [time-zone-select](https://github.com/palmui/palmui.github.io/blob/main/docs/components/time-zone-select.md) · [Native API](https://github.com/palmui/select)
 
