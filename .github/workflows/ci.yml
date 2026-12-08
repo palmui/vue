@@ -52,13 +52,13 @@ jobs:
       - uses: actions/checkout@11bd71901bbe5b1630ceea73d27597364c9af683
         with:
           repository: palmui/select
-          ref: 2edd3cf648af3a38ddbda6a9a46a1b3d064c8dd3
+          ref: 4b21e74d9eea25ba95478cf3e2c896ae3a52548f
           path: .dependencies/select
           persist-credentials: false
       - uses: actions/checkout@11bd71901bbe5b1630ceea73d27597364c9af683
         with:
           repository: palmui/navigation
-          ref: 92f6408bd9f9971cf797991ffc0c8451eeb27bdd
+          ref: c8a3bac1d4838f2df3d73f32292b9289585e9d8d
           path: .dependencies/navigation
           persist-credentials: false
       - uses: actions/checkout@11bd71901bbe5b1630ceea73d27597364c9af683
@@ -88,7 +88,7 @@ jobs:
       - uses: actions/checkout@11bd71901bbe5b1630ceea73d27597364c9af683
         with:
           repository: palmui/table
-          ref: e9a0cc0207f06aa2cf4363fd054bb4de358ed063
+          ref: 6254ee771206a0ac53ffc55301e27c0462d41153
           path: .dependencies/table
           persist-credentials: false
       - uses: actions/checkout@11bd71901bbe5b1630ceea73d27597364c9af683
@@ -124,7 +124,7 @@ jobs:
       - uses: actions/checkout@11bd71901bbe5b1630ceea73d27597364c9af683
         with:
           repository: palmui/booking
-          ref: c701f990ced063f082c9783be7aae77efe48ebae
+          ref: d1c19251d8e5a51cf6fcf5f4795c4bb9909aac9d
           path: .dependencies/booking
           persist-credentials: false
       - uses: actions/checkout@11bd71901bbe5b1630ceea73d27597364c9af683
