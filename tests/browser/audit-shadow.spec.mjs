@@ -107,21 +107,39 @@ test('Vue search popup follows closed-root scrolling and releases all shadow scr
 });
 
 for (const mode of ['open','closed']) {
- test('Vue link preview distinguishes inside focus and restores the opener in '+mode+' nested roots',async({page})=>{
+ test('Vue link preview retains internal focus and restores the visible opener in '+mode+' nested roots',async({page})=>{
   await page.evaluate(mode=>window.mountProbe('link',mode),mode);
   const expanded=()=>page.evaluate(()=>window.probe.find('.palm-ui-link-preview__trigger')?.getAttribute('aria-expanded'));
-  const trigger='.palm-ui-link-preview__trigger',copy='.palm-ui-link-preview__copy';
-  await page.evaluate(selector=>window.probe.click(selector),trigger);
+  const anchor='a.palm-ui-link',trigger='.palm-ui-link-preview__trigger',copy='.palm-ui-link-preview__copy';
+  // Desktop intentionally hides the touch trigger. Exercise the real
+  // keyboard path rather than clicking a non-rendered button.
+  await page.evaluate(selector=>window.probe.focus(selector),anchor);
   await expect.poll(expanded).toBe('true');
   await page.evaluate(selector=>{const p=window.probe;p.pointer(p.find(selector));p.focus(selector)},copy);
   await expect.poll(expanded).toBe('true');
   await expect.poll(()=>page.evaluate(selector=>window.probe.root.activeElement===window.probe.find(selector),copy)).toBe(true);
   await page.keyboard.press('Escape');
   await expect.poll(expanded).toBe('false');
-  await expect.poll(()=>page.evaluate(selector=>window.probe.root.activeElement===window.probe.find(selector),trigger)).toBe(true);
-  await page.evaluate(selector=>window.probe.click(selector),trigger);await expect.poll(expanded).toBe('true');
+  await expect.poll(()=>page.evaluate(selector=>window.probe.root.activeElement===window.probe.find(selector),anchor)).toBe(true);
+  const reopen=()=>page.evaluate(()=>{window.probe.focusSibling();window.probe.focus('a.palm-ui-link')});
+  await reopen();await expect.poll(expanded).toBe('true');
   await page.evaluate(()=>window.probe.pointerSibling());await expect.poll(expanded).toBe('false');
-  await page.evaluate(selector=>window.probe.click(selector),trigger);await expect.poll(expanded).toBe('true');
+  await reopen();await expect.poll(expanded).toBe('true');
   await page.evaluate(()=>window.probe.outside());await expect.poll(expanded).toBe('false');
  });
 }
+test.describe('touch link preview',()=>{
+ test.use({hasTouch:true,isMobile:true,viewport:{width:390,height:844}});
+ test('visible preview trigger regains focus in a closed shadow root',async({page})=>{
+  await page.evaluate(()=>window.mountProbe('link','closed'));
+  const trigger='.palm-ui-link-preview__trigger',copy='.palm-ui-link-preview__copy';
+  const expanded=()=>page.evaluate(()=>window.probe.find('.palm-ui-link-preview__trigger')?.getAttribute('aria-expanded'));
+  expect(await page.evaluate(selector=>window.probe.find(selector).getClientRects().length,trigger)).toBeGreaterThan(0);
+  await page.evaluate(selector=>window.probe.click(selector),trigger);
+  await expect.poll(expanded).toBe('true');
+  await page.evaluate(selector=>window.probe.focus(selector),copy);
+  await expect.poll(()=>page.evaluate(selector=>window.probe.root.activeElement===window.probe.find(selector),copy)).toBe(true);
+  await page.keyboard.press('Escape');await expect.poll(expanded).toBe('false');
+  await expect.poll(()=>page.evaluate(selector=>window.probe.root.activeElement===window.probe.find(selector),trigger)).toBe(true);
+ });
+});
