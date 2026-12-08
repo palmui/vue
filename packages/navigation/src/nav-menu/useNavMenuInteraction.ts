@@ -77,11 +77,26 @@ export function useNavMenuInteraction(props: Readonly<NavMenuProps>, root: Reado
       if (ready.value && next !== isMobile.value) { close(); mobileOpen.value = false }
       isMobile.value = next; ready.value = true
     }
-    const observer = new view.ResizeObserver(measure)
+    // Changing the responsive markup can resize the observed element. Do
+    // not commit layout changes during ResizeObserver delivery (notably in
+    // WebKit when a detached menu is inserted into a shadow tree).
+    let frame: number | undefined
+    let disposed = false
+    const scheduleMeasure = () => {
+      if (disposed || frame !== undefined) return
+      frame = view.requestAnimationFrame(() => { frame = undefined; if (!disposed) measure() })
+    }
+    const observer = new view.ResizeObserver(scheduleMeasure)
     observer.observe(host); measure()
     const stop = watch(() => props.mobileBreakpoint, measure)
     const stopState = watch([open, mobileOpen], syncOutside, { flush: 'post' })
-    dispose = () => { stopState(); stopOutside?.(); stop(); observer.disconnect() }
+    dispose = () => {
+      disposed = true
+      observer.disconnect()
+      if (frame !== undefined) view.cancelAnimationFrame(frame)
+      frame = undefined
+      stopState(); stopOutside?.(); stop()
+    }
   })
   onScopeDispose(() => { cancel(); dispose?.() })
   return { isMobile, ready, openItem, activeRoot, indicatorValue, effectiveValue, triggerFor, cancel, close, toggle, enter, leaveTrigger, leave, triggerKey, panelKey, select, flushFocus }
