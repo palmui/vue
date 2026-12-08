@@ -6,6 +6,8 @@ import '@palmui/select/styles.css';
 import '@palmui/popover/styles.css';
 import '@palmui/navigation/styles.css';
 import '@palmui/disclosure/styles.css';
+import '@palmui/upload/styles.css';
+import '@palmui/table/styles.css';
 import '@palmui/filters/styles.css';
 import '@palmui/modal/styles.css';
 import {createApp,h,shallowRef,nextTick} from 'vue';
@@ -14,6 +16,8 @@ import {DropdownMenu,Link} from '@palmui/vue-popover';
 import {Select} from '@palmui/vue-select';
 import {NavMenu,Tabs,Pagination,TreeView} from '@palmui/vue-navigation';
 import {Collapsible,SwapPanel} from '@palmui/vue-disclosure';
+import {FileUpload} from '@palmui/vue-upload';
+import {Table} from '@palmui/vue-table';
 import {DataFilters,emptyFilter} from '@palmui/vue-filters';
 let dispose;
 const settle=async()=>{await nextTick();await new Promise(resolve=>requestAnimationFrame(()=>requestAnimationFrame(resolve)));await nextTick()};
@@ -30,11 +34,14 @@ window.mountProbe=async(kind,mode,scrollable=false,detached=false)=>{
  if(scrollable){
   scroll.style.cssText='height:260px;overflow:auto';space.style.cssText='height:500px;padding-top:100px';space.append(host,sibling);scroll.append(space);root.append(layout,scroll);
  }else if(detached)root.append(layout,sibling);else root.append(layout,host,sibling);
- const value=shallowRef(kind==='collapse'?true:kind==='swap'?false:kind==='email'?'Case@ex':kind==='tag'?[]:kind==='tabs'?'a':kind==='pagination'?11:kind==='filters'?emptyFilter():kind==='select'?'a':'abc');
+ const value=shallowRef(kind==='upload'?[new File(['first'],'first.txt'),new File(['second'],'second.txt')]:kind==='table'?[1]:kind==='collapse'?true:kind==='swap'?false:kind==='email'?'Case@ex':kind==='tag'?[]:kind==='tabs'?'a':kind==='pagination'?11:kind==='filters'?emptyFilter():kind==='select'?'a':'abc');
  const variant=shallowRef('default'),expanded=shallowRef(['p']),menuGroups=shallowRef([{id:'g',items:[{id:'one',label:'One'},{id:'two',label:'Two'}]}]);
  const bind=()=>({modelValue:value.value,'onUpdate:modelValue':v=>value.value=v});
  const selections=[];
+ const tableRows=shallowRef([{id:1,value:'B'},{id:2,value:'A'}]),tableSort=shallowRef(null);
  const components={
+  upload:()=>h(FileUpload,{...bind(),label:'Documents',multiple:true}),
+  table:()=>h(Table,{caption:'Records',rows:tableRows.value,rowKey:r=>r.id,columns:[{key:'value',label:'Value',sortable:true,value:r=>r.value}],sort:tableSort.value,'onUpdate:sort':v=>tableSort.value=v,selectable:true,selectedKeys:value.value,'onUpdate:selectedKeys':v=>value.value=v},{'bulk-actions':ctx=>h('span',String(ctx.count))}),
   collapse:()=>h(Collapsible,{label:'Disclosure',open:value.value,'onUpdate:open':v=>value.value=v,animate:false},{default:()=>h('input',{id:'collapse-field'})}),
   swap:()=>h(SwapPanel,{swapped:value.value,'onUpdate:swapped':v=>value.value=v,animate:false},{first:()=>h('input',{id:'first-field',defaultValue:'First'}),second:()=>h('input',{id:'second-field',defaultValue:'Second'})}),
   link:()=>h(Link,{href:'/docs',preview:true,previewLabels:{preview:'Preview',copy:'Copy'}},{default:()=> 'Docs'}),
@@ -53,7 +60,7 @@ window.mountProbe=async(kind,mode,scrollable=false,detached=false)=>{
  if(detached&&!scrollable)root.insertBefore(host,sibling);
  const find=selector=>host.querySelector(selector);
  const pointer=target=>target.dispatchEvent(new PointerEvent('pointerdown',{bubbles:true,composed:true,cancelable:true}));
- window.probe={root,host,sibling,scroll,enclosing,find,pointer,settle,kind,selections,value:()=>value.value,setValue:v=>value.value=v,setVariant:v=>variant.value=v,setExpanded:v=>expanded.value=v,disableSecond:()=>menuGroups.value=[{id:'g',items:[{id:'one',label:'One'},{id:'two',label:'Two',disabled:true}]}],
+ window.probe={root,host,sibling,scroll,enclosing,find,pointer,settle,kind,selections,value:()=>value.value,setValue:v=>value.value=v,setTableRows:v=>tableRows.value=v,setTableSort:v=>tableSort.value=v,setVariant:v=>variant.value=v,setExpanded:v=>expanded.value=v,disableSecond:()=>menuGroups.value=[{id:'g',items:[{id:'one',label:'One'},{id:'two',label:'Two',disabled:true}]}],
   focus:selector=>find(selector).focus(),click:selector=>find(selector).click(),outside:()=>pointer(document.getElementById('outside')),
   focusSibling:()=>sibling.focus(),pointerSibling:()=>pointer(sibling),
   type:(selector,text)=>{const input=find(selector);input.value=text;input.dispatchEvent(new InputEvent('input',{bubbles:true,composed:true}))}};

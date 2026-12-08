@@ -1,6 +1,7 @@
 <script setup lang="ts" generic="Row extends object">
 import { IconArrowDown, IconArrowUp, IconArrowsSort } from '@tabler/icons-vue'
-import { computed, nextTick, useTemplateRef } from 'vue'
+import { computed, nextTick, useTemplateRef, watch } from 'vue'
+import { activeElementInTree, canRestoreFocus } from '@palmui/core'
 import { Checkbox } from '@palmui/vue-primitives'
 import { DropdownMenu, vDropdownMenu, type DropdownMenuControls, type DropdownMenuItem } from '@palmui/vue-popover'
 import { createTableEntries, tableRowIdentity, tableCollator, sortTableRows, nextTableSort, updateTableSelection, tableSelection } from '@palmui/table'
@@ -26,6 +27,7 @@ defineSlots<{
 }>()
 
 const region = useTemplateRef<HTMLDivElement>('region')
+const bulkActions = useTemplateRef<InstanceType<typeof TableBulkActions>>('bulkActions')
 const sortIcons = { ascending: IconArrowUp, descending: IconArrowDown, none: IconArrowsSort }
 const collator = computed(() => tableCollator(locale))
 const activeColumn = computed(() => columns.find(column => column.sortable && column.key === sort.value?.key))
@@ -70,12 +72,34 @@ const selected = computed(() => new Set(selectionState.value.keys))
 const visibleSelection = computed(() => selectionState.value.visible)
 const allSelected = computed(() => selectionState.value.allSelected)
 
-async function clearSelection() {
-  if (bulkActionsPending) return
-  selectedKeys.value = []
-  await nextTick()
-  if (!selected.value.size) region.value?.focus({ preventScroll: true })
+function clearSelection() {
+  if (!bulkActionsPending) selectedKeys.value = []
 }
+
+// A keyed row can move or disappear when sorting or replacing data. Capture
+// focus before the DOM patch, and never override a newer external focus.
+watch([displayedRows, selected, () => selectable, () => bulkActionsPending], async (_, __, onCleanup) => {
+  const host = region.value
+  const focused = host && activeElementInTree(host)
+  const bulk = bulkActions.value?.$el as HTMLElement | undefined
+  if (!host || !focused || (!host.contains(focused) && !bulk?.contains(focused))) return
+  const key = focused.closest<HTMLElement>('tr[data-table-row-key]')?.dataset.tableRowKey
+  const sortKey = focused.closest<HTMLElement>('[data-table-sort-key]')?.dataset.tableSortKey
+  let cancelled = false
+  onCleanup(() => { cancelled = true })
+  await nextTick()
+  if (cancelled || region.value !== host || !canRestoreFocus(host, focused)) return
+  const retained = focused.isConnected && !focused.matches(':disabled') && !focused.closest('[hidden],[inert]')
+    && (host.contains(focused) || (bulkActions.value?.$el as HTMLElement | undefined)?.contains(focused))
+  if (retained) {
+    if (activeElementInTree(host) !== focused) (focused as HTMLElement).focus({ preventScroll: true })
+    return
+  }
+  const row = key !== undefined && [...host.querySelectorAll<HTMLElement>('tr[data-table-row-key]')].find(el => el.dataset.tableRowKey === key)
+  const header = sortKey !== undefined && [...host.querySelectorAll<HTMLButtonElement>('[data-table-sort-key]')].find(el => el.dataset.tableSortKey === sortKey && !el.disabled)
+  const target = (row && row.querySelector<HTMLInputElement>('input[type=checkbox]:not(:disabled)')) || header || host
+  target.focus({ preventScroll: true })
+})
 
 const bulkContext = computed<TableBulkActionsSlot<Row>>(() => ({
   selectedKeys: [...selected.value],
@@ -124,7 +148,7 @@ function selectRowWithModifier(event: MouseEvent, key: TableRowKey) {
           </th>
           <th v-for="column in columns" :key="column.key" scope="col" :data-align="column.align"
             :data-sortable="column.sortable || undefined" :aria-sort="directionFor(column)" :aria-label="column.headerAriaLabel">
-            <button v-if="column.sortable" class="palm-ui-table__sort" type="button" :aria-label="column.headerAriaLabel" @click="changeSort(column)">
+            <button v-if="column.sortable" class="palm-ui-table__sort" type="button" :data-table-sort-key="column.key" :aria-label="column.headerAriaLabel" @click="changeSort(column)">
               <span class="palm-ui-table__header-label"><slot :name="`header-${column.key}`" :column="column">{{ column.label }}</slot></span>
               <component :is="sortIcons[directionFor(column) ?? 'none']" :size="16" aria-hidden="true" />
             </button>
@@ -134,7 +158,7 @@ function selectRowWithModifier(event: MouseEvent, key: TableRowKey) {
       </thead>
       <tbody>
         <tr v-for="{ row, key, cells } in displayedRows" :key="key" v-dropdown-menu.context-only="rowMenu ? contextMenu : undefined"
-          :data-table-row-menu-key="rowMenu ? triggerKey(key) : undefined" :data-selected="selectable && selected.has(key) || undefined"
+          :data-table-row-key="triggerKey(key)" :data-table-row-menu-key="rowMenu ? triggerKey(key) : undefined" :data-selected="selectable && selected.has(key) || undefined"
           @click="selectRowWithModifier($event, key)">
           <td v-if="selectable" class="palm-ui-table__selection">
             <Checkbox :model-value="selected.has(key)" :disabled="bulkActionsPending" :aria-label="rowSelectionLabel?.(row) ?? `Выбрать строку ${key}`"
@@ -156,7 +180,7 @@ function selectRowWithModifier(event: MouseEvent, key: TableRowKey) {
     </table>
   </div>
   <DropdownMenu v-if="rowMenu" ref="contextMenu" :trigger="false" :groups="[]" :groups-for="groupsForRow" @select="selectRowAction" />
-  <TableBulkActions v-if="selectable && selected.size && $slots['bulk-actions']" :label="bulkActionsLabel"
+  <TableBulkActions v-if="selectable && selected.size && $slots['bulk-actions']" ref="bulkActions" :label="bulkActionsLabel"
     :summary="selectedCountLabel?.(selected.size) ?? `Выбрано: ${selected.size}`" :clear-label="clearSelectionLabel"
     :pending="bulkActionsPending" :options="bulkActionsOptions" @clear="clearSelection">
     <slot name="bulk-actions" v-bind="bulkContext" />

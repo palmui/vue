@@ -197,3 +197,28 @@ for (const mode of ['open','closed']) {
   expect(errors).toEqual([]);
  });
 }
+
+for (const mode of ['open','closed']) {
+ test('Vue upload restores focus after removing files without overriding outside focus in '+mode+' roots',async({page})=>{
+  await page.evaluate(mode=>window.mountProbe('upload',mode),mode);
+  await page.evaluate(()=>window.probe.focus('[data-upload-id] .palm-ui-file-upload__action'));
+  await page.evaluate(()=>window.probe.setValue(window.probe.value().slice(1)));
+  await expect.poll(()=>page.evaluate(()=>{const p=window.probe;return p.root.activeElement===p.find('[data-upload-id] .palm-ui-file-upload__action')})).toBe(true);
+  await page.evaluate(()=>window.probe.setValue([]));
+  await expect.poll(()=>page.evaluate(()=>window.probe.root.activeElement===window.probe.find('[data-upload-picker]'))).toBe(true);
+  await page.evaluate(async()=>{const p=window.probe;p.setValue([new File(['next'],'next.txt')]);await p.settle();p.focus('[data-upload-id] .palm-ui-file-upload__action');p.setValue([]);p.focusSibling()});
+  await expect.poll(()=>page.evaluate(()=>window.probe.root.activeElement===window.probe.sibling)).toBe(true);
+ });
+ test('Vue table retains keyed focus and recovers removed row and bulk action focus in '+mode+' roots',async({page})=>{
+  await page.evaluate(mode=>window.mountProbe('table',mode),mode);
+  await page.evaluate(()=>{const p=window.probe;p.focus('tr[data-table-row-key="number:2"] input');window.originalCheckbox=p.root.activeElement;p.setTableSort({key:'value',direction:'ascending'})});
+  await expect.poll(()=>page.evaluate(()=>window.probe.root.activeElement===window.originalCheckbox&&window.probe.find('tbody tr:first-child input')===window.originalCheckbox)).toBe(true);
+  await page.evaluate(()=>window.probe.setTableRows([{id:1,value:'B'}]));
+  await expect.poll(()=>page.evaluate(()=>window.probe.root.activeElement===window.probe.find('.palm-ui-table'))).toBe(true);
+  await page.evaluate(()=>{const p=window.probe;p.focus('.palm-ui-table-bulk-actions__clear');p.click('.palm-ui-table-bulk-actions__clear')});
+  await expect.poll(()=>page.evaluate(()=>window.probe.root.activeElement===window.probe.find('.palm-ui-table')&&!window.probe.find('.palm-ui-table-bulk-actions'))).toBe(true);
+  await page.evaluate(async()=>{const p=window.probe;p.setValue([1]);await p.settle();p.focusSibling();p.setValue([])});
+  await expect.poll(()=>page.evaluate(()=>window.probe.root.activeElement===window.probe.sibling)).toBe(true);
+  await page.evaluate(()=>delete window.originalCheckbox);
+ });
+}

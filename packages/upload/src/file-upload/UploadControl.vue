@@ -4,6 +4,7 @@ import { IconPaperclip, IconPlus, IconUpload } from '@tabler/icons-vue'
 import { Button } from '@palmui/vue-primitives'
 import { Field } from '@palmui/vue-forms'
 import { createFileSizeFormatter } from '@palmui/upload'
+import { activeElementInTree, canRestoreFocus } from '@palmui/core'
 import UploadAttachments from './UploadAttachments.vue'
 import UploadImageTile from './UploadImageTile.vue'
 import { useFileUploadQueue } from './useFileUploadQueue.js'
@@ -66,23 +67,29 @@ function onDrop(event: DragEvent) {
 }
 watch(() => props.disabled, disabled => { if (disabled) dragDepth.value = 0 })
 
-watch(items, async (next, previous) => {
+watch(items, async (next, previous, onCleanup) => {
   const host = root.value
-  const document = host?.ownerDocument
-  const focused = document?.activeElement
+  const focused = host && activeElementInTree(host)
   const row = focused?.closest<HTMLElement>('[data-upload-id]')
   const key = row?.dataset.uploadId
-  if (!host || !document || !focused || !row || !key || !host.contains(row)) return
+  if (!host || !focused || !row || !key || !host.contains(row)) return
   const index = previous.findIndex(item => item.id === key)
   const current = next.find(item => item.id === key)
-  if (current?.status === previous[index]?.status) return
+  if (index < 0 || current?.status === previous[index]?.status && next[index]?.id === key) return
+  let cancelled = false
+  onCleanup(() => { cancelled = true })
   await nextTick()
-  if (!host.isConnected || focused.isConnected || document.activeElement !== document.body) return
+  if (cancelled || root.value !== host || !canRestoreFocus(host, focused)) return
+  const retained = focused.isConnected && host.contains(focused) && !focused.matches(':disabled') && !focused.closest('[hidden],[inert]')
+  if (retained) {
+    if (activeElementInTree(host) !== focused) (focused as HTMLElement).focus({ preventScroll: true })
+    return
+  }
   const nextKey = current?.id ?? items.value[Math.min(index, items.value.length - 1)]?.id
-  const action = nextKey && host.querySelector<HTMLButtonElement>(`[data-upload-id="${nextKey}"] .palm-ui-file-upload__action:not(:disabled)`)
+  const nextRow = nextKey && [...host.querySelectorAll<HTMLElement>('[data-upload-id]')].find(element => element.dataset.uploadId === nextKey)
+  const action = nextRow && nextRow.querySelector<HTMLButtonElement>('.palm-ui-file-upload__action:not(:disabled)')
   const picker = host.querySelector<HTMLButtonElement>('[data-upload-picker]:not(:disabled)')
-  const target = action || picker
-  target?.focus({ preventScroll: true })
+  ;(action || picker)?.focus({ preventScroll: true })
 })
 
 defineExpose({ pick, uploadAll })
