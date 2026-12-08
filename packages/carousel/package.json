@@ -37,7 +37,7 @@
   "dependencies": {
     "@palmui/carousel": "^0.1.0",
     "@shelamkoff/carousel": "^2.0.0",
-    "@tabler/icons-vue": "^3.55.0"
+    "@tabler/icons-vue": "^3.56.0"
   },
   "scripts": {
     "build": "vite build && vue-tsc -p tsconfig.json --declaration --emitDeclarationOnly && node ../../scripts/normalize-declarations.mjs dist",

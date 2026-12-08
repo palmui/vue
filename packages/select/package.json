@@ -38,7 +38,7 @@
     "@palmui/select": "^0.1.0",
     "@palmui/popover": "^0.1.0",
     "@palmui/vue-core": "0.1.0",
-    "@tabler/icons-vue": "^3.55.0",
+    "@tabler/icons-vue": "^3.56.0",
     "@palmui/forms": "^0.1.0",
     "flag-icons": "^7.6.0"
   },
