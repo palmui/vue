@@ -28,3 +28,27 @@ test('Vue range confirmation is committed once and unmount releases native contr
  expect(await page.evaluate(()=>window.api.events.filter(e=>e[0]==='range'))).toEqual([['range','select']]);
  await page.evaluate(()=>window.api.app.unmount());await expect(page.locator('.palm-ui-date-picker')).toHaveCount(0);
 });
+
+test('equivalent reactive options do not discard an uncommitted range on parent rerender',async({page})=>{
+ const input=page.getByRole('combobox',{name:'Range'});
+ await input.focus();await input.press('ArrowDown');
+ await page.getByRole('button',{name:'Last 7 days',exact:true}).click();
+ await page.evaluate(()=>window.api.rerender.value++);
+ await expect(page.locator('main[data-render="1"]')).toBeVisible();
+ await expect(page.getByRole('button',{name:'Last 7 days',exact:true})).toHaveAttribute('aria-pressed','true');
+ expect(await page.evaluate(()=>new FormData(document.querySelector('#form')).get('range'))).toBe('');
+ await page.getByRole('button',{name:'Apply',exact:true}).click();
+ expect(await page.evaluate(()=>new FormData(document.querySelector('#form')).get('range'))).toBe('2026-07-08/2026-07-14');
+});
+test('controlled time proposals rejected by the parent reconcile to the authoritative value',async({page})=>{
+ const input=page.getByRole('combobox',{name:'Time'});await expect(input).toHaveValue('09:30');
+ await page.evaluate(()=>{window.api.acceptTime.value=false;});
+ await input.fill('09:45');await input.press('Enter');
+ await expect(input).toHaveValue('09:30');
+ expect(await page.evaluate(()=>({model:window.api.time.value,form:new FormData(document.querySelector('#form')).get('time'),events:window.api.events.filter(e=>e[0]==='time')}))).toEqual({model:'09:31',form:'09:30',events:[['time','09:45','input']]});
+});
+test('simultaneous Vue options and model changes commit once with the latest constraints',async({page})=>{
+ await page.evaluate(()=>{window.api.timeOptions.minTime='11:00';window.api.time.value='11:30';});
+ await expect(page.getByRole('combobox',{name:'Time'})).toHaveValue('11:30');
+ expect(await page.evaluate(()=>({form:new FormData(document.querySelector('#form')).get('time'),events:window.api.events.filter(e=>e[0]==='time')}))).toEqual({form:'11:30',events:[]});
+});
