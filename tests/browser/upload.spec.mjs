@@ -41,7 +41,7 @@ test('image preview releases broken URLs immediately and valid URLs on removal o
  const broken=await page.evaluate(()=>window.previewAudit.created[0].url);
  expect(await page.evaluate(()=>window.previewAudit.revoked)).toEqual([broken]);
  await images.getByRole('button',{name:'Удалить файл broken.png'}).click();
- const png=Buffer.from('iVBORw0KGgoAAAANSUhEUgAAAAEAAAABCAQAAAC1HAwCAAAAC0lEQVR42mP8/x8AAwMCAO+jRZkAAAAASUVORK5CYII=','base64');
+ const png=Buffer.from('iVBORw0KGgoAAAANSUhEUgAAAAIAAAACCAIAAAD91JpzAAAAFklEQVR4nGP8z8DAwMDAxMDAwMDAAAANHQEDasKb6QAAAABJRU5ErkJggg==','base64');
  await images.locator('input[type=file]').setInputFiles({name:'valid.png',mimeType:'image/png',buffer:png});
  const img=images.locator('.palm-ui-image-upload__media img');
  await expect.poll(()=>img.evaluate(el=>el.complete&&el.naturalWidth>0)).toBe(true);
