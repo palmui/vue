@@ -58,7 +58,7 @@ jobs:
       - uses: actions/checkout@11bd71901bbe5b1630ceea73d27597364c9af683
         with:
           repository: palmui/navigation
-          ref: 4e9a857646a5791e8907f86002cf06a3d0be3d02
+          ref: 9b0d2c56351a77127408dbf3d0def695f4a50ab1
           path: .dependencies/navigation
           persist-credentials: false
       - uses: actions/checkout@11bd71901bbe5b1630ceea73d27597364c9af683
@@ -70,7 +70,7 @@ jobs:
       - uses: actions/checkout@11bd71901bbe5b1630ceea73d27597364c9af683
         with:
           repository: palmui/choice
-          ref: 7856bf8328f28a56da565b33b092597b065c23ff
+          ref: a5c940f5fe59d62289e3972cb78ea460be6ed973
           path: .dependencies/choice
           persist-credentials: false
       - uses: actions/checkout@11bd71901bbe5b1630ceea73d27597364c9af683
@@ -124,7 +124,7 @@ jobs:
       - uses: actions/checkout@11bd71901bbe5b1630ceea73d27597364c9af683
         with:
           repository: palmui/booking
-          ref: 8946c11cb33115f9998ce557f75754d6a77f7daf
+          ref: fd0c0711e57e4f11731962c2417ecf5f920388d6
           path: .dependencies/booking
           persist-credentials: false
       - uses: actions/checkout@11bd71901bbe5b1630ceea73d27597364c9af683
