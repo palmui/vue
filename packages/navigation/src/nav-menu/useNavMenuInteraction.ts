@@ -61,11 +61,27 @@ export function useNavMenuInteraction(props: Readonly<NavMenuProps>, root: Reado
   onMounted(() => {
     const host = root.value; if (!host) return
     const view = host.ownerDocument.defaultView; if (!view) return
-    const measure = () => { const breakpoint = typeof props.mobileBreakpoint === 'number' && Number.isFinite(props.mobileBreakpoint) ? props.mobileBreakpoint : props.mobileBreakpoint === 'lg' ? 1024 : 768; const next = host.getBoundingClientRect().width < Math.max(0, breakpoint); if (ready.value && next !== isMobile.value) { close(); mobileOpen.value = false }; isMobile.value = next; ready.value = true }
-    const observer = new ResizeObserver(measure); observer.observe(host); measure()
+    let stopOutside: (() => void) | undefined
+    let outsideTree: Node | undefined
+    const syncOutside = () => {
+      const tree = host.isConnected ? host.getRootNode() : undefined
+      if (tree === outsideTree && stopOutside) return
+      stopOutside?.(); stopOutside = undefined; outsideTree = tree
+      if (tree) stopOutside = listenOutsideInteraction([host], () => { close(); if (isMobile.value && !props.modal) mobileOpen.value = false })
+    }
+    const measure = () => {
+      syncOutside()
+      if (!host.isConnected) return
+      const breakpoint = typeof props.mobileBreakpoint === 'number' && Number.isFinite(props.mobileBreakpoint) ? props.mobileBreakpoint : props.mobileBreakpoint === 'lg' ? 1024 : 768
+      const next = host.getBoundingClientRect().width < Math.max(0, breakpoint)
+      if (ready.value && next !== isMobile.value) { close(); mobileOpen.value = false }
+      isMobile.value = next; ready.value = true
+    }
+    const observer = new view.ResizeObserver(measure)
+    observer.observe(host); measure()
     const stop = watch(() => props.mobileBreakpoint, measure)
-    const stopOutside = listenOutsideInteraction([host], () => { close(); if (isMobile.value && !props.modal) mobileOpen.value = false })
-    dispose = () => { stopOutside(); stop(); observer.disconnect() }
+    const stopState = watch([open, mobileOpen], syncOutside, { flush: 'post' })
+    dispose = () => { stopState(); stopOutside?.(); stop(); observer.disconnect() }
   })
   onScopeDispose(() => { cancel(); dispose?.() })
   return { isMobile, ready, openItem, activeRoot, indicatorValue, effectiveValue, triggerFor, cancel, close, toggle, enter, leaveTrigger, leave, triggerKey, panelKey, select, flushFocus }

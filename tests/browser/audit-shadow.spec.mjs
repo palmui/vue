@@ -183,3 +183,17 @@ test('Vue search popup tracks scrolling and closes repeatedly in a nested closed
  await page.evaluate(()=>window.destroyProbe());
  expect(await page.evaluate(()=>window.probe)).toBeUndefined();
 });
+
+for (const mode of ['open','closed']) {
+ test('Vue responsive navigation can mount before insertion in '+mode+' roots',async({page})=>{
+  const errors=[];page.on('pageerror',error=>errors.push(String(error)));
+  await page.evaluate(mode=>window.mountProbe('nav',mode,false,true),mode);
+  const opened=()=>expanded(page,'.palm-ui-nav-menu__toggle');
+  await expect.poll(opened).toBe('true');
+  await inside(page,'.palm-ui-nav-mobile-inline');await expect.poll(opened).toBe('true');
+  await page.evaluate(()=>window.probe.pointerSibling());await expect.poll(opened).toBe('false');
+  await page.evaluate(()=>window.probe.click('.palm-ui-nav-menu__toggle'));await expect.poll(opened).toBe('true');
+  await page.evaluate(()=>window.probe.outside());await expect.poll(opened).toBe('false');
+  expect(errors).toEqual([]);
+ });
+}

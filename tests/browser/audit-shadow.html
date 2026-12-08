@@ -17,7 +17,7 @@ import {Collapsible,SwapPanel} from '@palmui/vue-disclosure';
 import {DataFilters,emptyFilter} from '@palmui/vue-filters';
 let dispose;
 const settle=async()=>{await nextTick();await new Promise(resolve=>requestAnimationFrame(()=>requestAnimationFrame(resolve)));await nextTick()};
-window.mountProbe=async(kind,mode,scrollable=false)=>{
+window.mountProbe=async(kind,mode,scrollable=false,detached=false)=>{
  dispose?.();
  const outer=document.createElement('div');outer.style.cssText='position:fixed;left:20px;top:80px;width:650px;display:block';
  document.body.prepend(outer);
@@ -29,7 +29,7 @@ window.mountProbe=async(kind,mode,scrollable=false)=>{
  const scroll=document.createElement('div'),space=document.createElement('div');
  if(scrollable){
   scroll.style.cssText='height:260px;overflow:auto';space.style.cssText='height:500px;padding-top:100px';space.append(host,sibling);scroll.append(space);root.append(layout,scroll);
- }else root.append(layout,host,sibling);
+ }else if(detached)root.append(layout,sibling);else root.append(layout,host,sibling);
  const value=shallowRef(kind==='collapse'?true:kind==='swap'?false:kind==='email'?'Case@ex':kind==='tag'?[]:kind==='tabs'?'a':kind==='pagination'?11:kind==='filters'?emptyFilter():kind==='select'?'a':'abc');
  const variant=shallowRef('default'),expanded=shallowRef(['p']),menuGroups=shallowRef([{id:'g',items:[{id:'one',label:'One'},{id:'two',label:'Two'}]}]);
  const bind=()=>({modelValue:value.value,'onUpdate:modelValue':v=>value.value=v});
@@ -50,6 +50,7 @@ window.mountProbe=async(kind,mode,scrollable=false)=>{
   filters:()=>h(DataFilters,{...bind(),fields:[{id:'title',label:'Title',type:'text'}],responsive:false,labels:{add:'Add',chooseField:'Choose field',value:'Value',done:'Done',close:'Close',operator:'Operator'}}),
  };
  const app=createApp({render:()=>components[kind]()});app.mount(host);
+ if(detached&&!scrollable)root.insertBefore(host,sibling);
  const find=selector=>host.querySelector(selector);
  const pointer=target=>target.dispatchEvent(new PointerEvent('pointerdown',{bubbles:true,composed:true,cancelable:true}));
  window.probe={root,host,sibling,scroll,enclosing,find,pointer,settle,kind,selections,value:()=>value.value,setValue:v=>value.value=v,setVariant:v=>variant.value=v,setExpanded:v=>expanded.value=v,disableSecond:()=>menuGroups.value=[{id:'g',items:[{id:'one',label:'One'},{id:'two',label:'Two',disabled:true}]}],
