@@ -222,3 +222,17 @@ for (const mode of ['open','closed']) {
   await page.evaluate(()=>delete window.originalCheckbox);
  });
 }
+
+for (const mode of ['open','closed']) {
+ test('Vue expanding gallery recovers removed panel focus and keeps keyed identity in '+mode+' roots',async({page})=>{
+  await page.evaluate(mode=>window.mountProbe('gallery',mode),mode);
+  const items=[{id:'a',title:'Alpha',image:'/a.png'},{id:'b',title:'Beta',image:'/b.png'}];
+  await page.evaluate(items=>{const p=window.probe;p.focus('[data-gallery-key=b]');window.galleryPanel=p.root.activeElement;p.setGalleryItems([...items].reverse())},items);
+  await expect.poll(()=>page.evaluate(()=>window.probe.root.activeElement===window.galleryPanel&&window.probe.find('[data-gallery-key=b]')===window.galleryPanel)).toBe(true);
+  await page.evaluate(items=>window.probe.setGalleryItems([items[0]]),items);
+  await expect.poll(()=>page.evaluate(()=>window.probe.root.activeElement===window.probe.find('[data-gallery-key=a]'))).toBe(true);
+  await page.evaluate(items=>{const p=window.probe;p.setGalleryItems(items);p.focusSibling()},items);
+  await expect.poll(()=>page.evaluate(()=>window.probe.root.activeElement===window.probe.sibling)).toBe(true);
+  await page.evaluate(()=>delete window.galleryPanel);
+ });
+}

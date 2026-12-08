@@ -1,5 +1,6 @@
 <script setup lang="ts">
-import { computed, reactive, shallowRef, useId, watch } from 'vue'
+import { computed, nextTick, reactive, shallowRef, useId, useTemplateRef, watch } from 'vue'
+import { activeElementInTree, canRestoreFocus } from '@palmui/core'
 import { expandedGalleryId, galleryFocusIndex, imagePreviewPointer, resolveImageSource, validateGalleryItems, type ExpandingGalleryProps } from '@palmui/media'
 
 const props = withDefaults(defineProps<ExpandingGalleryProps>(), {
@@ -10,6 +11,7 @@ const props = withDefaults(defineProps<ExpandingGalleryProps>(), {
 const emit = defineEmits<{ 'update:modelValue': [id: string] }>()
 const localValue = shallowRef(props.defaultValue)
 const descriptionId = useId()
+const root = useTemplateRef<HTMLElement>('root')
 const failedImages = reactive(new Set<string>())
 const expanded = computed(() => expandedGalleryId(props.items, props.modelValue ?? localValue.value))
 const sources = computed(() => { validateGalleryItems(props.items); return new Map(props.items.map(item => [item.id, resolveImageSource(item.image)])) })
@@ -17,6 +19,22 @@ watch(sources, value => {
   const live = new Set(value.values())
   for (const source of failedImages) if (!live.has(source)) failedImages.delete(source)
 }, { flush: 'sync' })
+
+watch(() => props.items, async (_, __, onCleanup) => {
+  const host = root.value
+  const focused = host && activeElementInTree(host)
+  const panel = focused?.closest<HTMLButtonElement>('[data-gallery-key]')
+  if (!host || !panel || !host.contains(panel)) return
+  const key = panel.dataset.galleryKey
+  let cancelled = false
+  onCleanup(() => { cancelled = true })
+  await nextTick()
+  if (cancelled || root.value !== host || !canRestoreFocus(host)) return
+  const panels = [...host.querySelectorAll<HTMLButtonElement>('[data-gallery-key]')]
+  const target = panels.find(button => button.dataset.galleryKey === key)
+    ?? panels.find(button => button.dataset.galleryKey === expanded.value)
+  target?.focus({ preventScroll: true })
+})
 
 function activate(id: string) {
   if (id === expanded.value) return
@@ -45,12 +63,13 @@ function hideFailedImage(event: Event) {
 </script>
 
 <template>
-  <div v-if="items.length" class="palm-ui-expanding-gallery" :data-orientation="orientation" :data-static="!animate || undefined">
+  <div v-if="items.length" ref="root" class="palm-ui-expanding-gallery" :data-orientation="orientation" :data-static="!animate || undefined">
     <div class="palm-ui-expanding-gallery__viewport">
       <div class="palm-ui-expanding-gallery__panels" role="group" :aria-label="label" :style="{ '--palm-ui-expanding-gallery-count': items.length }">
         <button
           v-for="(item, index) in items"
           :key="item.id"
+          :data-gallery-key="item.id"
           type="button"
           class="palm-ui-expanding-gallery__panel"
           :aria-label="item.title"

@@ -7,6 +7,7 @@ import { useSelectCascade } from './useSelectCascade.js'
 import { useSelectPopup } from './useSelectPopup.js'
 import { useSelectTags } from './useSelectTags.js'
 import { useFormReset } from '@palmui/vue-core'
+import { activeElementInTree, canRestoreFocus } from '@palmui/core'
 import { selectValueKey } from '@palmui/select'
 import SelectOption from './SelectOption.vue'
 import SelectGroup from './SelectGroup.vue'
@@ -181,8 +182,8 @@ watch(() => state.virtualScrollData.value.visibleOptions, async () => {
   if (!state.isOpen.value) return
   const host = selectEl.value
   if (!host) return
-  const active = (host.getRootNode() as Document | ShadowRoot).activeElement
-  if (active === host.ownerDocument.body || active === optionsListEl.value || (active === null && 'host' in host.getRootNode())) {
+  const active = activeElementInTree(host)
+  if (active === optionsListEl.value || canRestoreFocus(host)) {
     const row = selectEl.value?.querySelector<HTMLElement>(`[data-option-index="${state.highlightedIndex.value}"]`)
     ;(row ?? optionsListEl.value)?.focus({ preventScroll: true })
   }
@@ -195,11 +196,16 @@ function selectCascade(option: CascadeOptionDef, depth: number): void {
 useClickOutside(selectEl, close)
 watch(() => props.disabled, disabled => { if (disabled) close() })
 watch(() => props.cascade, close)
-watch(typeaheadMode, () => {
+watch(typeaheadMode, (_, __, onCleanup) => {
   const element = selectEl.value
-  const restoreFocus = state.isOpen.value && !!element && element.contains((element.getRootNode() as Document | ShadowRoot).activeElement)
+  const focused = element && activeElementInTree(element)
+  const restoreFocus = state.isOpen.value && !!element && !!focused && element.contains(focused)
+  let cancelled = false
+  onCleanup(() => { cancelled = true })
   close()
-  if (restoreFocus) void nextTick(() => triggerEl.value?.focus({ preventScroll: true }))
+  if (restoreFocus && element && focused) void nextTick(() => {
+    if (!cancelled && selectEl.value === element && canRestoreFocus(element, focused)) triggerEl.value?.focus({ preventScroll: true })
+  })
 })
 defineExpose({
   open: () => { if (!state.isOpen.value) return state.toggleDropdown() },

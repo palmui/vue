@@ -8,6 +8,7 @@ import '@palmui/navigation/styles.css';
 import '@palmui/disclosure/styles.css';
 import '@palmui/upload/styles.css';
 import '@palmui/table/styles.css';
+import '@palmui/media/styles.css';
 import '@palmui/filters/styles.css';
 import '@palmui/modal/styles.css';
 import {createApp,h,shallowRef,nextTick} from 'vue';
@@ -18,6 +19,7 @@ import {NavMenu,Tabs,Pagination,TreeView} from '@palmui/vue-navigation';
 import {Collapsible,SwapPanel} from '@palmui/vue-disclosure';
 import {FileUpload} from '@palmui/vue-upload';
 import {Table} from '@palmui/vue-table';
+import {ExpandingGallery} from '@palmui/vue-media';
 import {DataFilters,emptyFilter} from '@palmui/vue-filters';
 let dispose;
 const settle=async()=>{await nextTick();await new Promise(resolve=>requestAnimationFrame(()=>requestAnimationFrame(resolve)));await nextTick()};
@@ -39,7 +41,9 @@ window.mountProbe=async(kind,mode,scrollable=false,detached=false)=>{
  const bind=()=>({modelValue:value.value,'onUpdate:modelValue':v=>value.value=v});
  const selections=[];
  const tableRows=shallowRef([{id:1,value:'B'},{id:2,value:'A'}]),tableSort=shallowRef(null);
+ const galleryItems=shallowRef([{id:'a',title:'Alpha',image:'/a.png'},{id:'b',title:'Beta',image:'/b.png'}]);
  const components={
+  gallery:()=>h(ExpandingGallery,{items:galleryItems.value,animate:false}),
   upload:()=>h(FileUpload,{...bind(),label:'Documents',multiple:true}),
   table:()=>h(Table,{caption:'Records',rows:tableRows.value,rowKey:r=>r.id,columns:[{key:'value',label:'Value',sortable:true,value:r=>r.value}],sort:tableSort.value,'onUpdate:sort':v=>tableSort.value=v,selectable:true,selectedKeys:value.value,'onUpdate:selectedKeys':v=>value.value=v},{'bulk-actions':ctx=>h('span',String(ctx.count))}),
   collapse:()=>h(Collapsible,{label:'Disclosure',open:value.value,'onUpdate:open':v=>value.value=v,animate:false},{default:()=>h('input',{id:'collapse-field'})}),
@@ -60,7 +64,7 @@ window.mountProbe=async(kind,mode,scrollable=false,detached=false)=>{
  if(detached&&!scrollable)root.insertBefore(host,sibling);
  const find=selector=>host.querySelector(selector);
  const pointer=target=>target.dispatchEvent(new PointerEvent('pointerdown',{bubbles:true,composed:true,cancelable:true}));
- window.probe={root,host,sibling,scroll,enclosing,find,pointer,settle,kind,selections,value:()=>value.value,setValue:v=>value.value=v,setTableRows:v=>tableRows.value=v,setTableSort:v=>tableSort.value=v,setVariant:v=>variant.value=v,setExpanded:v=>expanded.value=v,disableSecond:()=>menuGroups.value=[{id:'g',items:[{id:'one',label:'One'},{id:'two',label:'Two',disabled:true}]}],
+ window.probe={root,host,sibling,scroll,enclosing,find,pointer,settle,kind,selections,value:()=>value.value,setValue:v=>value.value=v,setGalleryItems:v=>galleryItems.value=v,setTableRows:v=>tableRows.value=v,setTableSort:v=>tableSort.value=v,setVariant:v=>variant.value=v,setExpanded:v=>expanded.value=v,disableSecond:()=>menuGroups.value=[{id:'g',items:[{id:'one',label:'One'},{id:'two',label:'Two',disabled:true}]}],
   focus:selector=>find(selector).focus(),click:selector=>find(selector).click(),outside:()=>pointer(document.getElementById('outside')),
   focusSibling:()=>sibling.focus(),pointerSibling:()=>pointer(sibling),
   type:(selector,text)=>{const input=find(selector);input.value=text;input.dispatchEvent(new InputEvent('input',{bubbles:true,composed:true}))}};

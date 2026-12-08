@@ -3,6 +3,7 @@ import { computed, nextTick, onMounted, onScopeDispose, shallowRef, useId, useTe
 import { IconCheck, IconChevronRight, IconFile, IconFolder, IconFolderOpen, IconMinus } from '@tabler/icons-vue'
 import { Button } from '@palmui/vue-primitives'
 import { SearchInput } from '@palmui/vue-forms'
+import { activeElementInTree, canRestoreFocus } from '@palmui/core'
 import { createTreeLoader, filterTree, createTreeCheckIndex, visibleTreeRows, type TreeRow as NavigationTreeRow } from '@palmui/navigation'
 import type { TreeNode, TreeViewLabels, TreeViewProps } from './tree-view.types.js'
 import { useVirtualTreeRows } from './useVirtualTreeRows.js'
@@ -149,7 +150,7 @@ function select(row: TreeRow) {
 function focusRow(key?: string) {
   if (key === undefined || !enabledIndices.value.has(key)) return
   focused.value = key
-  const focus = () => (tree.value?.getRootNode() as Document | ShadowRoot | undefined)?.getElementById(rowId(key))?.focus()
+  const focus = () => (tree.value?.getRootNode() as Partial<Document | ShadowRoot> | undefined)?.getElementById?.(rowId(key))?.focus()
   if (!virtualHeight.value) { focus(); return }
   reveal(key)
   void nextTick(() => { if (focused.value === key) focus() })
@@ -159,18 +160,18 @@ function trackActiveRow(event: FocusEvent) {
   const row = (target as HTMLElement | null)?.closest?.<HTMLElement>('[data-tree-key]')
   activeRow.value = row && tree.value?.contains(row) ? row.dataset.treeKey : undefined
 }
-watch(rows, async (visible, previous) => {
+watch(rows, async (visible, previous, onCleanup) => {
   const host = tree.value
   const key = activeRow.value
   if (!host || key === undefined || visible.some(row => row.node.id === key && !row.node.disabled)) return
-  const treeRoot = host.getRootNode() as Document | ShadowRoot
-  const previousFocus = treeRoot.activeElement
-  if (!host.contains(previousFocus)) return
+  const previousFocus = activeElementInTree(host)
+  if (!previousFocus || !host.contains(previousFocus)) return
   const parents = new Map(previous.map(row => [row.node.id, row.parent]))
   if (!parents.has(key)) return
+  let cancelled = false
+  onCleanup(() => { cancelled = true })
   await nextTick()
-  const active = treeRoot.activeElement
-  if (tree.value !== host || (active && active !== previousFocus && active !== host.ownerDocument.body)) return
+  if (cancelled || tree.value !== host || !canRestoreFocus(host, previousFocus)) return
   const enabledKeys = enabledIndices.value
   let parent = parents.get(key)
   while (parent != null && !enabledKeys.has(parent)) parent = parents.get(parent)
