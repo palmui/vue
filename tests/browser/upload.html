@@ -2,12 +2,12 @@
 import '@palmui/tokens/palm.css';import '@palmui/styles/index.css';import '@palmui/upload/styles.css';
 import {createApp,h,shallowRef} from 'vue';
 import {FileUpload,FileDropzone,ImageUpload} from '@palmui/vue-upload';
-const files=shallowRef([]),tasks=[],events=[];
+const files=shallowRef([]),pictures=shallowRef([]),tasks=[],events=[];
 const upload=(file,ctx)=>new Promise((resolve,reject)=>tasks.push({file,ctx,resolve,reject}));
 const app=createApp({setup:()=>()=>h('div',{style:'display:grid;gap:24px;padding:24px;max-width:480px'},[
  h(FileUpload,{label:'Documents',multiple:true,accept:'.txt',modelValue:files.value,'onUpdate:modelValue':v=>files.value=v,upload,onSuccess:(f,r)=>events.push(['success',f.name,r]),onReject:r=>events.push(['reject',...r.map(x=>x.reason)])}),
  h(FileDropzone,{label:'Drop files',upload}),
- h(ImageUpload,{label:'Pictures',upload}),
-])});app.mount('#app');window.api={files:()=>files.value.map(f=>f.name),tasks,events,destroy:()=>app.unmount()};
+ h(ImageUpload,{label:'Pictures',upload,modelValue:pictures.value,'onUpdate:modelValue':v=>pictures.value=v}),
+])});app.mount('#app');window.api={files:()=>files.value.map(f=>f.name),setPictures:value=>{pictures.value=value},tasks,events,destroy:()=>app.unmount()};
 document.body.dataset.ready='true';
 </script></body></html>
