@@ -94,11 +94,11 @@ test('button variants resolve underline effects and tonal priority consistently'
   assert.equal(aggregate.Button, Button);
   assert.ok(buttonEffects.includes('radial-fill'));
   assert.ok(!iconButtonEffects.includes('radial-fill'));
-  for (const effect of ['inset-to-outline', 'shadow-press', 'radial-fill']) {
+  for (const effect of ['inset-to-outline', 'shadow-press', 'radial-fill', 'scale-fill']) {
     assert.ok(buttonEffects.includes(effect));
     assert.ok((await render(Button, { effect })).includes(`data-effect="${effect}"`));
   }
-  for (const legacy of ['volt', 'phenomenon', 'brutalist']) assert.ok(!buttonEffects.includes(legacy));
+  for (const legacy of ['volt', 'phenomenon', 'brutalist', 'bloom']) assert.ok(!buttonEffects.includes(legacy));
   assert.equal(isUnderlineButtonEffect('underline-left'), true);
   assert.equal(isUnderlineButtonEffect(null), false);
   assert.doesNotMatch(await render(Button, { variant: 'primary', effect: 'underline-left' }), /data-effect=/);

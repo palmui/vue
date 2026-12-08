@@ -25,7 +25,7 @@ function toggle() {
 </script>
 
 <template>
-  <IconButton class="palm-ui-comment-subscription" effect="bloom" :label="label" :disabled="disabled || pending"
+  <IconButton class="palm-ui-comment-subscription" effect="scale-fill" :label="label" :disabled="disabled || pending"
     :aria-pressed="subscribed" :aria-busy="pending || undefined" @click="toggle">
     <IconBell :key="revision" class="palm-ui-comment-subscription__icon" :data-ringing="ringing || undefined"
       aria-hidden="true" @animationend="ringing = false" />

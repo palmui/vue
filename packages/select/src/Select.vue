@@ -25,18 +25,18 @@ const supplied = withDefaults(defineProps<SelectProps<T>>(), {
   toggleSelect: undefined, nullable: undefined, alignItemWithTrigger: undefined, maxTagRows: 1, loadErrorText: 'Не удалось загрузить варианты.',
   retryText: 'Повторить загрузку', scrollToLoadText: 'Прокрутите вниз, чтобы загрузить варианты',
 })
-const alternative = computed(() => supplied.variant === 'alternative')
+const typeaheadMode = computed(() => supplied.variant === 'typeahead')
 const props = proxyRefs({
   ...toRefs(supplied),
-  // The alternative view uses native-style typeahead, never a search textbox.
-  searchable: computed(() => !alternative.value && (supplied.searchable ?? true)),
-  clearable: computed(() => supplied.clearable ?? !alternative.value),
-  toggleSelect: computed(() => supplied.toggleSelect ?? !alternative.value),
-  nullable: computed(() => supplied.nullable ?? alternative.value),
-  alignItemWithTrigger: computed(() => supplied.alignItemWithTrigger ?? alternative.value),
-  appearance: computed(() => supplied.appearance ?? (alternative.value ? 'subtle' : 'filled')),
-  size: computed(() => supplied.size ?? (alternative.value ? 'sm' : undefined)),
-  virtualItemHeight: computed(() => supplied.virtualItemHeight ?? (alternative.value ? 32 : 44)),
+  // The typeahead view uses native-style typeahead, never a search textbox.
+  searchable: computed(() => !typeaheadMode.value && (supplied.searchable ?? true)),
+  clearable: computed(() => supplied.clearable ?? !typeaheadMode.value),
+  toggleSelect: computed(() => supplied.toggleSelect ?? !typeaheadMode.value),
+  nullable: computed(() => supplied.nullable ?? typeaheadMode.value),
+  alignItemWithTrigger: computed(() => supplied.alignItemWithTrigger ?? typeaheadMode.value),
+  appearance: computed(() => supplied.appearance ?? (typeaheadMode.value ? 'subtle' : 'filled')),
+  size: computed(() => supplied.size ?? (typeaheadMode.value ? 'sm' : undefined)),
+  virtualItemHeight: computed(() => supplied.virtualItemHeight ?? (typeaheadMode.value ? 32 : 44)),
 })
 const emit = defineEmits<{
   'update:modelValue': [value: ModelValue]
@@ -71,7 +71,7 @@ const cascade = useSelectCascade(
   toRef(() => props.cascadeOptions), toRef(() => props.modelValue), toRef(() => props.cascadeConfig),
   toRef(() => props.clearable && !props.disabled), emit, state.isOpen, triggerEl as Ref<HTMLElement | null>,
 )
-const popup = useSelectPopup(() => frameEl.value ?? selectEl.value, state.isOpen, popupEl, () => ({ alignSelected: alternative.value && props.alignItemWithTrigger, fitContent: alternative.value, onAnchorHidden: close }))
+const popup = useSelectPopup(() => frameEl.value ?? selectEl.value, state.isOpen, popupEl, () => ({ alignSelected: typeaheadMode.value && props.alignItemWithTrigger, fitContent: typeaheadMode.value, onAnchorHidden: close }))
 const visibleActiveOptionId = computed(() => {
   const { startIndex, endIndex } = state.virtualScrollData.value
   return state.highlightedIndex.value >= startIndex && state.highlightedIndex.value < endIndex ? state.activeOptionId.value : undefined
@@ -113,17 +113,17 @@ function onKeyDown(event: KeyboardEvent): void {
   const fromSearch = event.target instanceof HTMLInputElement &&
     ['text', 'search', 'email', 'tel', 'url', 'password'].includes(event.target.type) && !!event.target.closest('.dropdown-search')
   // Editing and actions in consumer slots keep their native keyboard behavior.
-  const fromOption = alternative.value && event.target instanceof HTMLElement && event.target.getAttribute('role') === 'option'
-  const fromList = alternative.value && event.target === optionsListEl.value
+  const fromOption = typeaheadMode.value && event.target instanceof HTMLElement && event.target.getAttribute('role') === 'option'
+  const fromList = typeaheadMode.value && event.target === optionsListEl.value
   if (event.key !== 'Escape' && !fromTrigger && !fromSearch && !fromOption && !fromList) return
   if (fromSearch && ['Home', 'End'].includes(event.key)) return
-  if (alternative.value && state.isOpen.value && props.nullable && !props.multiple) {
+  if (typeaheadMode.value && state.isOpen.value && props.nullable && !props.multiple) {
     if (event.key === 'Home' || (event.key === 'ArrowUp' && state.highlightedIndex.value === 0)) {
       event.preventDefault(); state.highlightedIndex.value = -1; return
     }
     if (state.highlightedIndex.value < 0 && ['Enter', ' '].includes(event.key)) { event.preventDefault(); emptySelection(); return }
   }
-  if (alternative.value && state.isOpen.value && event.key === ' ' && !props.searchable) {
+  if (typeaheadMode.value && state.isOpen.value && event.key === ' ' && !props.searchable) {
     const option = state.filteredOptions.value[state.highlightedIndex.value]
     if (option) { event.preventDefault(); state.selectOption(option); return }
   }
@@ -139,7 +139,7 @@ function onKeyDown(event: KeyboardEvent): void {
 function emptySelection(): void { clear(); close() }
 let alignOnOpen = false
 watch(state.highlightedIndex, async (index, _, onCleanup) => {
-  if (!alternative.value || !state.isOpen.value) return
+  if (!typeaheadMode.value || !state.isOpen.value) return
   let cancelled = false
   let stop: (() => void) | undefined
   onCleanup(() => { cancelled = true; stop?.() })
@@ -155,8 +155,8 @@ watch(state.highlightedIndex, async (index, _, onCleanup) => {
   if (!focus()) stop = watch(state.virtualScrollData, () => { if (focus()) stop?.() }, { flush: 'post' })
 })
 watch(state.isOpen, async visible => {
-  alignOnOpen = visible && alternative.value && props.alignItemWithTrigger
-  if (!visible || !alternative.value) return
+  alignOnOpen = visible && typeaheadMode.value && props.alignItemWithTrigger
+  if (!visible || !typeaheadMode.value) return
   await nextTick()
   const selected = state.filteredOptions.value.findIndex(state.isSelected)
   state.highlightedIndex.value = selected >= 0 ? selected : props.nullable ? -1 : state.filteredOptions.value.findIndex(option => !option.disabled)
@@ -165,7 +165,7 @@ watch(state.isOpen, async visible => {
 // A virtual row can disappear during scrolling. Keep keyboard input in the stable listbox
 // until navigation brings the highlighted row back into the rendered window.
 watch(() => state.virtualScrollData.value.visibleOptions, async () => {
-  if (!alternative.value || !state.isOpen.value || !state.virtualEnabled.value) return
+  if (!typeaheadMode.value || !state.isOpen.value || !state.virtualEnabled.value) return
   await nextTick()
   if (!state.isOpen.value) return
   if (document.activeElement === document.body || document.activeElement === optionsListEl.value) {
@@ -181,7 +181,7 @@ function selectCascade(option: CascadeOptionDef, depth: number): void {
 useClickOutside(selectEl, close)
 watch(() => props.disabled, disabled => { if (disabled) close() })
 watch(() => props.cascade, close)
-watch(alternative, () => {
+watch(typeaheadMode, () => {
   const element = selectEl.value
   const restoreFocus = state.isOpen.value && !!element && element.contains(element.ownerDocument.activeElement)
   close()
@@ -200,7 +200,7 @@ defineExpose({
     <label v-if="props.label" :id="`${state.selectId.value}-label`" :for="state.selectId.value" class="palm-ui-selectbox-label">{{ props.label }}</label>
     <slot name="trigger" :display-text="displayText" :has-selection="hasSelection" :is-open="state.isOpen.value" :toggle="state.toggleDropdown">
       <div ref="frameEl" class="palm-ui-selectbox-trigger">
-        <button v-bind="attrs" :id="state.selectId.value" ref="triggerEl" class="palm-ui-selectbox-hitbox" :class="{ 'palm-ui-alternative-select-trigger': alternative, 'has-clear': alternative && props.clearable && hasSelection }"
+        <button v-bind="attrs" :id="state.selectId.value" ref="triggerEl" class="palm-ui-selectbox-hitbox" :class="{ 'palm-ui-typeahead-select-trigger': typeaheadMode, 'has-clear': typeaheadMode && props.clearable && hasSelection }"
           type="button" role="combobox" :disabled="props.disabled" :form="props.form" :aria-required="props.required || undefined"
           :aria-labelledby="attrs['aria-labelledby'] as string ?? (props.label ? `${state.selectId.value}-label` : undefined)"
           :aria-label="attrs['aria-label'] as string ?? (!props.label ? props.placeholder : undefined)"
@@ -209,11 +209,11 @@ defineExpose({
           :aria-controls="state.isOpen.value ? state.listboxId.value : undefined"
           :aria-activedescendant="!props.cascade ? state.activeOptionId.value : undefined"
           @click="state.toggleDropdown">
-          <template v-if="alternative"><span class="palm-ui-selectbox-alternative-value"><slot name="selection" :option="state.selectedOptions.value[0]" :display-text="displayText" :has-selection="hasSelection">{{ displayText }}</slot></span><ChevronDown :size="16" class="palm-ui-selectbox-alternative-chevron" aria-hidden="true" /></template>
+          <template v-if="typeaheadMode"><span class="palm-ui-selectbox-typeahead-value"><slot name="selection" :option="state.selectedOptions.value[0]" :display-text="displayText" :has-selection="hasSelection">{{ displayText }}</slot></span><ChevronDown :size="16" class="palm-ui-selectbox-typeahead-chevron" aria-hidden="true" /></template>
           <span v-else class="palm-ui-sr-only">{{ displayText }}</span>
         </button>
-        <span v-if="!alternative && $slots['prefix-icon']" class="palm-ui-selectbox-prefix"><slot name="prefix-icon" /></span>
-        <div v-if="!alternative" class="palm-ui-selectbox-value">
+        <span v-if="!typeaheadMode && $slots['prefix-icon']" class="palm-ui-selectbox-prefix"><slot name="prefix-icon" /></span>
+        <div v-if="!typeaheadMode" class="palm-ui-selectbox-value">
           <template v-if="props.multiple && state.selectedOptions.value.length">
             <div ref="tagsEl" class="selected-tags" role="list">
               <span v-for="(opt, index) in state.selectedOptions.value" :key="state.getOptionValue(opt)" class="selected-tag" role="listitem">
@@ -243,13 +243,13 @@ defineExpose({
             </slot>
           </template>
         </div>
-        <div v-if="!alternative" class="palm-ui-selectbox-icons">
+        <div v-if="!typeaheadMode" class="palm-ui-selectbox-icons">
           <slot name="clear-icon" :clear="clear" :has-selection="hasSelection" :disabled="props.disabled">
             <button v-if="props.clearable && hasSelection && !props.disabled" class="clear-btn" type="button" :aria-label="props.clearAriaLabel" @click="clear"><X :size="16" aria-hidden="true" /></button>
           </slot>
           <slot name="chevron-icon" :is-open="state.isOpen.value"><span class="chevron-icon" aria-hidden="true"><ChevronDown :size="18" /></span></slot>
         </div>
-        <button v-else-if="props.clearable && hasSelection && !props.disabled" type="button" class="clear-btn palm-ui-selectbox-alternative-clear" :aria-label="props.clearAriaLabel" @click="clear"><X :size="14" aria-hidden="true" /></button>
+        <button v-else-if="props.clearable && hasSelection && !props.disabled" type="button" class="clear-btn palm-ui-selectbox-typeahead-clear" :aria-label="props.clearAriaLabel" @click="clear"><X :size="14" aria-hidden="true" /></button>
       </div>
     </slot>
     <select v-if="props.required" class="palm-ui-sr-only" :name="props.name" :form="props.form" :multiple="props.multiple" required :disabled="props.disabled" tabindex="-1" aria-hidden="true" @invalid.prevent="triggerEl?.focus()">
@@ -258,7 +258,7 @@ defineExpose({
     </select>
     <template v-else><input v-for="value in state.selectedValues.value" :key="value" type="hidden" :name="props.name" :form="props.form" :value="value" :disabled="props.disabled" /></template>
     <Transition name="palm-ui-selectbox-popup">
-      <div v-if="state.isOpen.value" ref="popupEl" class="palm-ui-selectbox-dropdown" :class="[`palm-ui-selectbox-dropdown--${popup.placement.value}`, { 'palm-ui-alternative-select-content': alternative }]" :style="popup.style.value">
+      <div v-if="state.isOpen.value" ref="popupEl" class="palm-ui-selectbox-dropdown" :class="[`palm-ui-selectbox-dropdown--${popup.placement.value}`, { 'palm-ui-typeahead-select-content': typeaheadMode }]" :style="popup.style.value">
         <div v-if="props.cascade" :id="state.listboxId.value" class="cascade-panel" role="dialog" :aria-label="props.listAriaLabel" tabindex="-1">
           <SelectCascadePanel :options="props.cascadeOptions" :expanded-path="cascade.expandedPath.value"
             :selected-value="Array.isArray(props.modelValue) ? null : props.modelValue" :select-any-level="props.cascadeConfig.selectAnyLevel ?? false"
@@ -277,19 +277,19 @@ defineExpose({
             </slot>
           </div>
           <slot name="header" />
-          <ul :id="state.listboxId.value" ref="optionsListEl" class="dropdown-options" :class="{ 'is-virtual': state.virtualEnabled.value, 'has-groups': !!props.groups?.length, 'palm-ui-alternative-select-viewport': alternative }"
-            role="listbox" :tabindex="alternative ? -1 : undefined" :aria-activedescendant="alternative ? visibleActiveOptionId : undefined"
+          <ul :id="state.listboxId.value" ref="optionsListEl" class="dropdown-options" :class="{ 'is-virtual': state.virtualEnabled.value, 'has-groups': !!props.groups?.length, 'palm-ui-typeahead-select-viewport': typeaheadMode }"
+            role="listbox" :tabindex="typeaheadMode ? -1 : undefined" :aria-activedescendant="typeaheadMode ? visibleActiveOptionId : undefined"
             :aria-multiselectable="props.multiple" :aria-label="props.listAriaLabel" :aria-busy="state.isLoading.value || state.isLoadingMore.value">
-            <SelectOption v-if="props.nullable && !props.multiple && !state.searchQuery.value" data-empty-option :label="props.placeholder" :is-selected="!hasSelection" :is-highlighted="state.highlightedIndex.value < 0" :tabindex="alternative ? -1 : undefined" @select="emptySelection" @mouseenter="state.highlightedIndex.value = -1" />
+            <SelectOption v-if="props.nullable && !props.multiple && !state.searchQuery.value" data-empty-option :label="props.placeholder" :is-selected="!hasSelection" :is-highlighted="state.highlightedIndex.value < 0" :tabindex="typeaheadMode ? -1 : undefined" @select="emptySelection" @mouseenter="state.highlightedIndex.value = -1" />
             <li v-if="state.isLoading.value" class="dropdown-loading" role="status" aria-live="polite"><slot name="loading"><LoaderCircle :size="18" class="spinner" aria-hidden="true" />{{ props.loadingText }}</slot></li>
             <template v-else-if="state.filteredOptions.value.length">
               <li v-if="state.virtualEnabled.value" role="presentation" :style="{ height: `${state.virtualScrollData.value.offsetY}px` }" aria-hidden="true" />
               <SelectGroup v-for="(section, sectionIndex) in optionSections" :key="sectionIndex" :label="section.label" :icon="section.icon">
                 <template v-if="$slots['group-label']" #label="scope"><slot name="group-label" :group="scope" /></template>
                 <SelectOption v-for="(opt, idx) in section.options" :id="`${state.selectId.value}-option-${section.startIndex + idx}`" :key="state.getOptionValue(opt)"
-                  v-memo="[opt, section.startIndex + idx, state.isSelected(opt), section.startIndex + idx === state.highlightedIndex.value, state.itemHeight.value, props.multiple, alternative, state.getOptionIcon(opt), $slots.option, $slots['option-prefix'], $slots['option-suffix']]"
-                  :class="{ 'palm-ui-alternative-select-item': alternative }"
-                  :data-option-index="section.startIndex + idx" :tabindex="alternative ? -1 : undefined"
+                  v-memo="[opt, section.startIndex + idx, state.isSelected(opt), section.startIndex + idx === state.highlightedIndex.value, state.itemHeight.value, props.multiple, typeaheadMode, state.getOptionIcon(opt), $slots.option, $slots['option-prefix'], $slots['option-suffix']]"
+                  :class="{ 'palm-ui-typeahead-select-item': typeaheadMode }"
+                  :data-option-index="section.startIndex + idx" :tabindex="typeaheadMode ? -1 : undefined"
                   :label="state.getOptionLabel(opt)" :icon="state.getOptionIcon(opt)" :is-selected="state.isSelected(opt)"
                   :is-highlighted="section.startIndex + idx === state.highlightedIndex.value" :is-disabled="!!opt.disabled" :is-multiple="props.multiple"
                   :aria-posinset="section.startIndex + idx + 1" :aria-setsize="state.hasMoreData.value ? -1 : state.filteredOptions.value.length"

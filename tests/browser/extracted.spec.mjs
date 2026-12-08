@@ -27,8 +27,8 @@ test('Select uses the extracted data source and selection algorithms',async({pag
  expect(await page.evaluate(()=>window.api.remote())).toBe(3);
 });
 
-test('alternative Vue select shares selected-row popup geometry',async({page})=>{
- const combo=page.getByRole('combobox',{name:'Alternative',exact:true});await combo.click();
+test('typeahead Vue select shares selected-row popup geometry',async({page})=>{
+ const combo=page.getByRole('combobox',{name:'Typeahead',exact:true});await combo.click();
  const row=page.getByRole('option',{name:'Selected',exact:true});await expect(row).toBeVisible();
  await expect.poll(async()=>{const a=await combo.boundingBox(),b=await row.boundingBox();return a&&b?Math.abs(a.y+a.height/2-b.y-b.height/2):Infinity;}).toBeLessThan(3);
  await page.keyboard.press('Escape');await expect(combo).toBeFocused();

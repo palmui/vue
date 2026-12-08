@@ -1,7 +1,7 @@
 {
   "name": "@palmui/vue-select",
   "version": "0.1.0",
-  "description": "Vue 3 Select, alternative and cascade views backed by Palm UI select algorithms",
+  "description": "Vue 3 Select, typeahead and cascade views backed by Palm UI select algorithms",
   "type": "module",
   "license": "UNLICENSED",
   "repository": {

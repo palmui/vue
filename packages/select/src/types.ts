@@ -94,7 +94,7 @@ export type AsyncSearchFn<T = Record<string, unknown>> = (
 // ============================================
 
 export interface SelectProps<T = Record<string, unknown>> {
-  variant?: 'default' | 'alternative' | undefined
+  variant?: 'default' | 'typeahead' | undefined
   required?: boolean | undefined
   nullable?: boolean | undefined
   alignItemWithTrigger?: boolean | undefined
@@ -108,7 +108,7 @@ export interface SelectProps<T = Record<string, unknown>> {
   valueKey?: string | undefined
   iconKey?: string | undefined
   disabledKey?: string | undefined
-  /** Search textbox in the default view. Alternative always uses keyboard typeahead. */
+  /** Search textbox in the default view. The `typeahead` variant always uses keyboard prefix matching. */
   searchable?: boolean | undefined
   search?: SyncSearchFn<T> | undefined
   searchAsync?: AsyncSearchFn<T> | undefined
