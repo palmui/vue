@@ -37,3 +37,18 @@ test('TagInput uses canonical suggestions, reports rejections, edits and submits
  await page.evaluate(()=>document.getElementById('form').reset());
  await expect.poll(()=>page.evaluate(()=>window.api.values().tags)).toEqual(['Café']);
 });
+
+
+test('OTP accepts keyboard input after an external value replaces a completed code',async({page})=>{
+ const inputs=page.locator('.palm-ui-otp-input input[data-index]');
+ await inputs.first().click();
+ await page.keyboard.type('1234');
+ await expect(inputs.last()).toBeFocused();
+ await expect.poll(()=>page.evaluate(()=>window.api.values().otp)).toBe('1234');
+ await page.evaluate(()=>window.api.setOtp('123'));
+ await expect(inputs.last()).toHaveValue('');
+ await expect(inputs.last()).toBeFocused();
+ await page.keyboard.type('5');
+ await expect.poll(()=>page.evaluate(()=>window.api.values().otp)).toBe('1235');
+ expect(await page.evaluate(()=>window.api.completed)).toEqual(['1234','1235']);
+});

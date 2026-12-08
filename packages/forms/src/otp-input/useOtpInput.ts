@@ -61,6 +61,9 @@ export function useOtpInput(props: Readonly<OtpInputProps>, model: Ref<string>, 
     } else if (event.key.length === 1 && !characters(event.key).length) event.preventDefault()
   }
   function sync(raw: string) {
+    // External values and resets start a new editing session, even when the
+    // last slot remains focused after completing the previous code.
+    atEnd = false
     slots.value = normalize(raw)
     active.value = Math.min(active.value, length.value - 1)
     restoreDOM()

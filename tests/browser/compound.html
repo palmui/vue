@@ -14,6 +14,6 @@ const app=createApp({setup:()=>()=>h('form',{id:'form',style:'display:grid;gap:2
  h(OtpInput,{label:'Code',name:'otp',length:4,modelValue:otp.value,'onUpdate:modelValue':v=>otp.value=v,onComplete:value=>completed.push(value)}),
  h(TagInput,{label:'Tags',name:'tags',max:3,clearable:true,suggestions:['Café','TypeScript',{value:'blocked',disabled:true}],modelValue:tags.value,'onUpdate:modelValue':v=>tags.value=v,onReject:(value,reason)=>rejections.push([value,reason])}),
  h(PasswordInput,{label:'Password',name:'password',modelValue:password.value,'onUpdate:modelValue':v=>password.value=v,onStrengthChange:state=>scores.push(state)}),
-])});app.mount('#app');window.api={completed,scores,rejections,values:()=>({email:email.value,phone:phone.value,otp:otp.value,password:password.value,tags:tags.value}),destroy:()=>app.unmount()};
+])});app.mount('#app');window.api={completed,scores,rejections,setOtp:value=>{otp.value=value},values:()=>({email:email.value,phone:phone.value,otp:otp.value,password:password.value,tags:tags.value}),destroy:()=>app.unmount()};
 document.body.dataset.ready='true';
 </script></body></html>
