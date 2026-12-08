@@ -1,4 +1,4 @@
-import { indexCascadePaths } from '@palmui/select'
+import { indexCascadePaths, sameSelectValue } from '@palmui/select'
 import { computed, nextTick, onBeforeUnmount, ref, watch, type Ref } from 'vue'
 import type {
   CascadeConfig,
@@ -144,7 +144,7 @@ export function useSelectCascade(
   const isSelected = (value: SelectValue): boolean => {
     const val = modelValue.value
     if (val === null || val === undefined || Array.isArray(val)) return false
-    return val === value
+    return sameSelectValue(val, value)
   }
 
   // ============================================
@@ -210,7 +210,7 @@ export function useSelectCascade(
       const expandedValue = expandedPath.value[i]
       if (expandedValue === undefined) return []
 
-      const found = current.find((o) => o.value === expandedValue)
+      const found = current.find((o) => sameSelectValue(o.value, expandedValue))
       if (!found || !found.children) return []
       current = found.children
     }
@@ -224,7 +224,7 @@ export function useSelectCascade(
     let depth = 0
     let current: CascadeOptionDef[] = cascadeOptions.value
     for (const val of expandedPath.value) {
-      const found = current.find((o) => o.value === val)
+      const found = current.find((o) => sameSelectValue(o.value, val))
       if (!found || !found.children || found.children.length === 0) break
       current = found.children
       depth++

@@ -7,6 +7,7 @@ import { useSelectCascade } from './useSelectCascade.js'
 import { useSelectPopup } from './useSelectPopup.js'
 import { useSelectTags } from './useSelectTags.js'
 import { useFormReset } from '@palmui/vue-core'
+import { selectValueKey } from '@palmui/select'
 import SelectOption from './SelectOption.vue'
 import SelectGroup from './SelectGroup.vue'
 import SelectCascadePanel from './SelectCascadePanel.vue'
@@ -216,7 +217,7 @@ defineExpose({
         <div v-if="!typeaheadMode" class="palm-ui-selectbox-value">
           <template v-if="props.multiple && state.selectedOptions.value.length">
             <div ref="tagsEl" class="selected-tags" role="list">
-              <span v-for="(opt, index) in state.selectedOptions.value" :key="state.getOptionValue(opt)" class="selected-tag" role="listitem">
+              <span v-for="(opt, index) in state.selectedOptions.value" :key="selectValueKey(state.getOptionValue(opt))" class="selected-tag" role="listitem">
                 <span v-if="$slots['tag-prefix']" class="tag-prefix"><slot name="tag-prefix" :option="opt" :remove="(e: Event) => state.removeOption(opt, e)" :disabled="props.disabled" :clearable="props.clearable" /></span>
                 <slot name="tag" :option="opt" :remove="(e: Event) => state.removeOption(opt, e)" :disabled="props.disabled" :clearable="props.clearable">
                   <span class="tag-label">{{ state.getOptionLabel(opt) }}</span>
@@ -254,9 +255,9 @@ defineExpose({
     </slot>
     <select v-if="props.required" class="palm-ui-sr-only" :name="props.name" :form="props.form" :multiple="props.multiple" required :disabled="props.disabled" tabindex="-1" aria-hidden="true" @invalid.prevent="triggerEl?.focus()">
       <option v-if="!props.multiple" value="" :selected="!state.hasSelection.value">{{ props.placeholder }}</option>
-      <option v-for="value in state.selectedValues.value" :key="value" :value="value" selected>{{ value }}</option>
+      <option v-for="value in state.selectedValues.value" :key="selectValueKey(value)" :value="value" selected>{{ value }}</option>
     </select>
-    <template v-else><input v-for="value in state.selectedValues.value" :key="value" type="hidden" :name="props.name" :form="props.form" :value="value" :disabled="props.disabled" /></template>
+    <template v-else><input v-for="value in state.selectedValues.value" :key="selectValueKey(value)" type="hidden" :name="props.name" :form="props.form" :value="value" :disabled="props.disabled" /></template>
     <Transition name="palm-ui-selectbox-popup">
       <div v-if="state.isOpen.value" ref="popupEl" class="palm-ui-selectbox-dropdown" :class="[`palm-ui-selectbox-dropdown--${popup.placement.value}`, { 'palm-ui-typeahead-select-content': typeaheadMode }]" :style="popup.style.value">
         <div v-if="props.cascade" :id="state.listboxId.value" class="cascade-panel" role="dialog" :aria-label="props.listAriaLabel" tabindex="-1">
@@ -286,7 +287,7 @@ defineExpose({
               <li v-if="state.virtualEnabled.value" role="presentation" :style="{ height: `${state.virtualScrollData.value.offsetY}px` }" aria-hidden="true" />
               <SelectGroup v-for="(section, sectionIndex) in optionSections" :key="sectionIndex" :label="section.label" :icon="section.icon">
                 <template v-if="$slots['group-label']" #label="scope"><slot name="group-label" :group="scope" /></template>
-                <SelectOption v-for="(opt, idx) in section.options" :id="`${state.selectId.value}-option-${section.startIndex + idx}`" :key="state.getOptionValue(opt)"
+                <SelectOption v-for="(opt, idx) in section.options" :id="`${state.selectId.value}-option-${section.startIndex + idx}`" :key="selectValueKey(state.getOptionValue(opt))"
                   v-memo="[opt, section.startIndex + idx, state.isSelected(opt), section.startIndex + idx === state.highlightedIndex.value, state.itemHeight.value, props.multiple, typeaheadMode, state.getOptionIcon(opt), $slots.option, $slots['option-prefix'], $slots['option-suffix']]"
                   :class="{ 'palm-ui-typeahead-select-item': typeaheadMode }"
                   :data-option-index="section.startIndex + idx" :tabindex="typeaheadMode ? -1 : undefined"
