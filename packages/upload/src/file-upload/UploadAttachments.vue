@@ -37,13 +37,13 @@ function iconFor(file: File) {
           <span>{{ sizeOf(item.file.size) }}</span>
           <span v-if="item.status === 'uploading' && item.progress !== null" aria-hidden="true">{{ Math.round(item.progress) }}%</span>
         </div>
-        <IconButton v-if="showCancel && item.status === 'uploading'" class="palm-ui-file-upload__action" size="sm" effect="bloom"
+        <IconButton v-if="showCancel && item.status === 'uploading'" class="palm-ui-file-upload__action" size="sm" effect="scale-fill"
           :disabled="disabled" :label="fileLabel(labels.cancel, item.file)" @click="emit('cancel', item)"><IconPlayerStop :size="18" /></IconButton>
-        <IconButton v-if="canRetry && (item.status === 'error' || item.status === 'cancelled')" class="palm-ui-file-upload__action" size="sm" effect="bloom"
+        <IconButton v-if="canRetry && (item.status === 'error' || item.status === 'cancelled')" class="palm-ui-file-upload__action" size="sm" effect="scale-fill"
           :disabled="disabled" :label="fileLabel(labels.retry, item.file)" @click="emit('retry', item)"><IconRefresh :size="18" /></IconButton>
       </div>
       <div class="palm-ui-file-upload__remove">
-        <IconButton class="palm-ui-file-upload__action" size="sm" effect="bloom" :disabled="disabled"
+        <IconButton class="palm-ui-file-upload__action" size="sm" effect="scale-fill" :disabled="disabled"
           :label="fileLabel(labels.remove, item.file)" @click="emit('remove', item)"><IconX :size="18" /></IconButton>
       </div>
     </li>
