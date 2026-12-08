@@ -2,10 +2,10 @@ import {test,expect} from '@playwright/test';
 test.beforeEach(async({page})=>{await page.goto('/tests/browser/audit-shadow.html');await expect(page.locator('body')).toHaveAttribute('data-ready','true');});
 test.afterEach(async({page})=>{await page.evaluate(()=>window.destroyProbe?.());});
 
+const expanded=(page,selector)=>page.evaluate(selector=>window.probe.find(selector)?.getAttribute('aria-expanded'),selector);
+const inside=async(page,selector)=>page.evaluate(async selector=>{const p=window.probe;p.pointer(p.find(selector));await p.settle()},selector);
 for(const mode of ['open','closed']){
  const mount=(page,kind)=>page.evaluate(([kind,mode])=>window.mountProbe(kind,mode),[kind,mode]);
- const expanded=(page,selector)=>page.evaluate(selector=>window.probe.find(selector)?.getAttribute('aria-expanded'),selector);
- const inside=async(page,selector)=>page.evaluate(async selector=>{const p=window.probe;p.pointer(p.find(selector));await p.settle()},selector);
  test('Vue search popup retains internal pointer and focus interactions in '+mode+' nested shadow roots',async({page})=>{
   await mount(page,'search');await page.evaluate(()=>window.probe.focus('input'));
   const opened=()=>page.evaluate(()=>Boolean(window.probe.find('.palm-ui-search-input__dropdown')?.matches(':popover-open')));
