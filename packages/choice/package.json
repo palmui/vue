@@ -1,7 +1,7 @@
 {
   "name": "@palmui/vue-choice",
   "version": "0.1.0",
-  "description": "Vue 3 adapters for ChoiceChips, RatingPicker, TonePicker and CategoryScroller",
+  "description": "Vue 3 adapters for ChoiceChips, RatingPicker, TonePicker and CategoryPicker",
   "type": "module",
   "license": "UNLICENSED",
   "repository": {

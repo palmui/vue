@@ -5,7 +5,7 @@ import '@palmui/choice/styles.css'
 import '@palmui/disclosure/styles.css'
 import '@palmui/slider/styles.css'
 import {createApp,h,shallowRef} from 'vue'
-import {ChoiceChips,CategoryScroller} from '@palmui/vue-choice'
+import {ChoiceChips,CategoryPicker} from '@palmui/vue-choice'
 import {Accordion} from '@palmui/vue-disclosure'
 import {Slider} from '@palmui/vue-slider'
 const choice=shallowRef('a'),category=shallowRef('0'),open=shallowRef(['a']),slider=shallowRef(25),locked=shallowRef(false),commits=[]
@@ -14,7 +14,7 @@ const categories=Array.from({length:20},(_,i)=>({value:String(i),label:'Category
 const items=[{value:'a',label:'General'},{value:'b',label:'Security'}]
 const app=createApp({setup:()=>()=>h('div',{style:'display:grid;gap:24px;width:340px'},[
  h(ChoiceChips,{options:choices,label:'Choices',mode:'single',modelValue:choice.value,'onUpdate:modelValue':v=>choice.value=v,style:'--palm-choice-chip-motion-duration:2s'}),
- h(CategoryScroller,{options:categories,label:'Categories',modelValue:category.value,'onUpdate:modelValue':v=>category.value=v}),
+ h(CategoryPicker,{options:categories,label:'Categories',modelValue:category.value,'onUpdate:modelValue':v=>category.value=v}),
  h(Accordion,{items,modelValue:open.value,'onUpdate:modelValue':v=>open.value=v},{item:({item})=>h('input',{'aria-label':item.label+' input'})}),
  h('fieldset',{disabled:locked.value},[h(Slider,{label:'Volume',variant:'elastic',min:0,max:100,step:5,modelValue:slider.value,'onUpdate:modelValue':v=>slider.value=v,onCommit:v=>commits.push(v)})])
 ])})

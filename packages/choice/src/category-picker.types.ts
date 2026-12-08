@@ -1,6 +1,6 @@
 import type { ChoiceChipOption } from './choice-chips.types.js'
 
-export interface CategoryScrollerProps {
+export interface CategoryPickerProps {
   options: readonly ChoiceChipOption[]
   label: string
   disabled?: boolean | undefined

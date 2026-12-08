@@ -8,7 +8,7 @@ test('Vue chips share motion and categories reveal programmatic selection',async
  await page.emulateMedia({reducedMotion:'reduce'})
  await expect.poll(()=>beta.evaluate(el=>el.getAnimations().some(a=>a.id==='palm-ui-choice-chip-pop'))).toBe(false)
  await page.evaluate(()=>api.setCategory('19'))
- await expect.poll(()=>page.locator('.palm-ui-category-scroller__viewport').evaluate(el=>el.scrollLeft)).toBeGreaterThan(300)
+ await expect.poll(()=>page.locator('.palm-ui-category-picker__viewport').evaluate(el=>el.scrollLeft)).toBeGreaterThan(300)
 })
 test('Vue accordion restores focused content after external update',async({page})=>{
  const input=page.getByRole('textbox',{name:'General input'}),general=page.getByRole('button',{name:'General'})
