@@ -28,79 +28,79 @@ jobs:
       - uses: actions/checkout@11bd71901bbe5b1630ceea73d27597364c9af683
         with:
           repository: palmui/modal
-          ref: 4e15ca4c097d232856378178185569b01178b366
+          ref: c858359731a818ccd8a9f92284818d9f03c95158
           path: .dependencies/modal
           persist-credentials: false
       - uses: actions/checkout@11bd71901bbe5b1630ceea73d27597364c9af683
         with:
           repository: palmui/styles
-          ref: 8cc8fc3566659b084dfab461d8363f6877319a67
+          ref: 29148c49f55ab10af4f7c0af631d6cca2f3f7760
           path: .dependencies/styles
           persist-credentials: false
       - uses: actions/checkout@11bd71901bbe5b1630ceea73d27597364c9af683
         with:
           repository: palmui/forms
-          ref: 3f6cc6a3423ecdba3095db91e72215be380568bb
+          ref: eeb1196970c28c91f7eb6c4949e2afed68b7856d
           path: .dependencies/forms
           persist-credentials: false
       - uses: actions/checkout@11bd71901bbe5b1630ceea73d27597364c9af683
         with:
           repository: palmui/popover
-          ref: b21824ca5886fd4f8162b00bc46d6f0d6be2f2a9
+          ref: ad0b707a2200f84f15fb6fc60f3044ebb4f8c365
           path: .dependencies/popover
           persist-credentials: false
       - uses: actions/checkout@11bd71901bbe5b1630ceea73d27597364c9af683
         with:
           repository: palmui/select
-          ref: f941815b3a753bfd5c480a2e9deca3cfba453547
+          ref: fd31bd9735b6c579319ad6545c4ced3aaabf5e21
           path: .dependencies/select
           persist-credentials: false
       - uses: actions/checkout@11bd71901bbe5b1630ceea73d27597364c9af683
         with:
           repository: palmui/navigation
-          ref: 94f306ab0f3915a9a834a725b15b82959aeda4f8
+          ref: a5f52e43ab3a2068983e7ac61129211d4724137a
           path: .dependencies/navigation
           persist-credentials: false
       - uses: actions/checkout@11bd71901bbe5b1630ceea73d27597364c9af683
         with:
           repository: palmui/disclosure
-          ref: f66dd6297e0ff2aff07b6e1f3bdda549db4d6108
+          ref: 793ab193635de85e3594d9df971d4c464339c1c7
           path: .dependencies/disclosure
           persist-credentials: false
       - uses: actions/checkout@11bd71901bbe5b1630ceea73d27597364c9af683
         with:
           repository: palmui/choice
-          ref: 9c5dff53cf98658b397b6642fc79026368786299
+          ref: 88def34062a68a0b0452ffae0fd7790e7a08f41a
           path: .dependencies/choice
           persist-credentials: false
       - uses: actions/checkout@11bd71901bbe5b1630ceea73d27597364c9af683
         with:
           repository: palmui/slider
-          ref: 2bf03a2caef58427dda3b929b0b38836b3e66baf
+          ref: a6aa6edfebeae27e95769fc276f73adb95e6935a
           path: .dependencies/slider
           persist-credentials: false
       - uses: actions/checkout@11bd71901bbe5b1630ceea73d27597364c9af683
         with:
           repository: palmui/upload
-          ref: 702f811ea924629e4b7c3a75bfad8f8fa8b17793
+          ref: e952460033a1686d40b6e0385f388ead44737679
           path: .dependencies/upload
           persist-credentials: false
       - uses: actions/checkout@11bd71901bbe5b1630ceea73d27597364c9af683
         with:
           repository: palmui/table
-          ref: d0a8c83856b0594c4049f8eae806ab5fef09235e
+          ref: 451b99a9b8fdcdcec46d7ee684b4474364a6960d
           path: .dependencies/table
           persist-credentials: false
       - uses: actions/checkout@11bd71901bbe5b1630ceea73d27597364c9af683
         with:
           repository: palmui/feedback
-          ref: 88bd97183593e4fd8120c9c4228ff65bfb7dce21
+          ref: 7afa4f5d15218b26f976767e60fc59e32f76a7fc
           path: .dependencies/feedback
           persist-credentials: false
       - uses: actions/checkout@11bd71901bbe5b1630ceea73d27597364c9af683
         with:
           repository: palmui/filters
-          ref: ca653688958911c10664dca2ad2c4a7e3b827e13
+          ref: 734cd0ad2ddb388e2b03b2c83e280b3d0bf25d2d
           path: .dependencies/filters
           persist-credentials: false
       - uses: actions/checkout@11bd71901bbe5b1630ceea73d27597364c9af683
@@ -124,7 +124,7 @@ jobs:
       - uses: actions/checkout@11bd71901bbe5b1630ceea73d27597364c9af683
         with:
           repository: palmui/booking
-          ref: 4329e5135f2cea633874f49ff59dae5a295ee058
+          ref: 5dba2352b8a7a869558257c1cab30906f7880202
           path: .dependencies/booking
           persist-credentials: false
       - uses: actions/checkout@11bd71901bbe5b1630ceea73d27597364c9af683
@@ -136,7 +136,7 @@ jobs:
       - uses: actions/checkout@11bd71901bbe5b1630ceea73d27597364c9af683
         with:
           repository: palmui/media
-          ref: 8e7a05fa5f1af735131e31fff8a3986630668e1f
+          ref: 2adc4784ec9b85afc8a0f9fa18cea8ddcec481b3
           path: .dependencies/media
           persist-credentials: false
       - name: Pack independent dependencies
@@ -151,7 +151,7 @@ jobs:
           (cd .dependencies/navigation && npm install --ignore-scripts --no-save "$RUNNER_TEMP/palmui-core-0.1.0.tgz" "$RUNNER_TEMP/palmui-tokens-0.1.0.tgz" "$RUNNER_TEMP/palmui-styles-0.1.0.tgz" "$RUNNER_TEMP/palmui-popover-0.1.0.tgz" "$RUNNER_TEMP/palmui-modal-0.1.0.tgz" && npm pack --pack-destination "$RUNNER_TEMP")
           (cd .dependencies/disclosure && npm install --ignore-scripts --no-save "$RUNNER_TEMP/palmui-core-0.1.0.tgz" "$RUNNER_TEMP/palmui-tokens-0.1.0.tgz" "$RUNNER_TEMP/palmui-styles-0.1.0.tgz" && npm pack --pack-destination "$RUNNER_TEMP")
           (cd .dependencies/choice && npm install --ignore-scripts --no-save "$RUNNER_TEMP/palmui-core-0.1.0.tgz" "$RUNNER_TEMP/palmui-tokens-0.1.0.tgz" "$RUNNER_TEMP/palmui-styles-0.1.0.tgz" && npm pack --pack-destination "$RUNNER_TEMP")
-          (cd .dependencies/slider && npm install --ignore-scripts --no-save "$RUNNER_TEMP/palmui-core-0.1.0.tgz" "$RUNNER_TEMP/palmui-tokens-0.1.0.tgz" "$RUNNER_TEMP/palmui-styles-0.1.0.tgz" "$RUNNER_TEMP/palmui-forms-0.1.0.tgz" && npm pack --pack-destination "$RUNNER_TEMP")
+          (cd .dependencies/slider && npm install --ignore-scripts --no-save "$RUNNER_TEMP/palmui-core-0.1.0.tgz" "$RUNNER_TEMP/palmui-tokens-0.1.0.tgz" "$RUNNER_TEMP/palmui-styles-0.1.0.tgz" "$RUNNER_TEMP/palmui-forms-0.1.0.tgz" "$RUNNER_TEMP/palmui-select-0.1.0.tgz" && npm pack --pack-destination "$RUNNER_TEMP")
           (cd .dependencies/upload && npm install --ignore-scripts --no-save "$RUNNER_TEMP/palmui-core-0.1.0.tgz" && npm pack --pack-destination "$RUNNER_TEMP")
           (cd .dependencies/table && npm install --ignore-scripts --no-save "$RUNNER_TEMP/palmui-core-0.1.0.tgz" "$RUNNER_TEMP/palmui-tokens-0.1.0.tgz" "$RUNNER_TEMP/palmui-styles-0.1.0.tgz" "$RUNNER_TEMP/palmui-popover-0.1.0.tgz" && npm pack --pack-destination "$RUNNER_TEMP")
           (cd .dependencies/feedback && npm install --ignore-scripts --no-save "$RUNNER_TEMP/palmui-core-0.1.0.tgz" "$RUNNER_TEMP/palmui-tokens-0.1.0.tgz" "$RUNNER_TEMP/palmui-styles-0.1.0.tgz" "$RUNNER_TEMP/palmui-modal-0.1.0.tgz" && npm pack --pack-destination "$RUNNER_TEMP")
