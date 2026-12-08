@@ -24,6 +24,8 @@ const page = ref(1);
 </template>
 ```
 
+For TreeView search, also import `@palmui/forms/styles.css`. For NavMenu popovers and the mobile Drawer, load `@palmui/popover/styles.css` and `@palmui/modal/styles.css` as applicable.
+
 ## API overview
 
 | Export | Contract |
