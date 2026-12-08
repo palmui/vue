@@ -1,0 +1,19 @@
+<!doctype html><html lang="en" data-palm-theme="midnight"><head><meta charset="utf-8"><title>Date picker hydration</title></head><body>
+<form id="external"></form><main id="host"></main>
+<script type="module">
+import {createSSRApp,h,nextTick,ref} from 'vue';
+import {TimePicker} from '@palmui/vue-date-picker';
+import '@palmui/tokens/palm.css';import '@palmui/styles/index.css';import '@palmui/popover/dropdown-menu.css';import '@palmui/date-picker/styles.css';
+const host=document.querySelector('#host'),form=document.querySelector('#external');
+const model=ref('09:31');
+window.hydrateTime=async markup=>{
+ host.innerHTML=markup;
+ const before={values:new FormData(form).getAll('time'),fields:host.querySelectorAll('input[type="hidden"]').length};
+ const app=createSSRApp({render:()=>h(TimePicker,{name:'time',form:'external',label:'Time',modelValue:model.value,options:{minuteStep:15},'onUpdate:modelValue':v=>model.value=v})});
+ const warnings=[];app.config.warnHandler=message=>warnings.push(message);
+ app.mount(host);await nextTick();
+ window.hydrated={app,model,warnings};
+ return {before,after:{values:new FormData(form).getAll('time'),fields:host.querySelectorAll('input[type="hidden"]').length},warnings};
+};
+document.body.dataset.ready='true';
+</script></body></html>
