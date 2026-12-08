@@ -28,7 +28,7 @@ jobs:
       - uses: actions/checkout@11bd71901bbe5b1630ceea73d27597364c9af683
         with:
           repository: palmui/modal
-          ref: ae6cdf64c951782ccd340e71b716a6a8f41f81d4
+          ref: be22d02372f5d06c70caefb945664cafd6b55402
           path: .dependencies/modal
           persist-credentials: false
       - uses: actions/checkout@11bd71901bbe5b1630ceea73d27597364c9af683
@@ -40,7 +40,7 @@ jobs:
       - uses: actions/checkout@11bd71901bbe5b1630ceea73d27597364c9af683
         with:
           repository: palmui/forms
-          ref: 2eeddaa02885739cbe1522f2b20ac0222af2d75e
+          ref: 5fb6bc6e5e923f2d4117d36aac9a8efbf2decce7
           path: .dependencies/forms
           persist-credentials: false
       - uses: actions/checkout@11bd71901bbe5b1630ceea73d27597364c9af683
@@ -112,7 +112,7 @@ jobs:
       - uses: actions/checkout@11bd71901bbe5b1630ceea73d27597364c9af683
         with:
           repository: palmui/color-picker
-          ref: 34f5a5f093760e2f9ed7703cc20995bc37d4468f
+          ref: c963bbfd1545457cfc772b2d2b6d41e394c64afb
           path: .dependencies/color-picker
           persist-credentials: false
       - uses: actions/checkout@11bd71901bbe5b1630ceea73d27597364c9af683
@@ -130,7 +130,7 @@ jobs:
       - uses: actions/checkout@11bd71901bbe5b1630ceea73d27597364c9af683
         with:
           repository: palmui/carousel
-          ref: fdf74fb3ef57cc46063eafd0d736604529900c2d
+          ref: 9579964b8a7f54f41a164f59cbee02bc409d6d93
           path: .dependencies/carousel
           persist-credentials: false
       - uses: actions/checkout@11bd71901bbe5b1630ceea73d27597364c9af683
@@ -160,13 +160,13 @@ jobs:
           cp .dependencies/date-picker/vendor/date-picker-6de3c1e-range.tgz "$RUNNER_TEMP/shelamkoff-date-picker-0.1.0.tgz"
           (cd .dependencies/cards && npm install --ignore-scripts --no-save "$RUNNER_TEMP/palmui-tokens-0.1.0.tgz" "$RUNNER_TEMP/palmui-styles-0.1.0.tgz" && npm pack --pack-destination "$RUNNER_TEMP")
           (cd .dependencies/color-picker && npm install --ignore-scripts --no-save "$RUNNER_TEMP/palmui-core-0.1.0.tgz" "$RUNNER_TEMP/palmui-tokens-0.1.0.tgz" "$RUNNER_TEMP/palmui-styles-0.1.0.tgz" "$RUNNER_TEMP/palmui-popover-0.1.0.tgz" && npm pack --pack-destination "$RUNNER_TEMP")
-          cp .dependencies/color-picker/vendor/color-picker-51ed7d8.tgz "$RUNNER_TEMP/shelamkoff-color-picker-1.0.0.tgz"
+          npm pack @shelamkoff/color-picker@1.1.0 --ignore-scripts --pack-destination "$RUNNER_TEMP"
           (cd .dependencies/booking && npm install --ignore-scripts --no-save "$RUNNER_TEMP/palmui-core-0.1.0.tgz" "$RUNNER_TEMP/palmui-tokens-0.1.0.tgz" "$RUNNER_TEMP/palmui-styles-0.1.0.tgz" "$RUNNER_TEMP/palmui-date-picker-0.1.0.tgz" "$RUNNER_TEMP/shelamkoff-date-picker-0.1.0.tgz" "$RUNNER_TEMP/palmui-popover-0.1.0.tgz" && npm pack --pack-destination "$RUNNER_TEMP")
           (cd .dependencies/carousel && npm install --ignore-scripts --no-save "$RUNNER_TEMP/palmui-tokens-0.1.0.tgz" "$RUNNER_TEMP/palmui-styles-0.1.0.tgz" && npm pack --pack-destination "$RUNNER_TEMP")
-          cp .dependencies/carousel/vendor/carousel-ee56680-expand-loop.tgz "$RUNNER_TEMP/shelamkoff-carousel-1.0.0.tgz"
+          npm pack @shelamkoff/carousel@2.0.0 --ignore-scripts --pack-destination "$RUNNER_TEMP"
           (cd .dependencies/media && npm install --ignore-scripts --no-save "$RUNNER_TEMP/palmui-core-0.1.0.tgz" "$RUNNER_TEMP/palmui-modal-0.1.0.tgz" "$RUNNER_TEMP/palmui-tokens-0.1.0.tgz" "$RUNNER_TEMP/palmui-styles-0.1.0.tgz" && npm pack --pack-destination "$RUNNER_TEMP")
       - name: Install workspace dependencies
-        run: npm install --ignore-scripts --no-save "$RUNNER_TEMP/palmui-core-0.1.0.tgz" "$RUNNER_TEMP/palmui-tokens-0.1.0.tgz" "$RUNNER_TEMP/palmui-styles-0.1.0.tgz" "$RUNNER_TEMP/palmui-modal-0.1.0.tgz" "$RUNNER_TEMP/palmui-forms-0.1.0.tgz" "$RUNNER_TEMP/palmui-popover-0.1.0.tgz" "$RUNNER_TEMP/palmui-select-0.1.0.tgz" "$RUNNER_TEMP/palmui-navigation-0.1.0.tgz" "$RUNNER_TEMP/palmui-disclosure-0.1.0.tgz" "$RUNNER_TEMP/palmui-choice-0.1.0.tgz" "$RUNNER_TEMP/palmui-slider-0.1.0.tgz" "$RUNNER_TEMP/palmui-upload-0.1.0.tgz" "$RUNNER_TEMP/palmui-table-0.1.0.tgz" "$RUNNER_TEMP/palmui-feedback-0.1.0.tgz" "$RUNNER_TEMP/palmui-filters-0.1.0.tgz" "$RUNNER_TEMP/shelamkoff-date-picker-0.1.0.tgz" "$RUNNER_TEMP/palmui-cards-0.1.0.tgz" "$RUNNER_TEMP/palmui-color-picker-0.1.0.tgz" "$RUNNER_TEMP/shelamkoff-color-picker-1.0.0.tgz" "$RUNNER_TEMP/palmui-date-picker-0.1.0.tgz" "$RUNNER_TEMP/palmui-booking-0.1.0.tgz" "$RUNNER_TEMP/palmui-carousel-0.1.0.tgz" "$RUNNER_TEMP/shelamkoff-carousel-1.0.0.tgz" "$RUNNER_TEMP/palmui-media-0.1.0.tgz"
+        run: npm install --ignore-scripts --no-save "$RUNNER_TEMP/palmui-core-0.1.0.tgz" "$RUNNER_TEMP/palmui-tokens-0.1.0.tgz" "$RUNNER_TEMP/palmui-styles-0.1.0.tgz" "$RUNNER_TEMP/palmui-modal-0.1.0.tgz" "$RUNNER_TEMP/palmui-forms-0.1.0.tgz" "$RUNNER_TEMP/palmui-popover-0.1.0.tgz" "$RUNNER_TEMP/palmui-select-0.1.0.tgz" "$RUNNER_TEMP/palmui-navigation-0.1.0.tgz" "$RUNNER_TEMP/palmui-disclosure-0.1.0.tgz" "$RUNNER_TEMP/palmui-choice-0.1.0.tgz" "$RUNNER_TEMP/palmui-slider-0.1.0.tgz" "$RUNNER_TEMP/palmui-upload-0.1.0.tgz" "$RUNNER_TEMP/palmui-table-0.1.0.tgz" "$RUNNER_TEMP/palmui-feedback-0.1.0.tgz" "$RUNNER_TEMP/palmui-filters-0.1.0.tgz" "$RUNNER_TEMP/shelamkoff-date-picker-0.1.0.tgz" "$RUNNER_TEMP/palmui-cards-0.1.0.tgz" "$RUNNER_TEMP/palmui-color-picker-0.1.0.tgz" "$RUNNER_TEMP/shelamkoff-color-picker-1.1.0.tgz" "$RUNNER_TEMP/palmui-date-picker-0.1.0.tgz" "$RUNNER_TEMP/palmui-booking-0.1.0.tgz" "$RUNNER_TEMP/palmui-carousel-0.1.0.tgz" "$RUNNER_TEMP/shelamkoff-carousel-2.0.0.tgz" "$RUNNER_TEMP/palmui-media-0.1.0.tgz" "@tabler/icons-vue@3.55.0" "libphonenumber-js@1.13.18" "@zxcvbn-ts/core@4.3.0" "@zxcvbn-ts/language-common@4.2.0" "@zxcvbn-ts/language-en@4.1.2" "@zxcvbn-ts/language-ru@4.1.1" "focus-trap@8.2.5" "imask@7.6.1" "flag-icons@7.6.0"
       - run: npm test
       - run: npx playwright install --with-deps chromium
       - run: npm run test:browser
@@ -196,5 +196,5 @@ jobs:
           mkdir "$RUNNER_TEMP/consumer"
           cd "$RUNNER_TEMP/consumer"
           npm init -y >/dev/null
-          npm install --ignore-scripts "$RUNNER_TEMP/palmui-core-0.1.0.tgz" "$RUNNER_TEMP/palmui-tokens-0.1.0.tgz" "$RUNNER_TEMP/palmui-modal-0.1.0.tgz" "$RUNNER_TEMP/palmui-vue-core-0.1.0.tgz" "$RUNNER_TEMP/palmui-vue-modal-0.1.0.tgz" "$RUNNER_TEMP/palmui-styles-0.1.0.tgz" "$RUNNER_TEMP/palmui-vue-primitives-0.1.0.tgz" "$RUNNER_TEMP/palmui-vue-0.1.0.tgz" "$RUNNER_TEMP/palmui-forms-0.1.0.tgz" "$RUNNER_TEMP/palmui-vue-forms-0.1.0.tgz" "$RUNNER_TEMP/palmui-popover-0.1.0.tgz" "$RUNNER_TEMP/palmui-vue-popover-0.1.0.tgz" "$RUNNER_TEMP/palmui-select-0.1.0.tgz" "$RUNNER_TEMP/palmui-vue-select-0.1.0.tgz" "$RUNNER_TEMP/palmui-navigation-0.1.0.tgz" "$RUNNER_TEMP/palmui-vue-navigation-0.1.0.tgz" "$RUNNER_TEMP/palmui-disclosure-0.1.0.tgz" "$RUNNER_TEMP/palmui-vue-disclosure-0.1.0.tgz" "$RUNNER_TEMP/palmui-choice-0.1.0.tgz" "$RUNNER_TEMP/palmui-vue-choice-0.1.0.tgz" "$RUNNER_TEMP/palmui-slider-0.1.0.tgz" "$RUNNER_TEMP/palmui-vue-slider-0.1.0.tgz" "$RUNNER_TEMP/palmui-upload-0.1.0.tgz" "$RUNNER_TEMP/palmui-vue-upload-0.1.0.tgz" "$RUNNER_TEMP/palmui-table-0.1.0.tgz" "$RUNNER_TEMP/palmui-vue-table-0.1.0.tgz" "$RUNNER_TEMP/palmui-feedback-0.1.0.tgz" "$RUNNER_TEMP/palmui-vue-feedback-0.1.0.tgz" "$RUNNER_TEMP/palmui-filters-0.1.0.tgz" "$RUNNER_TEMP/palmui-vue-filters-0.1.0.tgz" "$RUNNER_TEMP/shelamkoff-date-picker-0.1.0.tgz" "$RUNNER_TEMP/palmui-cards-0.1.0.tgz" "$RUNNER_TEMP/palmui-color-picker-0.1.0.tgz" "$RUNNER_TEMP/shelamkoff-color-picker-1.0.0.tgz" "$RUNNER_TEMP/palmui-vue-cards-0.1.0.tgz" "$RUNNER_TEMP/palmui-vue-color-picker-0.1.0.tgz" "$RUNNER_TEMP/palmui-date-picker-0.1.0.tgz" "$RUNNER_TEMP/palmui-vue-date-picker-0.1.0.tgz" "$RUNNER_TEMP/palmui-booking-0.1.0.tgz" "$RUNNER_TEMP/palmui-vue-booking-0.1.0.tgz" "$RUNNER_TEMP/palmui-carousel-0.1.0.tgz" "$RUNNER_TEMP/shelamkoff-carousel-1.0.0.tgz" "$RUNNER_TEMP/palmui-vue-carousel-0.1.0.tgz" "$RUNNER_TEMP/palmui-media-0.1.0.tgz" "$RUNNER_TEMP/palmui-vue-media-0.1.0.tgz" vue@3.5.45
+          npm install --ignore-scripts "$RUNNER_TEMP/palmui-core-0.1.0.tgz" "$RUNNER_TEMP/palmui-tokens-0.1.0.tgz" "$RUNNER_TEMP/palmui-modal-0.1.0.tgz" "$RUNNER_TEMP/palmui-vue-core-0.1.0.tgz" "$RUNNER_TEMP/palmui-vue-modal-0.1.0.tgz" "$RUNNER_TEMP/palmui-styles-0.1.0.tgz" "$RUNNER_TEMP/palmui-vue-primitives-0.1.0.tgz" "$RUNNER_TEMP/palmui-vue-0.1.0.tgz" "$RUNNER_TEMP/palmui-forms-0.1.0.tgz" "$RUNNER_TEMP/palmui-vue-forms-0.1.0.tgz" "$RUNNER_TEMP/palmui-popover-0.1.0.tgz" "$RUNNER_TEMP/palmui-vue-popover-0.1.0.tgz" "$RUNNER_TEMP/palmui-select-0.1.0.tgz" "$RUNNER_TEMP/palmui-vue-select-0.1.0.tgz" "$RUNNER_TEMP/palmui-navigation-0.1.0.tgz" "$RUNNER_TEMP/palmui-vue-navigation-0.1.0.tgz" "$RUNNER_TEMP/palmui-disclosure-0.1.0.tgz" "$RUNNER_TEMP/palmui-vue-disclosure-0.1.0.tgz" "$RUNNER_TEMP/palmui-choice-0.1.0.tgz" "$RUNNER_TEMP/palmui-vue-choice-0.1.0.tgz" "$RUNNER_TEMP/palmui-slider-0.1.0.tgz" "$RUNNER_TEMP/palmui-vue-slider-0.1.0.tgz" "$RUNNER_TEMP/palmui-upload-0.1.0.tgz" "$RUNNER_TEMP/palmui-vue-upload-0.1.0.tgz" "$RUNNER_TEMP/palmui-table-0.1.0.tgz" "$RUNNER_TEMP/palmui-vue-table-0.1.0.tgz" "$RUNNER_TEMP/palmui-feedback-0.1.0.tgz" "$RUNNER_TEMP/palmui-vue-feedback-0.1.0.tgz" "$RUNNER_TEMP/palmui-filters-0.1.0.tgz" "$RUNNER_TEMP/palmui-vue-filters-0.1.0.tgz" "$RUNNER_TEMP/shelamkoff-date-picker-0.1.0.tgz" "$RUNNER_TEMP/palmui-cards-0.1.0.tgz" "$RUNNER_TEMP/palmui-color-picker-0.1.0.tgz" "$RUNNER_TEMP/shelamkoff-color-picker-1.1.0.tgz" "$RUNNER_TEMP/palmui-vue-cards-0.1.0.tgz" "$RUNNER_TEMP/palmui-vue-color-picker-0.1.0.tgz" "$RUNNER_TEMP/palmui-date-picker-0.1.0.tgz" "$RUNNER_TEMP/palmui-vue-date-picker-0.1.0.tgz" "$RUNNER_TEMP/palmui-booking-0.1.0.tgz" "$RUNNER_TEMP/palmui-vue-booking-0.1.0.tgz" "$RUNNER_TEMP/palmui-carousel-0.1.0.tgz" "$RUNNER_TEMP/shelamkoff-carousel-2.0.0.tgz" "$RUNNER_TEMP/palmui-vue-carousel-0.1.0.tgz" "$RUNNER_TEMP/palmui-media-0.1.0.tgz" "$RUNNER_TEMP/palmui-vue-media-0.1.0.tgz" vue@3.5.47
           node --input-type=module -e "import { useStoreSnapshot, Dialog, Avatar } from '@palmui/vue'; import { Avatar as DirectAvatar } from '@palmui/vue-primitives'; import { Dialog as Direct } from '@palmui/vue-modal'; import { effectScope } from 'vue'; import { createStore } from '@palmui/core'; import assert from 'node:assert/strict'; assert.equal(Dialog,Direct); assert.equal(Avatar,DirectAvatar); const scope=effectScope(); assert.equal(scope.run(()=>useStoreSnapshot(createStore(42))).value,42); scope.stop();"
