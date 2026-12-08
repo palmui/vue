@@ -61,15 +61,15 @@ defineExpose({ focus, select: () => input.value?.select(), input })
           @focus="onFocus" @blur="onBlur" @keydown="onKeydown" @change="emit('change', control.state.value)" />
       </div>
       <div v-if="control.composed.value" ref="domain" class="palm-ui-email-input__domain" :style="dividerStyle">
-        <Select variant="alternative" :model-value="control.selectedDomain.value || null" :options="control.options.value" :nullable="false" :clearable="false" :toggle-select="false"
+        <Select variant="typeahead" :model-value="control.selectedDomain.value || null" :options="control.options.value" :nullable="false" :clearable="false" :toggle-select="false"
           :appearance="props.appearance" :size="props.size" :disabled="props.disabled || props.readonly || !control.options.value.length" :error="invalid()" :aria-label="props.domainLabel" :aria-describedby="description()" placeholder="Домен" @update:model-value="onDomain">
           <template #selection><slot name="domain-selection" :domain="control.selectedDomain.value">@{{ control.selectedDomain.value }}</slot></template>
           <template #option="{ option, isSelected }"><slot name="domain-option" :domain="String(option.raw.value)" :address="`${control.state.value.localPart}@${option.raw.value}`" :selected="isSelected">@{{ option.raw.label }}</slot></template>
         </Select>
       </div>
     </div>
-    <div v-if="suggestions.open.value" class="palm-ui-selectbox palm-ui-email-input__suggestions-host" :class="`palm-ui-field-appearance--${props.appearance}`" data-variant="alternative">
-      <div ref="popup" popover="manual" class="palm-ui-selectbox-dropdown palm-ui-alternative-select-content palm-ui-email-input__suggestions" :style="suggestions.style.value" :data-placement="suggestions.placement.value">
+    <div v-if="suggestions.open.value" class="palm-ui-selectbox palm-ui-email-input__suggestions-host" :class="`palm-ui-field-appearance--${props.appearance}`" data-variant="typeahead">
+      <div ref="popup" popover="manual" class="palm-ui-selectbox-dropdown palm-ui-typeahead-select-content palm-ui-email-input__suggestions" :style="suggestions.style.value" :data-placement="suggestions.placement.value">
         <ul :id="`${id}-suggestions`" class="dropdown-options" role="listbox" :aria-label="props.domainLabel">
           <SelectOption v-for="(item, index) in suggestions.candidates.value" :id="`${id}-suggestion-${index}`" :key="item.domain" :label="item.address"
             :is-highlighted="index === suggestions.highlighted.value" :aria-selected="index === suggestions.highlighted.value" tabindex="-1"
