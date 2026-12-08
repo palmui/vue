@@ -13,7 +13,7 @@ import '@palmui/popover/dropdown-menu.css';
 import '@palmui/date-picker/styles.css';
 ```
 
-Use the compatible @shelamkoff/date-picker 0.1.0 engine described in [Palm UI Date Picker](https://github.com/palmui/date-picker); extended calendar behavior requires its retained compatible archive.
+Use the canonical `@shelamkoff/date-picker` ^0.2.0 engine. All four Vue components delegate editing, validation, form submission, reset and time selection to the native implementation. Server rendering presents a read-only initial field until hydration.
 
 ```vue
 <script setup lang="ts">
@@ -38,7 +38,7 @@ const time = ref<string | null>(null);
 | TimePicker | HH:mm string or null, with time-engine options such as minuteStep. |
 | PeriodPicker | YYYY-MM or YYYY string or null, with precision month/year (month by default). |
 
-All accept name, form, label, appearance, size, radius and typed options. Date/calendar fields also accept format. Calendar fields expose additional accessibility and alignment props. The change event includes the committed value and reason; open(), close() and focus() are exposed methods. Range confirmation keeps a draft until Apply; invalid typed drafts do not replace the committed form value. Use local civil dates, not UTC timestamps, when expressing calendar selections. The exported props, option and change-reason types describe the engine-specific settings.
+All accept name, form, label, appearance, size, radius and typed options. Date/calendar fields also accept format. Calendar fields expose additional accessibility and alignment props. The change event includes the committed value and reason (including `reset`); open(), close() and focus() are exposed methods. Range confirmation keeps a draft until Apply; invalid typed drafts do not replace the committed form value. Use local civil dates, not UTC timestamps, when expressing calendar selections. The exported props, option and change-reason types describe the engine-specific settings.
 
 **Reference:** [date-picker](https://github.com/palmui/palmui.github.io/blob/main/docs/components/date-picker.md) · [Native API](https://github.com/palmui/date-picker)
 
