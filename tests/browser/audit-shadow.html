@@ -15,7 +15,7 @@ import {NavMenu,Tabs,Pagination,TreeView} from '@palmui/vue-navigation';
 import {DataFilters,emptyFilter} from '@palmui/vue-filters';
 let dispose;
 const settle=async()=>{await nextTick();await new Promise(resolve=>requestAnimationFrame(()=>requestAnimationFrame(resolve)));await nextTick()};
-window.mountProbe=async(kind,mode)=>{
+window.mountProbe=async(kind,mode,scrollable=false)=>{
  dispose?.();
  const outer=document.createElement('div');outer.style.cssText='position:fixed;left:20px;top:80px;width:650px;display:block';
  document.body.prepend(outer);
@@ -24,7 +24,10 @@ window.mountProbe=async(kind,mode)=>{
  host.style.cssText='display:block;width:600px;max-width:100%';sibling.textContent='Other control';
  for(const style of document.head.querySelectorAll('style'))root.append(style.cloneNode(true));
  const layout=document.createElement('style');layout.textContent=':host{display:block;color:inherit}main{min-height:40px}';
- root.append(layout,host,sibling);
+ const scroll=document.createElement('div'),space=document.createElement('div');
+ if(scrollable){
+  scroll.style.cssText='height:260px;overflow:auto';space.style.cssText='height:500px;padding-top:100px';space.append(host,sibling);scroll.append(space);root.append(layout,scroll);
+ }else root.append(layout,host,sibling);
  const value=shallowRef(kind==='email'?'Case@ex':kind==='tag'?[]:kind==='tabs'?'a':kind==='pagination'?11:kind==='filters'?emptyFilter():kind==='select'?'a':'abc');
  const variant=shallowRef('default'),expanded=shallowRef(['p']),menuGroups=shallowRef([{id:'g',items:[{id:'one',label:'One'},{id:'two',label:'Two'}]}]);
  const bind=()=>({modelValue:value.value,'onUpdate:modelValue':v=>value.value=v});
@@ -44,7 +47,7 @@ window.mountProbe=async(kind,mode)=>{
  const app=createApp({render:()=>components[kind]()});app.mount(host);
  const find=selector=>host.querySelector(selector);
  const pointer=target=>target.dispatchEvent(new PointerEvent('pointerdown',{bubbles:true,composed:true,cancelable:true}));
- window.probe={root,host,sibling,find,pointer,settle,kind,selections,value:()=>value.value,setValue:v=>value.value=v,setVariant:v=>variant.value=v,setExpanded:v=>expanded.value=v,disableSecond:()=>menuGroups.value=[{id:'g',items:[{id:'one',label:'One'},{id:'two',label:'Two',disabled:true}]}],
+ window.probe={root,host,sibling,scroll,enclosing,find,pointer,settle,kind,selections,value:()=>value.value,setValue:v=>value.value=v,setVariant:v=>variant.value=v,setExpanded:v=>expanded.value=v,disableSecond:()=>menuGroups.value=[{id:'g',items:[{id:'one',label:'One'},{id:'two',label:'Two',disabled:true}]}],
   focus:selector=>find(selector).focus(),click:selector=>find(selector).click(),outside:()=>pointer(document.getElementById('outside')),
   focusSibling:()=>sibling.focus(),pointerSibling:()=>pointer(sibling),
   type:(selector,text)=>{const input=find(selector);input.value=text;input.dispatchEvent(new InputEvent('input',{bubbles:true,composed:true}))}};

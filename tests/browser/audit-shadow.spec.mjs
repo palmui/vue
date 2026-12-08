@@ -70,3 +70,38 @@ for(const mode of ['open','closed']){
   await page.evaluate(()=>window.probe.outside());await expect.poll(opened).toBe(false);
  });
 }
+
+test('Vue search popup follows closed-root scrolling and releases all shadow scroll subscriptions',async({page,context})=>{
+ const session=await context.newCDPSession(page);
+ const rootCounts=async()=>{
+  const counts=[];
+  for(const expression of ['window.probe.root','window.probe.enclosing','document','window']){
+   const {result}=await session.send('Runtime.evaluate',{expression,objectGroup:'shadow-lifecycle'});
+   try {
+    const {listeners}=await session.send('DOMDebugger.getEventListeners',{objectId:result.objectId});
+    counts.push(Object.fromEntries(['pointerdown','focusin','scroll','resize'].map(type=>[type,listeners.filter(listener=>listener.type===type).length])));
+   }finally{await session.send('Runtime.releaseObjectGroup',{objectGroup:'shadow-lifecycle'});}
+  }
+  return counts;
+ };
+ try{
+  await page.evaluate(()=>window.mountProbe('search','closed',true));
+  const baseline=await rootCounts();
+  for(let i=0;i<4;i++){
+   await page.evaluate(()=>{window.probe.focus('input');window.probe.click('input')});
+   const opened=()=>page.evaluate(()=>Boolean(window.probe.find('.palm-ui-search-input__dropdown')?.matches(':popover-open')));
+   await expect.poll(opened).toBe(true);
+   const position=()=>page.evaluate(()=>Number.parseFloat(window.probe.find('.palm-ui-search-input__dropdown').style.top));
+   const initial=await position();
+   await page.evaluate(()=>{window.probe.scroll.scrollTop=window.probe.scroll.scrollTop===0?30:0});
+   await expect.poll(async()=>Math.abs(await position()-initial)).toBeGreaterThan(10);
+   expect((await rootCounts())[0].scroll).toBeGreaterThan(baseline[0].scroll);
+   await page.evaluate(()=>window.probe.pointerSibling());await expect.poll(opened).toBe(false);
+   await expect.poll(rootCounts).toEqual(baseline);
+  }
+  // Retain references solely to measure explicit teardown, not to infer GC.
+  await page.evaluate(async()=>{window.probe.focus('input');window.probe.click('input');await window.probe.settle();window.retainedProbe=window.probe;window.destroyProbe();window.probe=window.retainedProbe;});
+  expect(await rootCounts()).toEqual(baseline);
+  await page.evaluate(()=>{delete window.probe;delete window.retainedProbe});
+ }finally{await session.detach();}
+});

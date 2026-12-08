@@ -69,10 +69,10 @@ export function useSelectPopup(anchor: MaybeRefOrGetter<HTMLElement | null>, ope
     if (cancelled || disposed || !toValue(open)) return
     update()
     const onScroll = (event: Event) => {
-      if (event.target instanceof view.Node && popup?.contains(event.target)) return
+      if (popup && event.composedPath().includes(popup)) return
       update()
     }
-    const stopViewport = listenToViewport(view, update, onScroll, update)
+    const stopViewport = listenToViewport(view, update, onScroll, update, [element])
     const stopVisibility = observeAnchorVisibility(element, () => {
       if (!cancelled && toValue(open)) toValue(options).onAnchorHidden?.()
     })
