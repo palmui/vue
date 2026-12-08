@@ -3,7 +3,7 @@ import '@palmui/tokens/palm.css'
 import '@palmui/styles/index.css'
 import '@palmui/forms/styles.css'
 import '@palmui/navigation/styles.css'
-import {createApp,h,shallowRef} from 'vue'
+import {createApp,h,shallowRef,nextTick} from 'vue'
 import {TreeView} from '@palmui/vue-navigation'
 const nodes=shallowRef([{id:'lazy',label:'Lazy branch',hasChildren:true},{id:'existing',label:'Existing'}])
 const checked=shallowRef([]),requests=[],errors=[]
@@ -11,5 +11,12 @@ const loadChildren=(node,{signal})=>new Promise((resolve,reject)=>requests.push(
 const app=createApp({setup:()=>()=>h(TreeView,{items:nodes.value,label:'Async tree',selectionMode:'check',checkedKeys:checked.value,'onUpdate:checkedKeys':v=>checked.value=v,loadChildren,onLoadError:node=>errors.push(node.id),labels:{loading:'Loading',loadError:'Failed',retry:'Retry'}})})
 app.mount('#app')
 window.api={requests,errors,checked:()=>checked.value,replace:()=>{nodes.value=[{id:'lazy',label:'Replacement',hasChildren:true}]},destroy:()=>app.unmount()}
+window.mountScale=async()=>{
+ const host=document.createElement('div');host.style.cssText='position:fixed;left:20px;top:20px;width:280px';document.body.append(host);
+ const rows=shallowRef(Array.from({length:10000},(_,i)=>({id:i?'r-'+i:'',label:'Scale '+i,disabled:i===9998,description:i%8===0?'Wrapped description for variable height measurements':undefined})));
+ const height=shallowRef(240),scale=createApp({render:()=>h(TreeView,{items:rows.value,label:'Scale tree',searchable:true,virtual:{height:height.value}})});
+ const start=performance.now();scale.mount(host);await nextTick();
+ window.scale={mountMs:performance.now()-start,disableLast:()=>{rows.value=rows.value.map((row,i)=>i===9999?{...row,disabled:true}:row)},resize:width=>host.style.width=width+'px',destroy:()=>{scale.unmount();host.remove();delete window.scale}};
+};
 document.body.dataset.ready='true'
 </script></body></html>

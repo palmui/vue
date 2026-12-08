@@ -26,3 +26,26 @@ test('replacing tree data and unmounting cancel old requests',async({page})=>{
  await page.evaluate(()=>api.requests[1].resolve([{id:'late',label:'Late'}]))
  await expect(page.getByRole('treeitem')).toHaveCount(0)
 })
+
+test('Vue tree windows 10000 rows, preserves offscreen focus and handles empty and disabled keys',async({page})=>{
+ await page.evaluate(()=>window.mountScale());
+ const root=page.getByRole('tree',{name:'Scale tree'}),first=root.getByRole('treeitem',{name:'Scale 0',exact:true}),last=root.getByRole('treeitem',{name:'Scale 9999',exact:true});
+ try {
+  await expect(first).toBeVisible();
+  const initial=await root.getByRole('treeitem').count();
+  await first.focus();await page.keyboard.press('End');await expect(last).toBeFocused();
+  const end=await root.getByRole('treeitem').count(),scroll=await root.evaluate(el=>el.scrollTop);
+  await page.keyboard.press('ArrowUp');const previous=root.getByRole('treeitem',{name:'Scale 9997',exact:true});await expect(previous).toBeFocused();
+  await root.evaluate(el=>el.scrollTop=0);await expect(first).toBeAttached();await expect(previous).toBeFocused();
+  const pinned=await root.getByRole('treeitem').count();
+  await page.keyboard.press('Home');await expect(first).toBeFocused();
+  await page.evaluate(()=>window.scale.resize(180));await expect(first).toBeFocused();
+  await page.keyboard.press('End');await expect(last).toBeFocused();
+  await page.evaluate(()=>window.scale.disableLast());await expect(first).toBeFocused();
+  const metrics={mountMs:await page.evaluate(()=>window.scale.mountMs),initial,end,pinned,scroll};
+  console.log('VUE_TREE_SCALE '+JSON.stringify(metrics));
+  expect(scroll).toBeGreaterThan(100000);
+  for(const key of ['initial','end','pinned'])expect(metrics[key],key).toBeLessThan(60);
+ }finally{await page.evaluate(()=>window.scale?.destroy());}
+ await expect(root).toHaveCount(0);
+});

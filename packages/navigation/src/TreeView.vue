@@ -71,8 +71,14 @@ function loadState(node: TreeNode) {
 const matches = computed(() => filter.value ? filterTree(items, filter.value, childrenFor) : null)
 const rows = computed(() => visibleTreeRows(items, childrenFor, opened.value, matches.value))
 const enabled = computed(() => rows.value.filter(row => !row.node.disabled))
-const tabStop = computed(() => enabled.value.find(row => row.node.id === focused.value)?.node.id
-  ?? enabled.value.find(row => selected.value.has(row.node.id) || checked.value.has(row.node.id))?.node.id
+const enabledIndices = computed(() => new Map(enabled.value.map((row, index) => [row.node.id, index])))
+const firstChildren = computed(() => {
+  const children = new Map<string, TreeRow>()
+  for (const row of enabled.value) if (row.parent !== null && !children.has(row.parent)) children.set(row.parent, row)
+  return children
+})
+const tabStop = computed(() => focused.value !== undefined && enabledIndices.value.has(focused.value) ? focused.value
+  : enabled.value.find(row => selected.value.has(row.node.id) || checked.value.has(row.node.id))?.node.id
   ?? enabled.value[0]?.node.id)
 const checkIndex = computed(() => selectionMode === 'check' ? createTreeCheckIndex(items, childrenFor) : undefined)
 const checkStates = computed(() => checkIndex.value?.getStates(checked.value))
@@ -141,7 +147,7 @@ function select(row: TreeRow) {
   }
 }
 function focusRow(key?: string) {
-  if (!key) return
+  if (key === undefined || !enabledIndices.value.has(key)) return
   focused.value = key
   const focus = () => (tree.value?.getRootNode() as Document | ShadowRoot | undefined)?.getElementById(rowId(key))?.focus()
   if (!virtualHeight.value) { focus(); return }
@@ -156,7 +162,7 @@ function trackActiveRow(event: FocusEvent) {
 watch(rows, async (visible, previous) => {
   const host = tree.value
   const key = activeRow.value
-  if (!host || key === undefined || visible.some(row => row.node.id === key)) return
+  if (!host || key === undefined || visible.some(row => row.node.id === key && !row.node.disabled)) return
   const treeRoot = host.getRootNode() as Document | ShadowRoot
   const previousFocus = treeRoot.activeElement
   if (!host.contains(previousFocus)) return
@@ -165,7 +171,7 @@ watch(rows, async (visible, previous) => {
   await nextTick()
   const active = treeRoot.activeElement
   if (tree.value !== host || (active && active !== previousFocus && active !== host.ownerDocument.body)) return
-  const enabledKeys = new Set(enabled.value.map(row => row.node.id))
+  const enabledKeys = enabledIndices.value
   let parent = parents.get(key)
   while (parent != null && !enabledKeys.has(parent)) parent = parents.get(parent)
   focusRow(parent ?? tabStop.value)
@@ -180,7 +186,8 @@ function clickRow(row: TreeRow) {
 function onKeydown(event: KeyboardEvent, row: TreeRow) {
   if (row.node.disabled || event.target !== event.currentTarget || event.altKey || event.metaKey || event.ctrlKey || event.isComposing || event.defaultPrevented) return
   const rows = enabled.value
-  const index = rows.indexOf(row)
+  const index = enabledIndices.value.get(row.node.id)
+  if (index === undefined) return
   const rtl = tree.value?.ownerDocument.defaultView?.getComputedStyle(tree.value).direction === 'rtl'
   const expandKey = rtl ? 'ArrowLeft' : 'ArrowRight'
   const collapseKey = rtl ? 'ArrowRight' : 'ArrowLeft'
@@ -192,11 +199,11 @@ function onKeydown(event: KeyboardEvent, row: TreeRow) {
     case expandKey:
       if (!row.expanded) setExpanded(row, true)
       else if (loadState(row.node) === 'error') void fetchChildren(row.node)
-      else focusRow(rows.find(child => child.parent === row.node.id)?.node.id)
+      else focusRow(firstChildren.value.get(row.node.id)?.node.id)
       break
     case collapseKey:
       if (row.expanded && !matches.value) setExpanded(row, false)
-      else focusRow(rows.find(parent => parent.node.id === row.parent)?.node.id)
+      else focusRow(row.parent ?? undefined)
       break
     case ' ': select(row); break
     case 'Enter': clickRow(row); break
