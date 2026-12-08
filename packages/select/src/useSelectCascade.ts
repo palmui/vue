@@ -1,4 +1,4 @@
-import { indexCascadePaths, sameSelectValue } from '@palmui/select'
+import { createCascadeIndex, sameSelectValue } from '@palmui/select'
 import { computed, nextTick, onBeforeUnmount, ref, watch, type Ref } from 'vue'
 import type {
   CascadeConfig,
@@ -38,10 +38,10 @@ export function useSelectCascade(
   // ============================================
 
   // Build flat index: value → path from root to node (O(n) once, O(1) lookup)
-  const valuePathMap = computed(() => indexCascadePaths(cascadeOptions.value))
+  const cascadeIndex = computed(() => createCascadeIndex(cascadeOptions.value))
 
   const findPathToValue = (value: SelectValue): CascadeOptionDef[] => {
-    return valuePathMap.value.get(value) ?? []
+    return cascadeIndex.value.getPath(value) ?? []
   }
 
   // ============================================
