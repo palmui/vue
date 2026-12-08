@@ -3,12 +3,15 @@ import '@palmui/tokens/palm.css'
 import '@palmui/styles/index.css'
 import '@palmui/navigation/styles.css'
 import {createApp,h,shallowRef} from 'vue'
-import {Tabs,Pagination} from '@palmui/vue-navigation'
+import {Tabs,Pagination,NavMenu} from '@palmui/vue-navigation'
 const selected=shallowRef('a'),page=shallowRef(4),animated=shallowRef(true)
+const menuItems=shallowRef([{value:'first',label:'First',href:'#first'},{value:'second',label:'Second section',href:'#second'},{value:'third',label:'Third',href:'#third'}]),menuValue=shallowRef(null),menuBreakpoint=shallowRef(0)
 const app=createApp({setup:()=>()=>h('div',{style:'display:grid;gap:24px;width:650px;--palm-tabs-motion-duration:2s;--palm-motion-duration-emphasis:2s'},[
  h(Tabs,{label:'Sections',items:[{value:'a',label:'General'},{value:'b',label:'History'}],modelValue:selected.value,'onUpdate:modelValue':v=>selected.value=v,animateContent:animated.value},{default:({value})=>h('input',{'aria-label':'Field '+value})}),
- h(Pagination,{total:12,modelValue:page.value,'onUpdate:modelValue':v=>page.value=v,animated:animated.value,labels:{previous:'Previous',next:'Next',page:'Page',of:'of'}})
+ h(Pagination,{total:12,modelValue:page.value,'onUpdate:modelValue':v=>page.value=v,animated:animated.value,labels:{previous:'Previous',next:'Next',page:'Page',of:'of'}}),
+ h(NavMenu,{label:'Motion menu',items:menuItems.value,modelValue:menuValue.value,'onUpdate:modelValue':v=>menuValue.value=v,mobileBreakpoint:menuBreakpoint.value,indicator:'pill',delayDuration:0,style:'--palm-nav-menu-motion-duration:400ms'}),
+ h('button',{id:'outside-navigation'},'Outside navigation')
 ])})
-app.mount('#app');window.api={setTab:v=>selected.value=v,setPage:v=>page.value=v,setAnimated:v=>animated.value=v,destroy:()=>app.unmount()}
+app.mount('#app');window.api={setTab:v=>selected.value=v,setPage:v=>page.value=v,setAnimated:v=>animated.value=v,setMenuValue:v=>menuValue.value=v,setMenuBreakpoint:v=>menuBreakpoint.value=v,removeMenuItem:v=>menuItems.value=menuItems.value.filter(item=>item.value!==v),destroy:()=>app.unmount()}
 document.body.dataset.ready='true'
 </script></body></html>

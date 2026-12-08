@@ -23,11 +23,12 @@ const desktopOpen = computed(() => state.ready.value && !state.isMobile.value &&
 const revision = computed(() => JSON.stringify([props.items.map(item => [item.value, item.label]), props.indicator, props.size]))
 const sharedIndicator = computed(() => props.indicator === 'pill' || props.indicator === 'underline')
 const activeTrigger = computed(() => props.indicator === 'underline-reveal' ? state.activeRoot.value?.value : state.indicatorValue.value)
-const { position } = useActiveIndicator(
-  () => sharedIndicator.value ? track.value : null,
-  () => sharedIndicator.value ? state.triggerFor(state.indicatorValue.value) ?? null : null,
+const { position, visible: indicatorVisible } = useActiveIndicator(
+  () => sharedIndicator.value && !state.isMobile.value ? track.value : null,
+  () => sharedIndicator.value && !state.isMobile.value ? state.triggerFor(state.indicatorValue.value) ?? null : null,
   revision,
   '[data-nav-trigger]',
+  true,
 )
 const markerStyle = computed(() => position.value ? { '--palm-nav-x': `${position.value.x}px`, '--palm-nav-y': `${position.value.y}px`, '--palm-nav-width': `${position.value.width}px`, '--palm-nav-height': `${position.value.height}px` } : undefined)
 const anchor = computed(() => props.viewport ? bar.value : state.triggerFor(open.value) ?? null)
@@ -43,7 +44,7 @@ defineExpose({ close: () => { state.close(); mobileOpen.value = false } })
 <template>
   <nav ref="root" class="palm-ui-nav-menu" :class="`palm-ui-nav-menu--${size}`" :aria-label="label" :data-mobile="state.isMobile.value || undefined" :data-indicator="indicator" :data-align="align" :data-underline-origin="underlineOrigin" @pointerleave="state.leave">
     <div ref="bar" class="palm-ui-nav-menu__bar"><div v-if="$slots.brand" class="palm-ui-nav-menu__brand"><slot name="brand" /></div>
-      <ul v-show="!state.isMobile.value" ref="track" class="palm-ui-nav-menu__list" @pointerenter="state.cancel"><li v-if="sharedIndicator" v-show="position" class="palm-ui-nav-menu__indicator" :style="markerStyle" aria-hidden="true"></li>
+      <ul v-show="!state.isMobile.value" ref="track" class="palm-ui-nav-menu__list" @pointerenter="state.cancel"><li v-if="sharedIndicator" v-show="position" class="palm-ui-nav-menu__indicator" :style="markerStyle" :data-indicator-hidden="!indicatorVisible || undefined" aria-hidden="true"></li>
         <li v-for="(item,index) in items" :key="item.value"><component :is="item.panel || !item.href || item.disabled ? 'button' : 'a'" :id="`${id}-trigger-${index}`" :data-nav-trigger="item.value" class="palm-ui-nav-menu__trigger" :class="item.tone === 'danger' && 'palm-ui-nav-entry--danger'" :type="item.panel || !item.href || item.disabled ? 'button' : undefined" :href="!item.panel && !item.disabled ? item.href : undefined" :disabled="item.disabled || undefined" :aria-expanded="item.panel ? open === item.value : undefined" :aria-controls="item.panel ? `${id}-panel` : undefined" :aria-current="!item.panel && (state.effectiveValue.value === item.value) ? 'page' : undefined" :data-active="activeTrigger === item.value || undefined" :target="item.external ? '_blank' : undefined" :rel="item.external ? 'noopener noreferrer' : undefined" @pointerenter="state.enter(item,$event)" @pointerleave="state.leaveTrigger" @keydown="state.triggerKey($event,item)" @click="selectRoot(item,$event)"><slot name="trigger" :item="item" :open="open === item.value"><component :is="item.icon" v-if="item.icon" :size="16" aria-hidden="true" />{{ item.label }}<IconChevronDown v-if="item.panel" :size="13" aria-hidden="true" /><IconArrowUpRight v-else-if="item.external" :size="13" aria-hidden="true" /></slot></component></li>
       </ul>
       <div v-if="$slots.actions && !state.isMobile.value" class="palm-ui-nav-menu__actions" data-nav-actions><slot name="actions" /></div>

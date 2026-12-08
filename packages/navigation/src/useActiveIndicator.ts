@@ -7,21 +7,31 @@ export function useActiveIndicator(
   selected: MaybeRefOrGetter<HTMLElement | null>,
   revision: MaybeRefOrGetter<unknown> = undefined,
   selector = '[role="tab"]',
+  retainPosition = false,
 ) {
   const position = shallowRef<IndicatorRect | null>(null)
+  const visible = shallowRef(false)
   let stop: (() => void) | undefined
   onMounted(() => {
+    let lastHost: HTMLElement | null = null, lastButton: HTMLElement | null = null
+    const reset = () => { lastButton = null; position.value = null; visible.value = false }
     stop = watch(() => [toValue(track), toValue(selected), toValue(revision)] as const, ([host, button], _, onCleanup) => {
-      if (!host || !button) { position.value = null; return }
+      if (host !== lastHost) { lastHost = host; reset() }
+      const target = button ?? (retainPosition ? lastButton : null)
+      if (!host || !target || !host.contains(target)) { reset(); return }
       const view = host.ownerDocument.defaultView
-      if (!view) return
+      if (!view) { reset(); return }
       const viewport = host.parentElement?.classList.contains('palm-ui-tabs-scroll') ? host.parentElement : host
       let frame: number | undefined
       const update = () => {
         frame = undefined
-        revealHorizontalTarget(viewport, button)
-        const next = measureIndicatorRect(host, button)
-        if (!next) { position.value = null; return }
+        // Retained geometry must never scroll the viewport or act as a selection.
+        if (button) revealHorizontalTarget(viewport, button)
+        if (!button && !lastButton) return
+        const next = measureIndicatorRect(host, target)
+        if (!next) { reset(); return }
+        lastButton = target
+        visible.value = !!button
         const previous = position.value
         if (!previous || Object.keys(next).some(key => Math.abs(next[key as keyof IndicatorRect] - previous[key as keyof IndicatorRect]) > .1)) position.value = next
       }
@@ -36,5 +46,5 @@ export function useActiveIndicator(
     }, { immediate: true, flush: 'post' })
   })
   onScopeDispose(() => stop?.())
-  return { position: readonly(position) }
+  return { position: readonly(position), visible: readonly(visible) }
 }
