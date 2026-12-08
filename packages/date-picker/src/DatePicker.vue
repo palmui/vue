@@ -11,7 +11,7 @@ const props = defineProps<DatePickerProps<Mode>>()
 const model = defineModel<DatePickerValue<Mode>>()
 const emit = defineEmits<{ change: [value: DatePickerValue<Mode>, reason: NativePickerChangeReason] }>()
 const { host, ready, open, close, focus } = useNativePickerField<CalendarSelectionValue, NativeDatePickerFieldOptions>(
-  () => ({ ...props }), () => model.value, mountDatePickerField,
+  () => ({ name: props.name, form: props.form, label: props.label, appearance: props.appearance, size: props.size, radius: props.radius, options: props.options, format: props.format }), () => model.value, mountDatePickerField,
   (value, reason) => { const selected = value as DatePickerValue<Mode>; model.value = selected; emit('change', selected, reason) },
 )
 const fallback = computed(() => {

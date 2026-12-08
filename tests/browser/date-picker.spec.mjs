@@ -1,5 +1,5 @@
 import {test,expect} from '@playwright/test';
-test.use({timezoneId:'America/New_York'});
+test.use({timezoneId:'America/New_York',viewport:{width:1280,height:1200}});
 test.beforeEach(async({page})=>{await page.goto('/tests/browser/date-picker.html');await expect(page.locator('body')).toHaveAttribute('data-ready','true');});
 test('Vue uses normalized native values, synchronous form commit and reset',async({page})=>{
  const input=page.getByRole('combobox',{name:'Time'});await expect(input).toHaveValue('09:30');
@@ -18,7 +18,9 @@ test('Vue calendar time preserves the later DST fold',async({page})=>{
  await expect.poll(()=>page.evaluate(()=>window.api.date.value.toISOString())).toBe('2024-11-03T06:31:00.000Z');
 });
 test('Vue range confirmation is committed once and unmount releases native controls',async({page})=>{
- const input=page.getByRole('combobox',{name:'Range'});await input.press('ArrowDown');
+ const errors=[];page.on('pageerror',error=>errors.push(error.message));
+ const input=page.getByRole('combobox',{name:'Range'});await input.scrollIntoViewIfNeeded();await input.focus();await input.press('ArrowDown');
+ await expect(input).toHaveAttribute('aria-expanded','true').catch(error=>{throw new Error(error.message+'; browser errors: '+errors.join('; '));});
  await page.getByRole('button',{name:'Last 7 days',exact:true}).click();
  expect(await page.evaluate(()=>new FormData(document.querySelector('#form')).get('range'))).toBe('');
  await page.getByRole('button',{name:'Apply',exact:true}).click();

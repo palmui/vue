@@ -8,7 +8,7 @@ const props = defineProps<TimePickerProps>()
 const model = defineModel<string | null>()
 const emit = defineEmits<{ change: [value: string | null, reason: NativePickerChangeReason] }>()
 const { host, ready, open, close, focus } = useNativePickerField<string | null, NativeTimePickerFieldOptions>(
-  () => ({ ...props }), () => model.value, mountTimePickerField,
+  () => ({ name: props.name, form: props.form, label: props.label, appearance: props.appearance, size: props.size, radius: props.radius, options: props.options }), () => model.value, mountTimePickerField,
   (value, reason) => { const selected = value; model.value = selected; emit('change', selected, reason) },
 )
 const fallback = model

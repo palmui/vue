@@ -8,7 +8,7 @@ const props = defineProps<PeriodPickerProps>()
 const model = defineModel<string | null>()
 const emit = defineEmits<{ change: [value: string | null, reason: NativePickerChangeReason] }>()
 const { host, ready, open, close, focus } = useNativePickerField<string | null, NativePeriodPickerFieldOptions>(
-  () => ({ ...props }), () => model.value, mountPeriodPickerField,
+  () => ({ name: props.name, form: props.form, label: props.label, appearance: props.appearance, size: props.size, radius: props.radius, options: props.options }), () => model.value, mountPeriodPickerField,
   (value, reason) => { const selected = value; model.value = selected; emit('change', selected, reason) },
 )
 const fallback = model

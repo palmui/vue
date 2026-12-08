@@ -11,7 +11,7 @@ const props = defineProps<CalendarDatePickerProps>()
 const model = defineModel<CalendarSelectionValue>()
 const emit = defineEmits<{ change: [value: CalendarSelectionValue, reason: NativePickerChangeReason] }>()
 const { host, ready, open, close, focus } = useNativePickerField<CalendarSelectionValue, NativeCalendarDatePickerFieldOptions>(
-  () => ({ ...props }), () => model.value, mountCalendarDatePickerField,
+  () => ({ name: props.name, form: props.form, label: props.label, appearance: props.appearance, size: props.size, radius: props.radius, options: props.options, format: props.format, id: props.id, ariaLabel: props.ariaLabel, ariaLabelledby: props.ariaLabelledby, describedBy: props.describedBy, invalid: props.invalid, align: props.align }), () => model.value, mountCalendarDatePickerField,
   (value, reason) => { const selected = value; model.value = selected; emit('change', selected, reason) },
 )
 const fallback = computed(() => formatSelectionText(normalizeCalendarSelection(model.value, props.options?.mode ?? 'single'), resolveDateFormat(props.format ?? 'locale', props.options?.locale)))
