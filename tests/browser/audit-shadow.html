@@ -9,7 +9,7 @@ import '@palmui/filters/styles.css';
 import '@palmui/modal/styles.css';
 import {createApp,h,shallowRef,nextTick} from 'vue';
 import {SearchInput,EmailInput,TagInput} from '@palmui/vue-forms';
-import {DropdownMenu} from '@palmui/vue-popover';
+import {DropdownMenu,Link} from '@palmui/vue-popover';
 import {Select} from '@palmui/vue-select';
 import {NavMenu,Tabs,Pagination,TreeView} from '@palmui/vue-navigation';
 import {DataFilters,emptyFilter} from '@palmui/vue-filters';
@@ -33,6 +33,7 @@ window.mountProbe=async(kind,mode,scrollable=false)=>{
  const bind=()=>({modelValue:value.value,'onUpdate:modelValue':v=>value.value=v});
  const selections=[];
  const components={
+  link:()=>h(Link,{href:'/docs',preview:true,previewLabels:{preview:'Preview',copy:'Copy'}},{default:()=> 'Docs'}),
   search:()=>h(SearchInput,{...bind(),label:'Search',dropdownLabel:'Results'},{dropdown:()=>h('button',{id:'result'},'Result')}),
   email:()=>h(EmailInput,{...bind(),label:'Email',domains:['example.com','example.net']}),
   tag:()=>h(TagInput,{...bind(),label:'Tags',suggestions:['Alpha','Beta'],addOnBlur:false}),

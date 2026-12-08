@@ -1,5 +1,6 @@
 <script setup lang="ts">
 import { computed, onScopeDispose, shallowRef, useId, useTemplateRef, watch } from 'vue'
+import { listenOutsideInteraction } from '@palmui/core'
 import { IconArrowUpRight, IconCheck, IconCopy, IconLink, IconWorld } from '@tabler/icons-vue'
 import { linkPreviewLabels, type LinkPreviewLabels } from './link.types.js'
 import { useAnchoredPopover } from './useAnchoredPopover.js'
@@ -69,7 +70,7 @@ function onLeave(event: PointerEvent) {
   if (!pinned && open.value) {
     timer = setTimeout(() => {
       const popup = panel.value
-      if (!anchor?.matches(':focus-visible') && !popup?.contains(popup.ownerDocument.activeElement)) close()
+      if (!anchor?.matches(':focus-visible') && !popup?.contains((popup.getRootNode() as Document | ShadowRoot).activeElement)) close()
     }, 240)
   }
 }
@@ -110,32 +111,24 @@ watch(() => anchor, (element, _, onCleanup) => {
   })
 }, { immediate: true })
 
-watch(open, (visible, _, onCleanup) => {
-  if (!visible || !anchor) return
-  const doc = anchor.ownerDocument
-  const dismissOutside = (event: Event) => {
-    const path = event.composedPath()
-    if (![anchor, trigger.value, panel.value].some(element => element && path.includes(element))) close()
-  }
+watch([open, () => anchor, trigger, panel], ([visible, element, button, popup], _, onCleanup) => {
+  if (!visible || !element?.isConnected || !button?.isConnected || !popup?.isConnected) return
+  const doc = element.ownerDocument
   const dismissOnEscape = (event: KeyboardEvent) => {
-    if (event.key !== 'Escape' || !open.value) return
+    if (event.key !== 'Escape' || event.defaultPrevented || !open.value) return
     event.preventDefault()
     event.stopPropagation()
-    if (panel.value?.contains(doc.activeElement)) {
-      const opener = trigger.value?.getClientRects().length ? trigger.value : anchor
-      opener?.focus({ preventScroll: true })
+    if (popup.contains((popup.getRootNode() as Document | ShadowRoot).activeElement)) {
+      const opener = button.getClientRects().length ? button : element
+      opener.focus({ preventScroll: true })
     }
     close()
   }
-  doc.addEventListener('pointerdown', dismissOutside, true)
-  doc.addEventListener('focusin', dismissOutside, true)
+  const stop = listenOutsideInteraction([element, button, popup], close)
+  onCleanup(stop)
   doc.addEventListener('keydown', dismissOnEscape, true)
-  onCleanup(() => {
-    doc.removeEventListener('pointerdown', dismissOutside, true)
-    doc.removeEventListener('focusin', dismissOutside, true)
-    doc.removeEventListener('keydown', dismissOnEscape, true)
-  })
-})
+  onCleanup(() => doc.removeEventListener('keydown', dismissOnEscape, true))
+}, { flush: 'post' })
 onScopeDispose(cancelTimer)
 </script>
 

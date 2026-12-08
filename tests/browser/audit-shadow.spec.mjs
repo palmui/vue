@@ -105,3 +105,23 @@ test('Vue search popup follows closed-root scrolling and releases all shadow scr
   await page.evaluate(()=>{delete window.probe;delete window.retainedProbe});
  }finally{await session.detach();}
 });
+
+for (const mode of ['open','closed']) {
+ test('Vue link preview distinguishes inside focus and restores the opener in '+mode+' nested roots',async({page})=>{
+  await page.evaluate(mode=>window.mountProbe('link',mode),mode);
+  const expanded=()=>page.evaluate(()=>window.probe.find('.palm-ui-link-preview__trigger')?.getAttribute('aria-expanded'));
+  const trigger='.palm-ui-link-preview__trigger',copy='.palm-ui-link-preview__copy';
+  await page.evaluate(selector=>window.probe.click(selector),trigger);
+  await expect.poll(expanded).toBe('true');
+  await page.evaluate(selector=>{const p=window.probe;p.pointer(p.find(selector));p.focus(selector)},copy);
+  await expect.poll(expanded).toBe('true');
+  await expect.poll(()=>page.evaluate(selector=>window.probe.root.activeElement===window.probe.find(selector),copy)).toBe(true);
+  await page.keyboard.press('Escape');
+  await expect.poll(expanded).toBe('false');
+  await expect.poll(()=>page.evaluate(selector=>window.probe.root.activeElement===window.probe.find(selector),trigger)).toBe(true);
+  await page.evaluate(selector=>window.probe.click(selector),trigger);await expect.poll(expanded).toBe('true');
+  await page.evaluate(()=>window.probe.pointerSibling());await expect.poll(expanded).toBe('false');
+  await page.evaluate(selector=>window.probe.click(selector),trigger);await expect.poll(expanded).toBe('true');
+  await page.evaluate(()=>window.probe.outside());await expect.poll(expanded).toBe('false');
+ });
+}
