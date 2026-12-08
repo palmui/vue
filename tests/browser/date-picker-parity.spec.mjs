@@ -38,7 +38,7 @@ test.beforeEach(async({page})=>{
  await expect(page.locator('body')).toHaveAttribute('data-ready','true');
 });
 
-for(const kind of ['date','calendar','time','period']){
+for(const kind of ['date','calendar','time','period','datetime-wheel','datetime-calendar']){
  for(const state of ['field','inline','popup','invalid']){
   if(state==='invalid'&&kind==='calendar')continue;
   test('native and Vue '+kind+' '+state+' match geometry and pixels',async({page},testInfo)=>{

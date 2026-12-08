@@ -12,6 +12,8 @@ const host=document.querySelector('#host');
 const now=()=>new Date(2026,6,14,12);
 const constructors={
  date:[DatePicker,mountDatePickerField],
+ 'datetime-wheel':[DatePicker,mountDatePickerField],
+ 'datetime-calendar':[DatePicker,mountDatePickerField],
  calendar:[CalendarDatePicker,mountCalendarDatePickerField],
  time:[TimePicker,mountTimePickerField],
  period:[PeriodPicker,mountPeriodPickerField],
@@ -20,10 +22,11 @@ let release=()=>{};
 window.mountParity=async(kind,renderer,state)=>{
  release();host.replaceChildren();
  const [component,mount]=constructors[kind];
- const value=kind==='date'?new Date(2026,6,14):kind==='calendar'?{start:new Date(2026,6,8),end:new Date(2026,6,14)}:kind==='time'?'09:30':'2026-07';
+ const dateTime=kind.startsWith('datetime-');
+ const value=dateTime?new Date(2026,6,14,9,30):kind==='date'?new Date(2026,6,14):kind==='calendar'?{start:new Date(2026,6,8),end:new Date(2026,6,14)}:kind==='time'?'09:30':'2026-07';
  const shared={locale:'en-US',inline:state==='inline',clearable:true};
- const options=kind==='date'?{...shared,view:'wheel',now}:kind==='calendar'?{...shared,mode:'range',months:2,now,confirm:true,presets:true}:kind==='time'?{...shared,minuteStep:15,now}: {...shared,precision:'month'};
- const props={name:kind,label:kind[0].toUpperCase()+kind.slice(1),options,...((kind==='date'||kind==='calendar')?{format:'iso'}:{})};
+ const options=dateTime?{...shared,view:kind==='datetime-wheel'?'wheel':'calendar',enableTime:true,minuteStep:15,now,minDate:new Date(2026,6,14,8,15),maxDate:new Date(2026,6,16,18,30)}:kind==='date'?{...shared,view:'wheel',now}:kind==='calendar'?{...shared,mode:'range',months:2,now,confirm:true,presets:true}:kind==='time'?{...shared,minuteStep:15,now}: {...shared,precision:'month'};
+ const props={name:kind,label:kind[0].toUpperCase()+kind.slice(1),options,...((dateTime||kind==='date'||kind==='calendar')?{format:'iso'}:{})};
  if(renderer==='vue'){
    const app=createApp({render:()=>h(component,{...props,modelValue:value})});
    app.mount(host);release=()=>app.unmount();await nextTick();
