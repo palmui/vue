@@ -70,7 +70,7 @@ jobs:
       - uses: actions/checkout@11bd71901bbe5b1630ceea73d27597364c9af683
         with:
           repository: palmui/choice
-          ref: b17b235be106901190016dde456ea0766919c1d7
+          ref: 7856bf8328f28a56da565b33b092597b065c23ff
           path: .dependencies/choice
           persist-credentials: false
       - uses: actions/checkout@11bd71901bbe5b1630ceea73d27597364c9af683
