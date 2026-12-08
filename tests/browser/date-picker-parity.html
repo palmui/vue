@@ -1,0 +1,38 @@
+<!doctype html>
+<html lang="en" data-palm-theme="midnight">
+<head><meta charset="utf-8"><title>Date picker parity</title><style>body{margin:0;padding:16px}#host{width:min(420px,100%)}.palm-ui-date-picker{box-sizing:border-box}</style></head>
+<body><main id="host"></main>
+<script type="module">
+import {createApp,h,nextTick} from 'vue';
+import {DatePicker,CalendarDatePicker,TimePicker,PeriodPicker} from '@palmui/vue-date-picker';
+import {mountDatePickerField,mountCalendarDatePickerField,mountTimePickerField,mountPeriodPickerField} from '@palmui/date-picker';
+import '@palmui/tokens/palm.css';import '@palmui/styles/index.css';import '@palmui/popover/dropdown-menu.css';import '@palmui/date-picker/styles.css';
+
+const host=document.querySelector('#host');
+const now=()=>new Date(2026,6,14,12);
+const constructors={
+ date:[DatePicker,mountDatePickerField],
+ calendar:[CalendarDatePicker,mountCalendarDatePickerField],
+ time:[TimePicker,mountTimePickerField],
+ period:[PeriodPicker,mountPeriodPickerField],
+};
+let release=()=>{};
+window.mountParity=async(kind,renderer,state)=>{
+ release();host.replaceChildren();
+ const [component,mount]=constructors[kind];
+ const value=kind==='date'?new Date(2026,6,14):kind==='calendar'?{start:new Date(2026,6,8),end:new Date(2026,6,14)}:kind==='time'?'09:30':'2026-07';
+ const shared={locale:'en-US',inline:state==='inline',clearable:true};
+ const options=kind==='date'?{...shared,view:'wheel',now}:kind==='calendar'?{...shared,mode:'range',months:2,now,confirm:true,presets:true}:kind==='time'?{...shared,minuteStep:15,now}: {...shared,precision:'month'};
+ const props={name:kind,label:kind[0].toUpperCase()+kind.slice(1),options,...((kind==='date'||kind==='calendar')?{format:'iso'}:{})};
+ if(renderer==='vue'){
+   const app=createApp({render:()=>h(component,{...props,modelValue:value})});
+   app.mount(host);release=()=>app.unmount();await nextTick();
+ }else{
+   const binding=mount(host,{...props,value});release=()=>binding.destroy();
+ }
+ await document.fonts.ready;
+ await new Promise(resolve=>requestAnimationFrame(()=>requestAnimationFrame(resolve)));
+};
+window.releaseParity=()=>{release();host.replaceChildren();};
+document.body.dataset.ready='true';
+</script></body></html>
