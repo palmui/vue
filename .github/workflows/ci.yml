@@ -28,7 +28,7 @@ jobs:
       - uses: actions/checkout@11bd71901bbe5b1630ceea73d27597364c9af683
         with:
           repository: palmui/modal
-          ref: 788d9e863e565473815b235cd1da55ae96e8dcdd
+          ref: 5990010869cee26acc428ae4286193e53f81a1f2
           path: .dependencies/modal
           persist-credentials: false
       - uses: actions/checkout@11bd71901bbe5b1630ceea73d27597364c9af683

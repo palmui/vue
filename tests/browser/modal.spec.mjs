@@ -97,3 +97,37 @@ test('native close is reconciled when a controlled owner ignores the update', as
   await expect(page.locator('dialog')).not.toHaveAttribute('open', '');
   expect(await page.evaluate(() => document.body.style.getPropertyValue('overflow-y'))).toBe('');
 });
+
+for (const reason of ['programmatic', 'button']) {
+ test('Vue modal service shares concurrent close intent: '+reason, async ({page}) => {
+  await page.evaluate(reason=>{
+    window.mountService();
+    window.modalGuardCalls=[];
+    window.concurrentModal=window.serviceApi.service.open({
+      title:'Concurrent close',content:'Pending approval',
+      beforeClose:context=>{
+        window.modalGuardCalls.push(context.reason);
+        return new Promise(resolve=>{window.approveModal=resolve});
+      }
+    });
+    window.requestModalClose=()=>{
+      const service=window.serviceApi.service,handle=window.concurrentModal;
+      const first=reason==='button'?service.cancel(handle.id):handle.close(42);
+      const rest=Array.from({length:100},(_,i)=>i%2===0?service.cancel(handle.id):handle.close(99));
+      window.modalRequest=first;
+      return rest.every(request=>request===first);
+    };
+  },reason);
+  const dialog=page.getByRole('dialog',{name:'Concurrent close'});
+  await expect(dialog).toHaveAttribute('data-state','open');
+  expect(await page.evaluate(()=>window.requestModalClose())).toBe(true);
+  await expect.poll(()=>page.evaluate(()=>window.modalGuardCalls)).toEqual([reason]);
+  await expect(dialog.locator('.palm-ui-dialog__panel')).toHaveAttribute('aria-busy','true');
+  await page.evaluate(()=>window.approveModal(true));
+  expect(await page.evaluate(()=>window.modalRequest)).toBe(true);
+  expect(await page.evaluate(()=>window.concurrentModal.closed)).toEqual({reason,value:reason==='programmatic'?42:undefined});
+  await expect(dialog).toHaveCount(0);
+  expect(await page.evaluate(()=>document.body.style.getPropertyValue('overflow-y'))).toBe('');
+  await page.evaluate(()=>window.serviceApi.destroy());
+ });
+}
