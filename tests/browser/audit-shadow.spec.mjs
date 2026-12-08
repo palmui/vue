@@ -47,11 +47,11 @@ for(const mode of ['open','closed']){
   await mount(page,'tabs');await page.evaluate(()=>window.probe.focus('input'));
   await page.evaluate(()=>window.probe.setValue('b'));
   await expect.poll(()=>page.evaluate(()=>window.probe.root.activeElement?.getAttribute('data-value'))).toBe('b');
-  await mount(page,'tree');await page.evaluate(()=>window.probe.focus('[data-tree-key="p"]'));
+  await mount(page,'tree');await page.evaluate(()=>window.probe.focus('[data-tree-key="p"] [role="treeitem"]'));
   await page.keyboard.press('ArrowDown');
-  await expect.poll(()=>page.evaluate(()=>window.probe.root.activeElement?.getAttribute('data-tree-key'))).toBe('c');
+  await expect.poll(()=>page.evaluate(()=>window.probe.root.activeElement?.closest('[data-tree-key]')?.getAttribute('data-tree-key'))).toBe('c');
   await page.evaluate(()=>window.probe.setExpanded([]));
-  await expect.poll(()=>page.evaluate(()=>window.probe.root.activeElement?.getAttribute('data-tree-key'))).toBe('p');
+  await expect.poll(()=>page.evaluate(()=>window.probe.root.activeElement?.closest('[data-tree-key]')?.getAttribute('data-tree-key'))).toBe('p');
  });
  test('Vue pagination restores focus when the next button becomes disabled in '+mode+' nested shadow roots',async({page})=>{
   await mount(page,'pagination');await page.evaluate(()=>{window.probe.focus('button[data-direction=next]');window.probe.click('button[data-direction=next]')});
