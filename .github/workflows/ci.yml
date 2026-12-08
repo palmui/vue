@@ -58,19 +58,19 @@ jobs:
       - uses: actions/checkout@11bd71901bbe5b1630ceea73d27597364c9af683
         with:
           repository: palmui/navigation
-          ref: a5f52e43ab3a2068983e7ac61129211d4724137a
+          ref: 765168cf16cb5ba50aa4a8cf50258571c3f7a4bd
           path: .dependencies/navigation
           persist-credentials: false
       - uses: actions/checkout@11bd71901bbe5b1630ceea73d27597364c9af683
         with:
           repository: palmui/disclosure
-          ref: 793ab193635de85e3594d9df971d4c464339c1c7
+          ref: e533f2d5d7e14dfe0f83f4adf4ddaab47d3e6627
           path: .dependencies/disclosure
           persist-credentials: false
       - uses: actions/checkout@11bd71901bbe5b1630ceea73d27597364c9af683
         with:
           repository: palmui/choice
-          ref: 7856bf8328f28a56da565b33b092597b065c23ff
+          ref: b17b235be106901190016dde456ea0766919c1d7
           path: .dependencies/choice
           persist-credentials: false
       - uses: actions/checkout@11bd71901bbe5b1630ceea73d27597364c9af683
@@ -106,13 +106,13 @@ jobs:
       - uses: actions/checkout@11bd71901bbe5b1630ceea73d27597364c9af683
         with:
           repository: palmui/cards
-          ref: 432ae6df3ec75dc778c4e8b6b5e993e45f924aa7
+          ref: 763425b110eb34b6735e975aecf97cb4239cd85b
           path: .dependencies/cards
           persist-credentials: false
       - uses: actions/checkout@11bd71901bbe5b1630ceea73d27597364c9af683
         with:
           repository: palmui/color-picker
-          ref: c946633c4b1309cc4808c1255f42896a2044c15e
+          ref: 34f5a5f093760e2f9ed7703cc20995bc37d4468f
           path: .dependencies/color-picker
           persist-credentials: false
       - uses: actions/checkout@11bd71901bbe5b1630ceea73d27597364c9af683
