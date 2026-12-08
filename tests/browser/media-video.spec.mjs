@@ -61,3 +61,36 @@ for(const variant of ['feature','embed','publication']){
     await expect(page.locator('.palm-ui-video-card')).toHaveCount(0)
   })
 }
+
+for (const mode of ['open','closed']) {
+ test('Vue video embed restores focus after playback and source changes in '+mode+' nested roots',async({page})=>{
+  await page.evaluate(mode=>mountVideo('embed',{src:'https://youtu.be/jNQXAC9IVRw',title:'Preview',active:false},true,mode),mode);
+  const play=()=>page.evaluate(()=>api.host.querySelector('.palm-ui-video-embed__play:not([inert])').click());
+  const playerFocused=()=>page.evaluate(()=>api.root.activeElement?.localName==='iframe');
+  const coverFocused=()=>page.evaluate(()=>api.root.activeElement===api.host.querySelector('.palm-ui-video-embed__play:not([inert])'));
+  try{
+   await play();await expect.poll(playerFocused).toBe(true);
+   await page.evaluate(()=>api.update({active:false}));await expect.poll(coverFocused).toBe(true);
+   await play();await expect.poll(playerFocused).toBe(true);
+   await page.evaluate(()=>api.update({src:'https://youtu.be/dQw4w9WgXcQ'}));await expect.poll(coverFocused).toBe(true);
+   await play();await expect.poll(playerFocused).toBe(true);
+   await page.evaluate(()=>{api.sibling.focus();api.update({active:false})});
+   await expect.poll(()=>page.evaluate(()=>api.root.activeElement===api.sibling)).toBe(true);
+  }finally{await page.evaluate(()=>api.destroy());}
+ });
+ test('Vue playlist restores focus after row reorder, removal and empty state in '+mode+' nested roots',async({page})=>{
+  const items=[{id:'a',title:'Alpha',src:'/a.mp4'},{id:'b',title:'Beta',src:'/b.mp4'}];
+  await page.evaluate(([items,mode])=>mountVideo('playlist',{items,defaultValue:'b'},true,mode),[items,mode]);
+  try{
+   await page.evaluate(()=>{window.originalRow=api.host.querySelectorAll('.palm-ui-video-playlist__row')[1];window.originalRow.focus()});
+   await page.evaluate(items=>api.update({items:[...items].reverse()}),items);
+   await expect.poll(()=>page.evaluate(()=>api.root.activeElement===window.originalRow&&api.host.querySelector('.palm-ui-video-playlist__row')===window.originalRow)).toBe(true);
+   await page.evaluate(items=>api.update({items:[items[0]]}),items);
+   await expect.poll(()=>page.evaluate(()=>api.root.activeElement===api.host.querySelector('.palm-ui-video-playlist__row'))).toBe(true);
+   await page.evaluate(()=>api.update({items:[]}));
+   await expect.poll(()=>page.evaluate(()=>api.root.activeElement===api.host.querySelector('h2'))).toBe(true);
+   await page.evaluate(items=>{api.sibling.focus();api.update({items})},items);
+   await expect.poll(()=>page.evaluate(()=>api.root.activeElement===api.sibling)).toBe(true);
+  }finally{await page.evaluate(()=>{api.destroy();delete window.originalRow});}
+ });
+}

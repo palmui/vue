@@ -3,6 +3,7 @@ import { computed, nextTick, shallowRef, useId, useTemplateRef, watch } from 'vu
 import { IconClock, IconEye, IconPlayerPlayFilled } from '@tabler/icons-vue'
 import { Dialog } from '@palmui/vue-modal'
 import VideoEmbed from './VideoEmbed.vue'
+import { localActiveElement, focusIsLost } from './focus.js'
 import { videoCardPresentation, type VideoCardProps, type VideoEmbedProps } from '@palmui/media'
 
 const props = defineProps<VideoCardProps>()
@@ -66,7 +67,7 @@ watch([() => props.src, () => props.provider, () => props.mode ?? 'native', () =
 function requestPlayback(active: boolean) {
   if (active && presentation.value.playback === 'dialog') {
     if (!dialogOpen.value) {
-      const current = card.value?.ownerDocument.activeElement
+      const current = card.value ? localActiveElement(card.value) : null
       const view = card.value?.ownerDocument.defaultView
       opener = view && current instanceof view.HTMLElement ? current : null
       dialogOpen.value = true
@@ -96,9 +97,8 @@ function afterDialogClose() {
   void nextTick(() => {
     const root = card.value
     if (!root || dialogOpen.value) return
-    const document = root.ownerDocument
-    const focused = document.activeElement
-    if (focused && focused !== document.body && focused !== document.documentElement && focused !== root && !focused.closest('.palm-ui-video-card__dialog')) return
+    const focused = localActiveElement(root)
+    if (!focusIsLost(root) && focused !== root && !focused?.closest('.palm-ui-video-card__dialog')) return
     const target = root.querySelector<HTMLElement>('button.palm-ui-video-card__tile-icon, button.palm-ui-video-card__trigger, button.palm-ui-video-card__watch, .palm-ui-video-embed__play:not([inert])') ?? root
     target.focus({ preventScroll: true })
   })

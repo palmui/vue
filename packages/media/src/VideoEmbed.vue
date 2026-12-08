@@ -2,6 +2,7 @@
 import { computed, nextTick, shallowRef, useTemplateRef, watch } from 'vue'
 import { IconLoader2, IconPlayerPlayFilled } from '@tabler/icons-vue'
 import VideoEmbedPlayer from './VideoEmbedPlayer.vue'
+import { localActiveElement, focusIsLost } from './focus.js'
 import { formatVideoDuration, resolveVideoSource, type VideoEmbedProps, type VideoEmbedProvider } from '@palmui/media'
 
 const { src, mode = 'native', provider, title, showTitle = false, poster, duration, ratio = '16:9', labels } = defineProps<VideoEmbedProps>()
@@ -27,12 +28,16 @@ function resetPlayer() {
   focusPlayer.value = false
 }
 
-watch(active, value => {
+watch(active, (value, _, onCleanup) => {
   if (value) return
   const root = figure.value
-  const restore = Boolean(root && root.contains(root.ownerDocument.activeElement))
+  const restore = Boolean(root && root.contains(localActiveElement(root)))
   resetPlayer()
-  if (restore) void nextTick(() => trigger.value?.focus({ preventScroll: true }))
+  let cancelled = false
+  onCleanup(() => { cancelled = true })
+  if (restore && root) void nextTick(() => {
+    if (!cancelled && figure.value === root && !active.value && focusIsLost(root)) trigger.value?.focus({ preventScroll: true })
+  })
 }, { flush: 'sync' })
 watch([() => source.value?.src, () => source.value?.provider, () => mode], () => {
   resetPlayer()
@@ -43,7 +48,7 @@ watch(posterSrc, () => { posterFailed.value = false })
 
 function rememberTriggerFocus() {
   const button = trigger.value
-  focusPlayer.value = Boolean(button && button.ownerDocument.activeElement === button)
+  focusPlayer.value = Boolean(button && localActiveElement(button) === button)
 }
 
 function activate() {

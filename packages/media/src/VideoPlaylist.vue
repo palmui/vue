@@ -1,5 +1,6 @@
 <script setup lang="ts">
-import { computed, reactive, shallowRef, useId, useTemplateRef, watch } from 'vue'
+import { computed, nextTick, reactive, shallowRef, useId, useTemplateRef, watch } from 'vue'
+import { localActiveElement, focusIsLost } from './focus.js'
 import { IconMovie, IconPlayerPlayFilled } from '@tabler/icons-vue'
 import VideoEmbed from './VideoEmbed.vue'
 import { activeVideoItem, videoPlaylistRows, videoPlaylistCountLabel, revealVideoPlaylistRow, type VideoPlaylistProps, type VideoEmbedProps } from '@palmui/media'
@@ -9,6 +10,8 @@ const emit = defineEmits<{ 'update:modelValue': [id: string] }>()
 const localSelection = shallowRef(props.defaultValue)
 const headingId = useId()
 const list = useTemplateRef<HTMLUListElement>('list')
+const root = useTemplateRef<HTMLElement>('root')
+const heading = useTemplateRef<HTMLHeadingElement>('heading')
 const failedThumbnails = reactive(new Set<string>())
 
 const rows = computed(() => videoPlaylistRows(props.items))
@@ -50,6 +53,23 @@ function reveal() {
   if (viewport && row) revealVideoPlaylistRow(viewport, row, props.layout)
 }
 
+watch([rows, () => active.value?.id], ([, nextId], [, previousId], onCleanup) => {
+  const host = root.value
+  if (!host) return
+  const focused = localActiveElement(host)
+  if (!focused || !host.contains(focused)) return
+  const row = list.value?.contains(focused) && focused.closest<HTMLButtonElement>('.palm-ui-video-playlist__row')
+  const replacedPlayer = previousId !== nextId && Boolean(focused.closest('.palm-ui-video-embed'))
+  if (!row && !replacedPlayer) return
+  let cancelled = false
+  onCleanup(() => { cancelled = true })
+  void nextTick(() => {
+    if (cancelled || root.value !== host || !focusIsLost(host)) return
+    const target = row && row.isConnected && host.contains(row) ? row
+      : list.value?.querySelector<HTMLElement>('[aria-current="true"]') ?? heading.value
+    target?.focus({ preventScroll: true })
+  })
+})
 watch([() => active.value?.id, list, () => props.layout, rows], reveal, { flush: 'post' })
 watch(list, (viewport, _, onCleanup) => {
   const Observer = viewport?.ownerDocument.defaultView?.ResizeObserver
@@ -61,7 +81,7 @@ watch(list, (viewport, _, onCleanup) => {
 </script>
 
 <template>
-  <div class="palm-ui-video-playlist" :data-layout="layout">
+  <div ref="root" class="palm-ui-video-playlist" :data-layout="layout">
     <div class="palm-ui-video-playlist__layout">
       <VideoEmbed
         v-if="active && playerProps"
@@ -70,7 +90,7 @@ watch(list, (viewport, _, onCleanup) => {
       />
       <section class="palm-ui-video-playlist__panel" :aria-labelledby="headingId">
         <header class="palm-ui-video-playlist__header">
-          <h2 :id="headingId" class="palm-ui-video-playlist__title">{{ title }}</h2>
+          <h2 ref="heading" :id="headingId" tabindex="-1" class="palm-ui-video-playlist__title">{{ title }}</h2>
           <p class="palm-ui-video-playlist__count">{{ countLabel }}</p>
         </header>
         <ul v-if="rows.length" ref="list" class="palm-ui-video-playlist__list" role="list">
