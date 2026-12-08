@@ -31,6 +31,7 @@ test('virtual select exposes only mounted active descendants and updated filtere
  expect(active).toBeTruthy();
  await expect(trigger).toHaveAttribute('aria-activedescendant',active);
  await expect(search).toHaveAttribute('aria-activedescendant',active);
+ await expect.poll(()=>list.evaluate(el=>el.scrollHeight-el.clientHeight)).toBeGreaterThan(1000);
  await list.evaluate(el=>{el.scrollTop=el.scrollHeight;el.dispatchEvent(new Event('scroll'))});
  await expect(first).toHaveCount(0);
  await expect(trigger).not.toHaveAttribute('aria-activedescendant');
