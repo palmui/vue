@@ -36,11 +36,7 @@
   },
   "dependencies": {
     "@palmui/date-picker": "^0.1.0",
-    "@palmui/vue-forms": "0.1.0",
-    "@palmui/vue-popover": "0.1.0",
-    "@palmui/vue-primitives": "0.1.0",
-    "@shelamkoff/date-picker": "^0.2.0",
-    "@tabler/icons-vue": "^3.55.0"
+    "@shelamkoff/date-picker": "^0.2.0"
   },
   "scripts": {
     "build": "vite build && vue-tsc -p tsconfig.json --declaration --emitDeclarationOnly && node ../../scripts/normalize-declarations.mjs dist",
