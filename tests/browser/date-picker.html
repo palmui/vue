@@ -3,15 +3,15 @@ import {createApp,h,ref,reactive,nextTick} from 'vue';
 import {DatePicker,CalendarDatePicker,TimePicker,PeriodPicker} from '@palmui/vue-date-picker';
 import '@palmui/tokens/palm.css';import '@palmui/styles/index.css';import '@palmui/popover/dropdown-menu.css';import '@palmui/date-picker/styles.css';
 const time=ref('09:31'),date=ref(new Date('2024-11-03T06:30:00Z')),range=ref({start:null,end:null}),period=ref('2026-07'),events=[];
-const rerender=ref(0),acceptTime=ref(true);
+const rerender=ref(0),acceptTime=ref(true),timeName=ref('time'),timeLabel=ref('Time'),useTimeOptions=ref(true);
 const timeOptions=reactive({locale:'en',minuteStep:15});
 const dateOptions=reactive({view:'calendar',enableTime:true,locale:'en',inline:true,now:()=>new Date('2024-11-03T06:30:00Z')});
 const rangeOptions=reactive({mode:'range',confirm:true,presets:true,locale:'en',now:()=>new Date(2026,6,14)});
 const app=createApp({setup(){return ()=>h('main',{'data-render':rerender.value},[
- h(TimePicker,{name:'time',label:'Time',modelValue:time.value,options:{...timeOptions},'onUpdate:modelValue':v=>{if(acceptTime.value)time.value=v},onChange:(v,r)=>events.push(['time',v,r])}),
+ h(TimePicker,{name:timeName.value,label:timeLabel.value,modelValue:time.value,options:useTimeOptions.value?{...timeOptions}:undefined,'onUpdate:modelValue':v=>{if(acceptTime.value)time.value=v},onChange:(v,r)=>events.push(['time',v,r])}),
  h(DatePicker,{name:'date',label:'Date',format:'iso',modelValue:date.value,options:dateOptions,'onUpdate:modelValue':v=>date.value=v,onChange:(v,r)=>events.push(['date',v?.toISOString(),r])}),
  h(CalendarDatePicker,{name:'range',label:'Range',format:'iso',modelValue:range.value,options:{...rangeOptions},'onUpdate:modelValue':v=>range.value=v,onChange:(v,r)=>events.push(['range',r])}),
  h(PeriodPicker,{name:'period',label:'Period',modelValue:period.value,options:{precision:'month',locale:'en'},'onUpdate:modelValue':v=>period.value=v})
 ])}});
-app.mount('#app');await nextTick();window.api={app,time,date,range,period,events,rangeOptions,dateOptions,timeOptions,rerender,acceptTime};document.body.dataset.ready='true';
+app.mount('#app');await nextTick();window.api={app,time,date,range,period,events,rangeOptions,dateOptions,timeOptions,rerender,acceptTime,timeName,timeLabel,useTimeOptions};document.body.dataset.ready='true';
 </script></body></html>

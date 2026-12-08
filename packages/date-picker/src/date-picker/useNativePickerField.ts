@@ -5,12 +5,14 @@ import type { CalendarSelectionValue } from '@shelamkoff/date-picker'
 // Picker configuration consists of primitive options, Date bounds, callbacks
 // and static range presets. Capture a reactive snapshot without comparing
 // callbacks by source text or recreating a field for equivalent props.
+// Keep explicitly undefined keys: native update() merges the top-level patch,
+// so removing a prop must overwrite its previous value, not omit the key.
 function snapshotConfiguration<T>(value: T): T {
   if (value === null || typeof value !== 'object') return value
   if (Object.prototype.toString.call(value) === '[object Date]')
     return new Date(Date.prototype.getTime.call(value)) as T
   if (Array.isArray(value)) return value.map(snapshotConfiguration) as T
-  return Object.fromEntries(Object.entries(value).filter(([, entry]) => entry !== undefined)
+  return Object.fromEntries(Object.entries(value)
     .map(([key, entry]) => [key, snapshotConfiguration(entry)])) as T
 }
 

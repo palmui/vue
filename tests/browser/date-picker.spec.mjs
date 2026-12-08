@@ -52,3 +52,15 @@ test('simultaneous Vue options and model changes commit once with the latest con
  await expect(page.getByRole('combobox',{name:'Time'})).toHaveValue('11:30');
  expect(await page.evaluate(()=>({form:new FormData(document.querySelector('#form')).get('time'),events:window.api.events.filter(e=>e[0]==='time')}))).toEqual({form:'11:30',events:[]});
 });
+
+test('removing Vue props clears prior native form metadata and options',async({page})=>{
+ const input=page.getByRole('combobox',{name:'Time'});
+ await expect(input).toHaveValue('09:30');
+ await page.evaluate(()=>{window.api.timeName.value=undefined;window.api.timeLabel.value=undefined;window.api.useTimeOptions.value=false;});
+ const field=page.getByRole('combobox',{name:'Time picker',exact:true});
+ await expect(field).toHaveValue('09:31');
+ await expect(page.getByText('Time',{exact:true})).toHaveCount(0);
+ expect(await page.evaluate(()=>new FormData(document.querySelector('#form')).has('time'))).toBe(false);
+ await page.evaluate(()=>{window.api.timeName.value='restored';});
+ await expect.poll(()=>page.evaluate(()=>new FormData(document.querySelector('#form')).get('restored'))).toBe('09:31');
+});
