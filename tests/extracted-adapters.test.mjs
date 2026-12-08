@@ -1,5 +1,6 @@
 import test from 'node:test';
 import assert from 'node:assert/strict';
+import { readFileSync } from 'node:fs';
 import { createSSRApp, h } from 'vue';
 import { renderToString } from 'vue/server-renderer';
 import { Field, Input, NumberInput, CurrencyInput } from '@palmui/vue-forms';
@@ -51,4 +52,21 @@ test('location selectors use public aggregate adapters and render on the server'
  assert.match(country,/United Kingdom/);assert.match(country,/\+44/);
  const zone=await render(TimeZoneSelect,{modelValue:'Asia/Kathmandu',label:'Time zone',locale:'en',date:new Date('2026-07-15T12:00:00Z')});
  assert.match(zone,/Kathmandu/);assert.match(zone,/UTC\+05:45/);
+});
+
+
+test('country flags are external, package-relative SVG assets in the built library',async()=>{
+ const {phoneFlag}=await import('@palmui/vue-select');
+ const assets=[];
+ for(let a=65;a<=90;a++)for(let b=65;b<=90;b++){
+   const code=String.fromCharCode(a,b),src=phoneFlag(code);
+   if(src===undefined)continue;
+   const url=new URL(src);
+   assert.equal(url.protocol,'file:',code);
+   assert.ok(url.pathname.endsWith('/flags/'+code.toLowerCase()+'.svg'),code);
+   assert.match(readFileSync(url,'utf8'),/<svg\\b/,code);
+   assets.push(src);
+ }
+ assert.ok(assets.length>=200);
+ assert.equal(new Set(assets).size,assets.length);
 });

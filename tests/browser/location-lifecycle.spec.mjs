@@ -25,7 +25,10 @@ for(const {kind,runtime,ownership} of scenarios){
      await trigger.click();
      await expect(page.getByRole('listbox')).toBeVisible();
      const assets=await page.evaluate(()=>window.locationAudit.capture());
-     if(kind==='flags')expect(assets.length).toBe(8);
+     if(kind==='flags'){
+       expect(assets.length).toBe(8);
+       expect(assets.every(src=>/^https?:/.test(src))).toBe(true);
+     }
      else expect(assets).toEqual([]);
      await page.evaluate(()=>window.locationAudit.unmount());
      await expect(page.locator('#host .palm-ui-selectbox')).toHaveCount(0);
