@@ -1,4 +1,4 @@
-import { getNestedValue, normalizeSelection, toggleSelection, toggleAllSelection, findNextEnabledIndex as nextEnabledIndex } from '@palmui/select'
+import { getNestedValue, sameSelectValue, normalizeSelection, toggleSelection, toggleAllSelection, findNextEnabledIndex as nextEnabledIndex } from '@palmui/select'
 import { computed, nextTick, onBeforeUnmount, shallowReactive, shallowRef, useId, watch, type Ref } from 'vue'
 import { useSelectData } from './useSelectData.js'
 import { useSelectVirtual } from './useSelectVirtual.js'
@@ -316,7 +316,8 @@ export function useSelect<T extends Record<string, unknown> = Record<string, unk
     event.stopPropagation()
     if (props.disabled || !props.multiple) return
 
-    const values = selectedValues.value.filter((v) => v !== getOptionValue(option))
+    const optionValue = getOptionValue(option)
+    const values = selectedValues.value.filter(v => !sameSelectValue(v, optionValue))
     emit('update:modelValue', values)
     emit('change', values)
   }

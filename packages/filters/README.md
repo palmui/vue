@@ -1,9 +1,45 @@
 # @palmui/vue-filters
 
-Vue 3 DataFilters: conditions and field-facet modes, instant/apply draft editing, groups, views, remote Select, responsive anchored popup/mobile dialog, custom value slot and inline date/range calendar. The filter model, presentation helpers and calendar binding are owned by @palmui/filters. The adapter has no imports from the gallery.
+Typed DataFilters editor for conditions, field facets, nested groups and saved views.
 
-Install compatible peer packages, including @shelamkoff/date-picker, and import the tokens, shared base, forms, select, popover and modal styles, @shelamkoff/date-picker/style.css and @palmui/filters/styles.css. The independent model can be used without Vue or the optional calendar peer. Development CI uses the exact patched calendar fixture in palmui/filters; the basic upstream release supports inline date/range selection but extended month/year jumps require the retained compatible fixture.
+Requires Vue 3.5+ and compatible Palm UI 0.1.0 packages. See [installation](https://github.com/palmui/vue#installation) for source-built packages.
 
-`DataFilters` accepts a controlled expression and schema, emits apply and select-view, and exposes the value slot. The application owns transport, saved views and server authorization.
+## Usage
 
-The Vue editor delegates mode/step transitions, draft mutations and publication to the independent `reduceFilterEditor` transaction reducer. Value editor instances carry a revision token so replaced asynchronous controls cannot modify the current editor. Controlled parent rejections are reconciled on the next Vue tick.
+```ts
+import '@palmui/tokens/palm.css';
+import '@palmui/styles/index.css';
+import '@palmui/forms/styles.css';
+import '@palmui/select/styles.css';
+import '@palmui/popover/styles.css';
+import '@palmui/modal/styles.css';
+import '@palmui/filters/styles.css';
+```
+
+Also load @shelamkoff/date-picker/style.css and install the compatible calendar engine (see [Palm UI Filters](https://github.com/palmui/filters)).
+
+```vue
+<script setup lang="ts">
+import { ref } from 'vue';
+import { DataFilters, emptyFilter, type FilterExpression, type FilterField } from '@palmui/vue-filters';
+const filter = ref<FilterExpression>(emptyFilter());
+const fields: FilterField[] = [{ id: 'name', label: 'Name', type: 'text' }];
+</script>
+
+<template>
+  <DataFilters v-model="filter" :fields="fields" apply-mode="apply"
+    @apply="value => console.log(value)" />
+</template>
+```
+
+## API
+
+Required fields describe the schema. The model is a FilterExpression (default emptyFilter()). Options: variant conditions/fields (conditions), applyMode instant/apply (instant), size, radius, tone, allowOr, allowGroups, responsive, disabled, loading, resultCount, maxChips, locale, views, labels and operatorLabels.
+
+Events: apply(filter), select-view(view or null), plus model updates. The `value` slot receives field, operator, value, disabled and setValue(value). Controlled rejections reconcile to the authoritative model. The application owns remote search, saved views and server authorization.
+
+Other exports: compileFilter, emptyFilter, filterOperators, parseFilter, serializeFilter, defaultFilterLabels and defaultFilterOperatorLabels. See the native model contract for validation, input limits and predicate behavior.
+
+**Reference:** [data-filters](https://github.com/palmui/palmui.github.io/blob/main/docs/components/data-filters.md) · [Native API](https://github.com/palmui/filters)
+
+License: UNLICENSED.

@@ -3,7 +3,7 @@ import { computed, nextTick, onMounted, onScopeDispose, shallowRef, useId, useTe
 import { IconCheck, IconChevronRight, IconFile, IconFolder, IconFolderOpen, IconMinus } from '@tabler/icons-vue'
 import { Button } from '@palmui/vue-primitives'
 import { SearchInput } from '@palmui/vue-forms'
-import { createTreeLoader, filterTree, selectableLeaves, visibleTreeRows, type TreeRow as NavigationTreeRow } from '@palmui/navigation'
+import { createTreeLoader, filterTree, createTreeCheckIndex, visibleTreeRows, type TreeRow as NavigationTreeRow } from '@palmui/navigation'
 import type { TreeNode, TreeViewLabels, TreeViewProps } from './tree-view.types.js'
 import { useVirtualTreeRows } from './useVirtualTreeRows.js'
 
@@ -52,7 +52,7 @@ function createLoader() {
       if (wasChecked && childrenFor(node)?.length) {
         const next = new Set(checked.value)
         next.delete(node.id)
-        for (const key of leaves.value.get(node.id) ?? []) next.add(key)
+        for (const key of checkIndex.value?.getLeaves(node.id) ?? []) next.add(key)
         updateChecked(next)
       }
     },
@@ -74,7 +74,8 @@ const enabled = computed(() => rows.value.filter(row => !row.node.disabled))
 const tabStop = computed(() => enabled.value.find(row => row.node.id === focused.value)?.node.id
   ?? enabled.value.find(row => selected.value.has(row.node.id) || checked.value.has(row.node.id))?.node.id
   ?? enabled.value[0]?.node.id)
-const leaves = computed(() => selectionMode === 'check' ? selectableLeaves(items, childrenFor) : new Map<string, readonly string[]>())
+const checkIndex = computed(() => selectionMode === 'check' ? createTreeCheckIndex(items, childrenFor) : undefined)
+const checkStates = computed(() => checkIndex.value?.getStates(checked.value))
 const virtualHeight = computed(() => virtual && Number.isFinite(virtual.height) && virtual.height > 0 ? virtual.height : undefined)
 const activeRow = shallowRef<string>()
 const { rendered, totalHeight, observeRow, readViewport, reveal } = useVirtualTreeRows(tree, rows, virtualHeight, tabStop, activeRow)
@@ -108,9 +109,8 @@ onMounted(() => {
 })
 
 function checkedState(node: TreeNode) {
-  const keys = leaves.value.get(node.id) ?? []
-  const total = keys.filter(key => checked.value.has(key)).length
-  return total > 0 && (total === keys.length || 'mixed')
+  const state = checkStates.value?.get(node.id)
+  return state === 'mixed' ? state : state === 'true'
 }
 function setExpanded(row: TreeRow, value: boolean) {
   if (!row.branch || matches.value || row.node.disabled) return
@@ -124,7 +124,7 @@ function select(row: TreeRow) {
   if (selectionMode === 'check') {
     const next = new Set(checked.value)
     const remove = checkedState(row.node) === true
-    for (const key of leaves.value.get(row.node.id) ?? []) {
+    for (const key of checkIndex.value?.getLeaves(row.node.id) ?? []) {
       if (remove) next.delete(key)
       else next.add(key)
     }

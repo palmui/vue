@@ -1,31 +1,58 @@
 # Palm UI for Vue
 
-A single Vue 3.5+ npm workspace with independently publishable adapters and an aggregate entry point.
+Vue 3.5+ components and composables for Palm UI, with typed props and shared design tokens. Use the aggregate entry point or individual component families.
 
-- `packages/core` / `@palmui/vue-core`: scoped bindings for framework-independent controllers.
-- `packages/modal` / `@palmui/vue-modal`: Dialog, Drawer, ModalProvider and content context, backed by the independent `@palmui/modal`.
-- `packages/primitives` / `@palmui/vue-primitives`: Avatar, AvatarGroup, Badge, Progress, Spinner, Button, IconButton and Breadcrumb components, with shared token-driven CSS.
-- `packages/vue` / `@palmui/vue`: aggregate entry point.
+[Interactive gallery](https://palmui.github.io/) · [Component API guides](https://github.com/palmui/palmui.github.io/tree/main/docs/components) · [Native libraries](https://github.com/palmui)
 
-The Vanilla package owns behavior, state, types and DOM integration independent of Vue. Vue owns rendering, props, emits, slots, dependency injection and scoped subscriptions. Do not duplicate component algorithms or CSS. Vue is always external and a peer dependency.
+## Installation
+
+The README targets the 0.1.0 source packages. Registry availability is not assumed. To use these packages in an application, obtain matching npm archives built from trusted, pinned source checkouts and install them alongside Vue 3.5+. The [gallery bootstrap](https://github.com/palmui/palmui.github.io/blob/main/scripts/bootstrap.mjs) records the compatible source revisions, dependency build order and retained engine archives.
+
+For a source build, use Node.js 20.19+ with a compatible Vite toolchain (Node.js 24 is the gallery's documented environment). Build/pack the required independent packages in dependency order and install the matching archives into the Vue workspace. Run `npm run build` at the workspace root, then `npm pack --workspace @palmui/vue-primitives` for example, or pack the other adapters and the aggregate as required. Install the selected archives and all matching transitive Palm UI packages in the consuming project. The gallery bootstrap installs into its own application and does not retain its temporary archives.
+
+Import the shared CSS once in the application entry point:
 
 ```ts
 import '@palmui/tokens/palm.css';
 import '@palmui/styles/index.css';
-import '@palmui/modal/styles.css';
-import { Dialog, Drawer, ModalProvider, createModalService } from '@palmui/vue';
 ```
 
-See [modal package documentation](packages/modal/README.md) for controlled state, events and service usage.
+```vue
+<script setup lang="ts">
+import { Button } from '@palmui/vue-primitives';
+</script>
 
-Before npm publication, build and pack `palmui/core`, `palmui/tokens`, `palmui/styles` and `palmui/modal`, then install those tarballs in the workspace with `npm install --ignore-scripts --no-save /path/to/*.tgz` (specify only the four independent packages). CI uses pinned public revisions. Run `npm test` and `npm run test:browser` after installing Chromium.
+<template>
+  <Button variant="primary">Save</Button>
+</template>
+```
 
-The store binding preserves snapshot identity; components subscribe at mount, unsubscribe with their scopes, and never subscribe during SSR. Provide matching initial snapshots for hydration. Independent adapter npm releases are pending.
+## Packages
 
-## Forms, popover and select adapters
+| Package | Components and API | Additional CSS family |
+| --- | --- | --- |
+| [@palmui/vue-core](packages/core/README.md) | Store and native form bindings | — |
+| [@palmui/vue-primitives](packages/primitives/README.md) | Button, IconButton, Checkbox, Radio, Switch, Avatar, AvatarGroup, Badge, Progress, Spinner, Breadcrumb, ProfileCard | shared styles |
+| [@palmui/vue-modal](packages/modal/README.md) | Dialog, Drawer, ModalProvider | modal |
+| [@palmui/vue-forms](packages/forms/README.md) | Input, Field, InputGroup, NumberInput, CurrencyInput, SearchInput, EmailInput, PhoneInput, OtpInput, PasswordInput, TagInput, MentionJS | forms |
+| [@palmui/vue-select](packages/select/README.md) | Select, CountrySelect, TimeZoneSelect | select |
+| [@palmui/vue-popover](packages/popover/README.md) | Popover, DropdownMenu, Tooltip, Link | popover |
+| [@palmui/vue-navigation](packages/navigation/README.md) | NavMenu, Tabs, Pagination, TreeView | navigation |
+| [@palmui/vue-disclosure](packages/disclosure/README.md) | Accordion, Collapsible, SwapPanel | disclosure |
+| [@palmui/vue-choice](packages/choice/README.md) | ChoiceChips, RatingPicker, TonePicker, CategoryPicker | choice |
+| [@palmui/vue-slider](packages/slider/README.md) | Slider | slider |
+| [@palmui/vue-upload](packages/upload/README.md) | FileUpload, FileDropzone, ImageUpload | upload |
+| [@palmui/vue-table](packages/table/README.md) | Table | table |
+| [@palmui/vue-filters](packages/filters/README.md) | DataFilters | filters |
+| [@palmui/vue-feedback](packages/feedback/README.md) | Timeline, Tour, CookieConsent, SetupChecklist, Poll, RouteProgress, NotificationBell, CommentSubscriptionButton, Notifys | feedback |
+| [@palmui/vue-cards](packages/cards/README.md) | ProfileCard | shared styles |
+| [@palmui/vue-date-picker](packages/date-picker/README.md) | DatePicker, CalendarDatePicker, TimePicker, PeriodPicker | date-picker |
+| [@palmui/vue-booking](packages/booking/README.md) | TimeSlotPicker, AppointmentBooking | booking |
+| [@palmui/vue-color-picker](packages/color-picker/README.md) | ColorPicker | color-picker |
+| [@palmui/vue-carousel](packages/carousel/README.md) | Carousel | carousel |
+| [@palmui/vue-media](packages/media/README.md) | VideoEmbed, VideoPlaylist, VideoCard, ImageColorReveal, ExpandingGallery, Audio | media |
+| [@palmui/vue](packages/vue/README.md) | Aggregate entry point | per family |
 
-- `@palmui/vue-forms`: Field, Input, InputGroup, NumberInput and CurrencyInput; independent form algorithms and styles.
-- `@palmui/vue-popover`: Popover, DropdownMenu, Tooltip, directives and shared positioning adapter.
-- `@palmui/vue-select`: Select, default/alternative/cascade presentation and cancellable independent data loader.
+For each additional CSS family, import its independent `@palmui/<family>/styles.css` after tokens and shared styles. See the individual package guide for cross-family styles, optional engines, events, slots and API details. No Vue component CSS is bundled by the aggregate entry point. Store subscriptions and widget engines start on the client; provide matching initial values for hydration where relevant.
 
-The first extraction preserves existing Vue editing and rendering behavior; remaining framework-specific interaction logic will be migrated in subsequent slices. Build and CI consume pinned archives of the new public packages.
+License: the Vue package manifests declare UNLICENSED. Individual native packages may have different licenses; see their repositories.

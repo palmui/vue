@@ -6,7 +6,7 @@ import '@palmui/tokens/palm.css';
 import '@palmui/styles/index.css';
 import { createApp, h, shallowRef, nextTick } from 'vue';
 import { Button, IconButton, Breadcrumb, BreadcrumbList, BreadcrumbItem, BreadcrumbLink, BreadcrumbPage, BreadcrumbSeparator } from '@palmui/vue-primitives';
-const props = shallowRef({ type: 'submit', variant: 'text', effect: 'underline-center' });
+const props = shallowRef({ type: 'submit', variant: 'text', effect: 'underline-from-center' });
 const icon = shallowRef(false), control = shallowRef(null);
 let clicks = 0, submits = 0, parentClicks = 0;
 const app = createApp({ setup: () => () => h('div', [

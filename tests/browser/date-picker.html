@@ -1,0 +1,16 @@
+<!doctype html><html lang="en" data-palm-theme="midnight"><head><meta charset="utf-8"><title>Vue date picker</title></head><body><form id="form"><div id="app"></div></form><script type="module">
+import {createApp,h,ref,reactive,nextTick} from 'vue';
+import {DatePicker,CalendarDatePicker,TimePicker,PeriodPicker} from '@palmui/vue-date-picker';
+import '@palmui/tokens/palm.css';import '@palmui/styles/index.css';import '@palmui/popover/dropdown-menu.css';import '@palmui/date-picker/styles.css';
+const time=ref('09:31'),date=ref(new Date('2024-11-03T06:30:00Z')),range=ref({start:null,end:null}),period=ref('2026-07'),events=[];
+const timeOptions=reactive({locale:'en',minuteStep:15});
+const dateOptions=reactive({view:'calendar',enableTime:true,locale:'en',inline:true,now:()=>new Date('2024-11-03T06:30:00Z')});
+const rangeOptions=reactive({mode:'range',confirm:true,presets:true,locale:'en',now:()=>new Date(2026,6,14)});
+const app=createApp({setup(){return ()=>h('main',[
+ h(TimePicker,{name:'time',label:'Time',modelValue:time.value,options:timeOptions,'onUpdate:modelValue':v=>time.value=v,onChange:(v,r)=>events.push(['time',v,r])}),
+ h(DatePicker,{name:'date',label:'Date',format:'iso',modelValue:date.value,options:dateOptions,'onUpdate:modelValue':v=>date.value=v,onChange:(v,r)=>events.push(['date',v?.toISOString(),r])}),
+ h(CalendarDatePicker,{name:'range',label:'Range',format:'iso',modelValue:range.value,options:rangeOptions,'onUpdate:modelValue':v=>range.value=v,onChange:(v,r)=>events.push(['range',r])}),
+ h(PeriodPicker,{name:'period',label:'Period',modelValue:period.value,options:{precision:'month',locale:'en'},'onUpdate:modelValue':v=>period.value=v})
+])}});
+app.mount('#app');await nextTick();window.api={app,time,date,range,period,events,rangeOptions,dateOptions,timeOptions};document.body.dataset.ready='true';
+</script></body></html>

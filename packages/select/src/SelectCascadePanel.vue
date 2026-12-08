@@ -1,6 +1,7 @@
 <script setup lang="ts">
 import { IconCheck as Check, IconChevronLeft as ChevronLeft, IconChevronRight as ChevronRight } from '@tabler/icons-vue'
 import { computed, nextTick, shallowRef, useTemplateRef, type Component } from 'vue'
+import { sameSelectValue, selectValueKey } from '@palmui/select'
 import type { CascadeOptionDef, SelectValue } from './types.js'
 
 const {
@@ -32,7 +33,7 @@ const view = computed(() => {
   let items = options
   const trail: CascadeOptionDef[] = []
   for (const value of expandedPath) {
-    const parent = items.find(option => option.value === value)
+    const parent = items.find(option => sameSelectValue(option.value, value))
     if (!parent || parent.disabled || !parent.children?.length) break
     trail.push(parent)
     items = parent.children
@@ -40,13 +41,15 @@ const view = computed(() => {
   return { items, trail, depth: trail.length }
 })
 const parent = computed(() => view.value.trail.at(-1))
-const levelKey = computed(() => JSON.stringify(view.value.trail.map(option => option.value)))
+const levelKey = computed(() => JSON.stringify(view.value.trail.map(option => selectValueKey(option.value))))
 const hasChildren = (option: CascadeOptionDef) => !!option.children?.length
-const isSelected = (option: CascadeOptionDef) => selectedValue === option.value
+const isSelected = (option: CascadeOptionDef) => selectedValue !== null && sameSelectValue(selectedValue, option.value)
 function focusItem(value?: SelectValue): void {
   const items = [...panel.value?.querySelectorAll<HTMLButtonElement>('[data-cascade-option]:not(:disabled)') ?? []]
-  const target = value === undefined ? undefined : items.find(button =>
-    view.value.items[Number(button.dataset.cascadeIndex)]?.value === value)
+  const target = value === undefined ? undefined : items.find(button => {
+    const option = view.value.items[Number(button.dataset.cascadeIndex)]
+    return option !== undefined && sameSelectValue(option.value, value)
+  })
   const destination = target ?? items[0] ?? panel.value?.querySelector<HTMLButtonElement>('.cascade-back')
   destination?.focus()
 }
@@ -103,7 +106,7 @@ function handleKeyDown(event: KeyboardEvent): void {
           @click="emit('toggle', parent, view.depth - 1)">{{ selectText }}</button>
       </div>
       <ul class="cascade-menu" :aria-label="parent?.label ?? rootLabel">
-        <li v-for="(option, index) in view.items" :key="option.value" class="cascade-item"
+        <li v-for="(option, index) in view.items" :key="selectValueKey(option.value)" class="cascade-item"
           :class="{ 'is-active': isSelected(option), 'is-disabled': option.disabled }">
           <button class="cascade-item-content" data-cascade-option :data-cascade-index="index" type="button"
             :disabled="option.disabled" :aria-label="hasChildren(option) ? 'Открыть ' + option.label : undefined"

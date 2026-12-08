@@ -1,5 +1,37 @@
 # @palmui/vue-popover
 
-Vue Popover, DropdownMenu, Tooltip and their directives. Popup measurement and observer lifetime, initial/return focus helpers, and the complete tooltip binding use @palmui/popover. Vue owns markup, controlled state, slots and menu rendering/keyboard interaction. Use @palmui/tokens/palm.css, @palmui/styles/index.css and @palmui/popover/styles.css. The independent package also exposes a Vanilla mountPopover binding. Full native dropdown-menu interaction extraction is a separate follow-up.
+Anchored popovers, dropdown menus, tooltips and link previews.
 
-`Link` preserves native anchor semantics and provides an optional local address preview. Import `@palmui/styles/link.css` and `@palmui/popover/link-preview.css`. The URL and new-tab relation rules are shared with the Vanilla implementation in `@palmui/popover`.
+Requires Vue 3.5+ and compatible Palm UI 0.1.0 packages. See [installation](https://github.com/palmui/vue#installation) for source-built packages.
+
+## Usage
+
+```ts
+import '@palmui/tokens/palm.css';
+import '@palmui/styles/index.css';
+import '@palmui/popover/styles.css';
+```
+
+```vue
+<script setup lang="ts">
+import { vTooltip } from '@palmui/vue-popover';
+</script>
+
+<template>
+  <button v-tooltip="'Save changes'">Save</button>
+</template>
+```
+
+## API overview
+
+- Popover: anchored surface and trigger/content slots.
+- DropdownMenu: grouped actions and menu navigation; vDropdownMenu provides directive integration.
+- Tooltip and vTooltip: hover/focus descriptions. Directive values accept a string or native tooltip options.
+- Link: styled anchor with optional local preview; preview does not fetch remote page content.
+- useAnchoredPopover and disableLeavingControl: reusable positioning and interaction helpers. linkPreviewLabels provides localized labels.
+
+Use the Vue wrappers for reactive state and slot content.
+
+**Reference:** [popover](https://github.com/palmui/palmui.github.io/blob/main/docs/components/popover.md) · [dropdown-menu](https://github.com/palmui/palmui.github.io/blob/main/docs/components/dropdown-menu.md) · [link](https://github.com/palmui/palmui.github.io/blob/main/docs/components/link.md) · [Native API](https://github.com/palmui/popover)
+
+License: UNLICENSED.
