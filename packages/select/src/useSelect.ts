@@ -211,8 +211,22 @@ export function useSelect<T extends Record<string, unknown> = Record<string, unk
     if (data.remoteSearch.value && searchQuery.value) return allOptions.value
     if (!searchQuery.value || !props.searchable) return allOptions.value
 
-    const searchFn = props.search ?? defaultSearchFn
-    return searchFn(searchQuery.value, allOptions.value) as NormalizedOption<T>[]
+    const source = allOptions.value
+    if (!props.search) return defaultSearchFn(searchQuery.value, source) as NormalizedOption<T>[]
+    // Custom search may reorder a copy, but cannot add options or bypass
+    // disabled records. Keep canonical identity and one row per value.
+    const allowed = new Set(source)
+    const seen = new Set<SelectValue>()
+    const result: NormalizedOption<T>[] = []
+    for (const candidate of props.search(searchQuery.value, [...source])) {
+      const option = candidate as NormalizedOption<T>
+      if (!allowed.has(option)) continue
+      const key = getOptionValue(option)
+      if (seen.has(key)) continue
+      seen.add(key)
+      result.push(option)
+    }
+    return result
   })
 
   // ============================================
@@ -477,12 +491,19 @@ export function useSelect<T extends Record<string, unknown> = Record<string, unk
     if (optionsListRef.value) optionsListRef.value.scrollTop = 0
   })
 
-  // Clamp highlightedIndex when filteredOptions shrinks (e.g. after search)
-  watch(filteredOptions, (opts) => {
-    if (highlightedIndex.value >= opts.length) {
-      highlightedIndex.value = -1
-    }
-  })
+  // A replacement page or changed options must never leave Enter targeting
+  // another value at the same numerical index. Keep a still-enabled value
+  // by identity, otherwise clear the highlight.
+  watch(filteredOptions, (opts, previous) => {
+    const index = highlightedIndex.value
+    if (index < 0) return
+    const old = previous[index]
+    if (!old) { highlightedIndex.value = -1; return }
+    const value = getOptionValue(old)
+    const next = opts.findIndex(option => !option.disabled && sameSelectValue(getOptionValue(option), value))
+    highlightedIndex.value = next
+    if (next >= 0 && next !== index && isOpen.value) void scrollToHighlighted()
+  }, { flush: 'sync' })
 
   // ============================================
   // Cleanup

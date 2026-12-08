@@ -57,3 +57,34 @@ test('select respects canceled and modified keyboard events in the search field'
  await expect(trigger).toHaveAttribute('aria-expanded','false');
  await expect(trigger).toContainText('Row 000');
 });
+
+test('custom Vue search ranks only canonical options without mutating its source or enabling disabled records',async({page})=>{
+ const box=page.locator('#ranked'),trigger=box.getByRole('combobox'),search=box.locator('.search-input'),list=box.getByRole('listbox');
+ await trigger.click();
+ await search.fill('rank');
+ await expect(list.getByRole('option')).toHaveText(['Beta','Alpha','Disabled']);
+ await expect(list.getByRole('option',{name:'Disabled',exact:true})).toHaveAttribute('aria-disabled','true');
+ await search.fill('');
+ await expect(list.getByRole('option')).toHaveText(['Alpha','Beta','Disabled']);
+ await search.fill('rank');
+ await search.press('ArrowDown');await search.press('Enter');
+ await expect(trigger).toContainText('Beta');
+ expect(await page.evaluate(()=>window.api.ranked())).toBe('b');
+});
+
+test('replacing Vue options preserves highlighted identity or clears an obsolete target',async({page})=>{
+ const box=page.locator('#ranked'),trigger=box.getByRole('combobox'),search=box.locator('.search-input'),list=box.getByRole('listbox');
+ await trigger.click();
+ await search.press('ArrowDown');
+ await page.evaluate(()=>window.api.replaceRanked([{value:'b',label:'Beta'},{value:'a',label:'Alpha updated'}]));
+ const alpha=list.getByRole('option',{name:'Alpha updated'});
+ await expect(alpha).toBeVisible();
+ await expect(search).toHaveAttribute('aria-activedescendant',await alpha.getAttribute('id'));
+ await page.evaluate(()=>window.api.replaceRanked([{value:'b',label:'Beta'},{value:'a',label:'Alpha disabled',disabled:true}]));
+ await expect(search).not.toHaveAttribute('aria-activedescendant');
+ await search.press('Enter');
+ await expect(trigger).toHaveAttribute('aria-expanded','true');
+ expect(await page.evaluate(()=>window.api.ranked())).toBeNull();
+ await search.press('ArrowDown');await search.press('Enter');
+ expect(await page.evaluate(()=>window.api.ranked())).toBe('b');
+});

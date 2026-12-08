@@ -79,6 +79,7 @@ export const CASCADE_DEFAULTS: ResolvedCascadeConfig = {
 
 export type OptionsSource<T> = T[] | AsyncOptionsFn<T>
 
+/** Return a filtered or ranked subset of the supplied options; foreign and duplicate rows are ignored. */
 export type SyncSearchFn<T = Record<string, unknown>> = (
   query: string,
   options: SelectOptionItem<T>[],
