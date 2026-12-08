@@ -71,7 +71,8 @@ for(const mode of ['open','closed']){
  });
 }
 
-test('Vue search popup follows closed-root scrolling and releases all shadow scroll subscriptions',async({page,context})=>{
+test('Vue search popup follows closed-root scrolling and releases all shadow scroll subscriptions',async({page,context,browserName})=>{
+ test.skip(browserName !== 'chromium', 'CDP listener inspection is specific to Chromium');
  const session=await context.newCDPSession(page);
  const rootCounts=async()=>{
   const counts=[];
@@ -129,6 +130,7 @@ for (const mode of ['open','closed']) {
  });
 }
 test.describe('touch link preview',()=>{
+ test.skip(({browserName})=>browserName==='firefox','Playwright Firefox does not support mobile context emulation');
  test.use({hasTouch:true,isMobile:true,viewport:{width:390,height:844}});
  test('visible preview trigger regains focus in a closed shadow root',async({page})=>{
   await page.evaluate(()=>window.mountProbe('link','closed'));
@@ -164,3 +166,20 @@ for (const mode of ['open','closed']) {
   await page.evaluate(()=>delete window.originalField);
  });
 }
+
+test('Vue search popup tracks scrolling and closes repeatedly in a nested closed root',async({page})=>{
+ await page.evaluate(()=>window.mountProbe('search','closed',true));
+ const opened=()=>page.evaluate(()=>Boolean(window.probe.find('.palm-ui-search-input__dropdown')?.matches(':popover-open')));
+ const position=()=>page.evaluate(()=>Number.parseFloat(window.probe.find('.palm-ui-search-input__dropdown').style.top));
+ for(let i=0;i<3;i++){
+  await page.evaluate(()=>{window.probe.focus('input');window.probe.click('input')});
+  await expect.poll(opened).toBe(true);
+  await expect.poll(position).not.toBeNaN();
+  const initial=await position();
+  await page.evaluate(()=>{const s=window.probe.scroll;s.scrollTop=s.scrollTop===0?30:0});
+  await expect.poll(async()=>Math.abs(await position()-initial)).toBeGreaterThan(10);
+  await page.evaluate(()=>window.probe.pointerSibling());await expect.poll(opened).toBe(false);
+ }
+ await page.evaluate(()=>window.destroyProbe());
+ expect(await page.evaluate(()=>window.probe)).toBeUndefined();
+});

@@ -1,0 +1,24 @@
+import { defineConfig } from '@playwright/test';
+
+// Targeted behavioral regressions; the full catalog matrix is run by the gallery.
+export default defineConfig({
+  testDir: './tests/browser',
+  testMatch: ['**/audit-shadow.spec.mjs', '**/media-video.spec.mjs'],
+  timeout: 30000,
+  use: {
+    baseURL: 'http://127.0.0.1:5174',
+    reducedMotion: 'reduce',
+    viewport: { width: 900, height: 700 },
+    trace: 'retain-on-failure',
+  },
+  projects: [
+    { name: 'firefox-shadow', use: { browserName: 'firefox' } },
+    { name: 'webkit-shadow', use: { browserName: 'webkit' } },
+  ],
+  webServer: {
+    command: 'npm run serve',
+    url: 'http://127.0.0.1:5174/tests/browser/audit-shadow.html',
+    reuseExistingServer: !process.env.CI,
+    timeout: 30000,
+  },
+});
