@@ -52,3 +52,26 @@ test('OTP accepts keyboard input after an external value replaces a completed co
  await expect.poll(()=>page.evaluate(()=>window.api.values().otp)).toBe('1235');
  expect(await page.evaluate(()=>window.api.completed)).toEqual(['1234','1235']);
 });
+
+
+test('OTP discards a retired IME composition after an external reset',async({page})=>{
+ const inputs=page.locator('.palm-ui-otp-input input[data-index]');
+ const first=inputs.first();
+ await first.focus();
+ await first.evaluate(el=>{
+   el.dispatchEvent(new CompositionEvent('compositionstart',{bubbles:true}));
+   el.value='１２';
+   el.dispatchEvent(new InputEvent('input',{bubbles:true,data:'１２',isComposing:true,inputType:'insertCompositionText'}));
+ });
+ expect(await page.evaluate(()=>window.api.values().otp)).toBe('');
+ await page.evaluate(()=>window.api.setOtp('3'));
+ await expect(first).toHaveValue('3');
+ await first.evaluate(el=>{
+   el.value='１２';
+   el.dispatchEvent(new CompositionEvent('compositionend',{bubbles:true,data:'１２'}));
+ });
+ await expect(first).toHaveValue('3');
+ await expect(inputs.nth(1)).toHaveValue('');
+ expect(await page.evaluate(()=>window.api.values().otp)).toBe('3');
+ expect(await page.evaluate(()=>window.api.completed)).toEqual([]);
+});

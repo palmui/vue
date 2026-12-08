@@ -15,7 +15,12 @@ export function useOtpInput(props: Readonly<OtpInputProps>, model: Ref<string>, 
   const full = computed(() => slots.value.length === length.value && slots.value.every(Boolean))
   const value = computed(() => slots.value.join(''))
   const field = (index: number) => inputs.value?.find(el => Number(el.dataset.index) === index)
-  function restoreDOM() { inputs.value?.forEach(el => { el.value = slots.value[Number(el.dataset.index)] ?? '' }) }
+  function restoreDOM() {
+    inputs.value?.forEach(el => {
+      const index = Number(el.dataset.index), char = slots.value[index] ?? ''
+      if (!composing.has(index) && el.value !== char) el.value = char
+    })
+  }
   function focus(index = slots.value.findIndex(char => !char)): void {
     atEnd = false
     active.value = Math.max(0, Math.min(length.value - 1, index < 0 ? length.value - 1 : index))
@@ -29,7 +34,7 @@ export function useOtpInput(props: Readonly<OtpInputProps>, model: Ref<string>, 
     model.value = value.value
     if (hidden.value) hidden.value.value = value.value
     restoreDOM()
-    if (full.value && (!wasFull || before !== value.value)) complete(value.value)
+    if (!disposed && full.value && (!wasFull || before !== value.value)) complete(value.value)
     void nextTick(() => { if (!disposed && accepted !== undefined && model.value !== accepted) sync(model.value) })
   }
   function edit(raw: string, index: number): void {
@@ -37,8 +42,10 @@ export function useOtpInput(props: Readonly<OtpInputProps>, model: Ref<string>, 
     const result = editOtp(slots.value, raw, index, props.type)
     if (!result) { restoreDOM(); return }
     publish(result.slots)
-    focus(result.focusIndex)
-    atEnd = result.atEnd
+    if (!disposed && !props.disabled && !props.readonly && slots.value.length === result.slots.length && result.slots.every((char, i) => slots.value[i] === char)) {
+      focus(result.focusIndex)
+      atEnd = result.atEnd
+    }
   }
   function onInput(event: Event, index: number) {
     if (composing.has(index) || (event instanceof InputEvent && event.isComposing)) return
@@ -49,7 +56,7 @@ export function useOtpInput(props: Readonly<OtpInputProps>, model: Ref<string>, 
     event.preventDefault(); edit(event.clipboardData.getData('text/plain'), index)
   }
   function keydown(event: KeyboardEvent, index: number) {
-    if (event.isComposing || composing.has(index) || event.ctrlKey || event.metaKey || event.altKey) return
+    if (event.defaultPrevented || event.isComposing || composing.has(index) || event.ctrlKey || event.metaKey || event.altKey) return
     const target = event.key === 'ArrowLeft' ? index - 1 : event.key === 'ArrowRight' ? index + 1 : event.key === 'Home' ? 0 : event.key === 'End' ? length.value - 1 : undefined
     if (target !== undefined) { event.preventDefault(); focus(target); return }
     if (props.disabled || props.readonly) return
@@ -64,6 +71,7 @@ export function useOtpInput(props: Readonly<OtpInputProps>, model: Ref<string>, 
     // External values and resets start a new editing session, even when the
     // last slot remains focused after completing the previous code.
     atEnd = false
+    composing.clear()
     slots.value = normalize(raw)
     active.value = Math.min(active.value, length.value - 1)
     restoreDOM()
@@ -89,5 +97,5 @@ export function useOtpInput(props: Readonly<OtpInputProps>, model: Ref<string>, 
   }, () => props.form)
   onMounted(() => { if (props.autofocus && !props.disabled) focus(0) })
   onScopeDispose(() => { disposed = true; composing.clear() })
-  return { length, slots, value, active, focused, focus, activate: (index: number) => { active.value = index; atEnd = false }, onInput, paste, keydown, compositionStart: (index: number) => composing.add(index), compositionEnd: (event: CompositionEvent, index: number) => { if (composing.delete(index)) onInput(event, index); else restoreDOM() } }
+  return { length, slots, value, active, focused, focus, activate: (index: number) => { active.value = index; atEnd = false }, onInput, paste, keydown, compositionStart: (index: number) => { if (!props.disabled && !props.readonly) composing.add(index) }, compositionEnd: (event: CompositionEvent, index: number) => { if (composing.delete(index)) onInput(event, index); else restoreDOM() } }
 }
