@@ -64,7 +64,7 @@ test('country flags are external, package-relative SVG assets in the built libra
    const url=new URL(src);
    assert.equal(url.protocol,'file:',code);
    assert.ok(url.pathname.endsWith('/flags/'+code.toLowerCase()+'.svg'),code);
-   assert.match(readFileSync(url,'utf8'),/<svg\\b/,code);
+   assert.match(readFileSync(url,'utf8'),/<svg\b/,code);
    assets.push(src);
  }
  assert.ok(assets.length>=200);

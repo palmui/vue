@@ -5,7 +5,7 @@ export default defineConfig({
   build:{
     outDir:'dist/location-lifecycle',
     emptyOutDir:true,
-    assetsInlineLimit:path=>/[/\\\\]flags[/\\\\][a-z]{2}\\.svg$/i.test(path)?false:undefined,
+    assetsInlineLimit:path=>/[/\\]flags[/\\][a-z]{2}\.svg$/i.test(path)?false:undefined,
     rolldownOptions:{input:fileURLToPath(new URL('./location-lifecycle.html',import.meta.url))},
   },
 });
