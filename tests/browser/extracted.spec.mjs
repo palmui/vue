@@ -71,3 +71,18 @@ test('Vue popover resolves its trigger and returns focus inside a shadow root',a
  await page.evaluate(()=>window.destroyShadowPopover());
  await expect(host).toHaveCount(0);
 });
+
+test('Vue popover retains internal events and dismisses a sibling in a closed shadow root',async({page})=>{
+ await page.evaluate(()=>{window.destroyShadowPopover=window.mountShadowPopover('closed');window.shadowPopoverProbe.open()});
+ const snapshot=()=>page.evaluate(()=>window.shadowPopoverProbe.state());
+ await expect.poll(snapshot).toMatchObject({open:true,inputFocused:true,nativeOpen:true});
+ await page.evaluate(()=>window.shadowPopoverProbe.inside());
+ await expect.poll(snapshot).toMatchObject({open:true,inputFocused:true,nativeOpen:true});
+ await page.keyboard.press('Escape');
+ await expect.poll(snapshot).toMatchObject({open:false,triggerFocused:true,nativeOpen:false});
+ await page.evaluate(()=>window.shadowPopoverProbe.open());
+ await expect.poll(snapshot).toMatchObject({open:true,nativeOpen:true});
+ await page.evaluate(()=>window.shadowPopoverProbe.outside());
+ await expect.poll(snapshot).toMatchObject({open:false,nativeOpen:false});
+ await page.evaluate(()=>window.destroyShadowPopover());
+});

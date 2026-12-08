@@ -23,15 +23,23 @@ const app=createApp({setup:()=>()=>h('div',{style:'display:grid;gap:24px;padding
  h(Select,{label:'Remote',modelValue:remote.value,'onUpdate:modelValue':v=>remote.value=v,options:async()=>({data:[{label:'Loaded',value:3}]})}),
 ])});
 app.mount('#app');window.api={number:()=>number.value,selection:()=>selection.value,remote:()=>remote.value,country:()=>country.value,zone:()=>zone.value,destroy:()=>app.unmount()};
-window.mountShadowPopover=()=>{
+window.mountShadowPopover=(mode='open')=>{
  const host=document.createElement('div');host.id='vue-shadow-host';host.style.cssText='position:fixed;top:20px;right:20px;z-index:10';
  document.body.append(host);
- const shadow=host.attachShadow({mode:'open'}),style=document.createElement('style'),container=document.createElement('div');
+ const shadow=host.attachShadow({mode}),style=document.createElement('style'),container=document.createElement('div'),sibling=document.createElement('button');
  style.textContent='.palm-ui-popover__panel{position:fixed;margin:0;padding:0}.palm-ui-popover__content{width:200px;min-height:60px}';
- shadow.append(style,container);
+ sibling.textContent='Shadow outside';shadow.append(style,container,sibling);
  const shadowApp=createApp({render:()=>h(Popover,{label:'Shadow panel',initialFocus:'input'}, {default:()=>h('input',{'aria-label':'Shadow field'})})});
  shadowApp.mount(container);
- return ()=>{shadowApp.unmount();host.remove()};
+ const trigger=()=>container.querySelector('[aria-haspopup="dialog"]'),input=()=>container.querySelector('input');
+ const down=element=>element?.dispatchEvent(new PointerEvent('pointerdown',{bubbles:true,composed:true}));
+ window.shadowPopoverProbe={
+   open:()=>trigger()?.click(),
+   inside:()=>down(input()),
+   outside:()=>down(sibling),
+   state:()=>({open:trigger()?.getAttribute('aria-expanded')==='true',inputFocused:shadow.activeElement===input(),triggerFocused:shadow.activeElement===trigger(),nativeOpen:!!container.querySelector('[popover]')?.matches(':popover-open')}),
+ };
+ return ()=>{shadowApp.unmount();host.remove();delete window.shadowPopoverProbe};
 };
 document.body.dataset.ready='true';
 </script></body></html>
