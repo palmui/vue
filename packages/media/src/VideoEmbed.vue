@@ -39,10 +39,19 @@ watch(active, (value, _, onCleanup) => {
     if (!cancelled && figure.value === root && !active.value && focusIsLost(root)) trigger.value?.focus({ preventScroll: true })
   })
 }, { flush: 'sync' })
-watch([() => source.value?.src, () => source.value?.provider, () => mode], () => {
+watch([() => source.value?.src, () => source.value?.provider, () => mode], (_, __, onCleanup) => {
+  // A controlled active model may be updated by its parent only after the
+  // keyed old player has already unmounted. Capture focus before that patch.
+  const root = figure.value
+  const restore = Boolean(root && root.contains(localActiveElement(root)))
   resetPlayer()
   unavailable.value = false
   if (active.value) active.value = false
+  let cancelled = false
+  onCleanup(() => { cancelled = true })
+  if (restore && root) void nextTick(() => {
+    if (!cancelled && figure.value === root && !active.value && focusIsLost(root)) trigger.value?.focus({ preventScroll: true })
+  })
 })
 watch(posterSrc, () => { posterFailed.value = false })
 
