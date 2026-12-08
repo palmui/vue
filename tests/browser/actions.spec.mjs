@@ -61,7 +61,7 @@ test('opt-in effect CSS is present and keyboard focus applies state without redu
   await page.emulateMedia({ reducedMotion: 'reduce' });
   const button = page.locator('form button');
   await page.evaluate(() => window.api.focus());
-  await expect(button).toHaveAttribute('data-effect', 'underline-center');
+  await expect(button).toHaveAttribute('data-effect', 'underline-from-center');
   const label = button.locator('.palm-ui-button__label');
   await expect(label).toBeVisible();
   expect(await label.evaluate(el => getComputedStyle(el, '::after').transitionDuration)).toBe('0s');
