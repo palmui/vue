@@ -36,6 +36,7 @@
   },
   "dependencies": {
     "@palmui/color-picker": "^0.1.0",
+    "@palmui/popover": "^0.1.0",
     "@palmui/vue-popover": "0.1.0",
     "@shelamkoff/color-picker": "^1.1.0",
     "@tabler/icons-vue": "^3.56.0"

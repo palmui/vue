@@ -29,7 +29,7 @@ function select(slot: TimeSlot): void {
   model.value = slot.id
   void nextTick(restoreChecks)
 }
-useFormReset(field, () => { model.value = initial; void nextTick(restoreChecks) }, () => form)
+useFormReset(field, () => { model.value = initial; void nextTick(restoreChecks) }, () => form, { state: () => [model.value], restore: restoreChecks })
 </script>
 
 <template>

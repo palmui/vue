@@ -13,7 +13,7 @@ function reconcile() { void nextTick(() => { if (input.value) input.value.checke
 useFormReset(input, () => {
   model.value = initial
   reconcile()
-}, () => form)
+}, () => form, { state: () => [model.value], restore: reconcile })
 defineExpose({ input })
 </script>
 

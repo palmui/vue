@@ -46,7 +46,7 @@ onScopeDispose(() => bounce?.cancel())
 useFormReset(checkbox, () => {
   model.value = initial
   reconcile()
-}, () => form)
+}, () => form, { state: () => [model.value, indeterminate], restore: reconcile })
 
 defineExpose({ checkbox })
 </script>

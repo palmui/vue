@@ -1,0 +1,39 @@
+<!doctype html><html lang="en" data-palm-theme="midnight"><head><meta charset="utf-8"><title>Control reset audit</title></head><body><main id="app"></main><script type="module">
+import '@palmui/tokens/palm.css';
+import '@palmui/styles/index.css';
+import '@palmui/slider/styles.css';
+import '@palmui/booking/styles.css';
+import '@palmui/select/styles.css';
+import '@palmui/popover/dropdown-menu.css';
+import '@palmui/color-picker/styles.css';
+import {createApp,h,shallowRef} from 'vue';
+import {Checkbox,Radio,Switch} from '@palmui/vue-primitives';
+import {Slider} from '@palmui/vue-slider';
+import {TimeSlotPicker} from '@palmui/vue-booking';
+import {Select} from '@palmui/vue-select';
+import {ColorPicker} from '@palmui/vue-color-picker';
+const checked=shallowRef(false),radio=shallowRef('a'),sw=shallowRef(false),elastic=shallowRef(25),track=shallowRef([0,10]),slot=shallowRef('a'),choice=shallowRef('a');
+const bind=(ref)=>({modelValue:ref.value,'onUpdate:modelValue':v=>ref.value=v});
+const app=createApp({render:()=>h('form',{id:'form',style:'display:grid;gap:12px;padding:12px;width:420px'},[
+ h(Checkbox,{...bind(checked),label:'Check',name:'check'}),
+ h(Radio,{...bind(radio),label:'First',name:'radio',value:'a'}),
+ h(Radio,{...bind(radio),label:'Second',name:'radio',value:'b'}),
+ h(Switch,{...bind(sw),label:'Switch',name:'switch'}),
+ h(Slider,{...bind(elastic),label:'Volume',name:'volume',min:0,max:100,step:5}),
+ h(Slider,{...bind(track),variant:'track',label:'Price',name:'price',min:0,max:10,step:1}),
+ h(TimeSlotPicker,{...bind(slot),name:'slot',slots:[{id:'a',label:'09:00'},{id:'b',label:'10:00'}]}),
+ h(Select,{...bind(choice),name:'choice',required:true,label:'Choice',options:[{value:'a',label:'Alpha'},{value:'b',label:'Beta'}]}),
+])});app.mount('#app');
+window.api={setAll(){checked.value=true;radio.value='b';sw.value=true;elastic.value=60;track.value=[3,9];slot.value='b';choice.value='b'},values:()=>({checked:checked.value,radio:radio.value,sw:sw.value,elastic:elastic.value,track:track.value,slot:slot.value,choice:choice.value})};
+window.mountShadowColor=()=>{
+ const outer=document.createElement('div');outer.style.cssText='position:fixed;top:24px;left:24px;z-index:10';document.body.append(outer);
+ const tree=outer.attachShadow({mode:'closed'}),host=document.createElement('div'),sibling=document.createElement('button'),style=document.createElement('style');
+ style.textContent='.palm-ui-color-picker__popup{position:fixed;margin:0}.palm-ui-color-picker__content{width:280px;min-height:120px}';tree.append(style,host,sibling);
+ const app=createApp({render:()=>h(ColorPicker,{label:'Color',modelValue:'#ff0000'})});app.mount(host);
+ const trigger=()=>host.querySelector('button'),down=target=>target?.dispatchEvent(new PointerEvent('pointerdown',{bubbles:true,composed:true}));
+ window.colorProbe={open:()=>trigger()?.click(),inside:()=>down(host.querySelector('.oe-color-sv')),outside:()=>down(sibling),
+ state:()=>({open:trigger()?.getAttribute('aria-expanded')==='true',focused:tree.activeElement===host.querySelector('.oe-color-sv'),restored:tree.activeElement===trigger()})};
+ return ()=>{app.unmount();outer.remove();delete window.colorProbe};
+};
+document.body.dataset.ready='true';
+</script></body></html>

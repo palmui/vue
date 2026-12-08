@@ -4,12 +4,14 @@ import { ColorPicker as PickerEngine } from '@shelamkoff/color-picker'
 import { normalizeColor as toHex, colorPickerLabels, applyColorPickerLabels } from '@palmui/color-picker'
 import { computed, shallowRef, useId, useTemplateRef, watch } from 'vue'
 import { useAnchoredPopover } from '@palmui/vue-popover'
+import { listenOutside } from '@palmui/popover'
 import type { ColorPickerProps } from './color-picker.types.js'
 
 const { label, appearance = 'filled', size, radius, clearable = false, disabled = false, readonly = false, locale = 'en' } = defineProps<ColorPickerProps>()
 const model = defineModel<string | null>()
 const id = useId()
 const open = shallowRef(false)
+const root = useTemplateRef<HTMLElement>('root')
 const trigger = useTemplateRef<HTMLButtonElement>('trigger')
 const popup = useTemplateRef<HTMLElement>('popup')
 const content = useTemplateRef<HTMLElement>('content')
@@ -49,34 +51,36 @@ function commit(value: string | null) {
 function syncLabels(element: HTMLElement) { applyColorPickerLabels(element, locale) }
 
 function handleEscape(event: KeyboardEvent) {
-  if (event.key !== 'Escape' || event.isComposing) return
+  if (event.defaultPrevented || event.key !== 'Escape' || event.isComposing) return
   event.preventDefault()
   event.stopPropagation()
   close(true)
 }
 
 watch(content, (mount, _, onCleanup) => {
-  if (!mount) return
-  const picker = new PickerEngine({ onApply: value => commit(toHex(value)), onRemove: () => { if (clearable) commit(null) } })
-  engine = picker
-  const { element } = picker
-  mount.append(element)
-  syncLabels(element)
-  picker.open(color.value && model.value ? model.value : '#808080')
-
-  const document = mount.ownerDocument
-  const dismissOutside = (event: Event) => {
-    const path = event.composedPath()
-    if (popup.value && !path.includes(popup.value) && trigger.value && !path.includes(trigger.value)) close()
-  }
-  document.addEventListener('pointerdown', dismissOutside, true)
-  document.addEventListener('focusin', dismissOutside, true)
-  onCleanup(() => {
-    document.removeEventListener('pointerdown', dismissOutside, true)
-    document.removeEventListener('focusin', dismissOutside, true)
-    picker.destroy()
-    engine = undefined
+  if (!mount || !root.value) return
+  const picker: PickerEngine = new PickerEngine({
+    onApply: value => { if (engine === picker) commit(toHex(value)) },
+    onRemove: () => { if (engine === picker && clearable) commit(null) },
   })
+  engine = picker
+  let removeOutside: (() => void) | undefined, released = false
+  function release() {
+    if (released) return
+    released = true
+    if (engine === picker) engine = undefined
+    try { removeOutside?.() } finally { picker.destroy() }
+  }
+  onCleanup(release)
+  try {
+    mount.append(picker.element)
+    syncLabels(picker.element)
+    picker.open(color.value && model.value ? model.value : '#808080')
+    removeOutside = listenOutside(root.value, () => { if (engine === picker) close() })
+  } catch (error) {
+    release()
+    throw error
+  }
 }, { flush: 'post' })
 
 watch(model, value => {
@@ -93,7 +97,7 @@ const { style } = useAnchoredPopover(popup, content, trigger, open, 'center', ()
 </script>
 
 <template>
-  <div class="palm-ui-color-picker" :class="[`palm-ui-field-appearance--${appearance}`, size && `palm-ui-field-size--${size}`]" :data-palm-radius="radius">
+  <div ref="root" class="palm-ui-color-picker" :class="[`palm-ui-field-appearance--${appearance}`, size && `palm-ui-field-size--${size}`]" :data-palm-radius="radius">
     <label v-if="label" :for="`${id}-trigger`" class="palm-ui-field__label">{{ label }}</label>
     <button :id="`${id}-trigger`" ref="trigger" type="button" class="palm-ui-input palm-ui-color-picker__trigger" :disabled="disabled" :aria-disabled="readonly || undefined"
       :aria-label="`${triggerLabel} ${valueLabel}`" aria-haspopup="dialog" :aria-expanded="open"

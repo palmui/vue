@@ -1,5 +1,5 @@
 <script setup lang="ts">
-import { computed, onScopeDispose, shallowRef, useTemplateRef, watch } from 'vue'
+import { computed, nextTick, onScopeDispose, shallowRef, useTemplateRef, watch } from 'vue'
 import { clampNumber } from '@palmui/forms/number'
 import { sliderBounds, snapSliderValue } from '@palmui/slider'
 import { useFormReset } from '@palmui/vue-core'
@@ -141,7 +141,8 @@ useFormReset(input, () => {
   clearGesture()
   model.value = initial
   syncInput()
-}, () => form)
+  void nextTick(syncInput)
+}, () => form, { state: () => [model.value, bounds.value], restore: syncInput })
 </script>
 
 <template>

@@ -97,7 +97,15 @@ function close(): void {
 useFormReset(() => triggerEl.value ?? selectEl.value, () => {
   close()
   emit('update:modelValue', Array.isArray(initial) ? [...initial] : initial)
-}, () => props.form)
+}, () => props.form, {
+  state: () => Array.isArray(props.modelValue) ? [...props.modelValue] : [props.modelValue],
+  restore: () => {
+    const native = selectEl.value?.querySelector<HTMLSelectElement>(':scope > select.palm-ui-sr-only')
+    if (!native) return
+    if (native.multiple) for (const option of native.options) option.selected = true
+    else native.selectedIndex = state.hasSelection.value ? native.options.length - 1 : 0
+  },
+})
 function clear(event?: Event): void {
   if (props.disabled) return
   const action = event ?? new Event('click')

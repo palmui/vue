@@ -1,5 +1,5 @@
 <script setup lang="ts">
-import { computed, shallowRef, useAttrs, useId, useTemplateRef, watch, onScopeDispose } from 'vue'
+import { computed, nextTick, shallowRef, useAttrs, useId, useTemplateRef, watch, onScopeDispose } from 'vue'
 import { useFormReset } from '@palmui/vue-core'
 import { clampNumber } from '@palmui/forms/number'
 import { thumbBounds, trackBounds, trackIndex, trackPositions, trackValue } from '@palmui/slider'
@@ -230,10 +230,17 @@ function finish(event: PointerEvent) {
 
 watch([bounds, locked, gap, () => props.orientation, () => props.inverted, () => positions.value.length], cancel)
 onScopeDispose(() => { disposed = true; cancel() })
+function syncInputs() {
+  values.value.forEach((value, index) => {
+    const input = inputFor(index)
+    if (input) input.value = String(value)
+  })
+}
 useFormReset(() => inputFor(0) ?? null, () => {
   cancel()
   model.value = typeof initial === 'number' ? initial : [...initial]
-}, () => props.form)
+  void nextTick(syncInputs)
+}, () => props.form, { state: () => [model.value, ...values.value], restore: syncInputs })
 </script>
 
 <template>

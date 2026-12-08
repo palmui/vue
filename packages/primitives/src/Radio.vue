@@ -23,7 +23,7 @@ useFormReset(input, () => {
   // initially selected option proposes the reset.
   if (model.value === value || (model.value == null && initial === value)) model.value = initial
   reconcile()
-}, () => form)
+}, () => form, { state: () => [model.value], restore: reconcile })
 defineExpose({ input })
 </script>
 
