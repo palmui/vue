@@ -33,6 +33,14 @@ function externalFlags(): Plugin {
 
 export default defineConfig({
   plugins: [externalFlags(), vue()],
+  // Vite resolves emitted asset references against its configured base by
+  // default. A published library has no application base: its URLs must
+  // resolve relative to the importing module in Node and in browsers.
+  experimental: {
+    renderBuiltUrl(_filename, context) {
+      if (context.hostType === 'js' && context.type === 'asset') return { relative: true };
+    },
+  },
   build: {
     lib: { entry: fileURLToPath(new URL('./src/index.ts', import.meta.url)), formats: ['es'], fileName: () => 'index.js' },
     rolldownOptions: { external: id => id === 'vue' || id === '@tabler/icons-vue' || id.startsWith('@palmui/') },
