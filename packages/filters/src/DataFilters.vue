@@ -157,7 +157,7 @@ async function recoverFocus() {
   const opener = actionOpener.value
   if (opener?.isConnected) {
     opener.focus({ preventScroll: true })
-    if (opener.ownerDocument.activeElement === opener) return
+    if ((opener.getRootNode() as Document | ShadowRoot).activeElement === opener) return
   }
   trigger.value?.focus({ preventScroll: true })
 }

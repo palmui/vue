@@ -143,7 +143,7 @@ function select(row: TreeRow) {
 function focusRow(key?: string) {
   if (!key) return
   focused.value = key
-  const focus = () => tree.value?.ownerDocument.getElementById(rowId(key))?.focus()
+  const focus = () => (tree.value?.getRootNode() as Document | ShadowRoot | undefined)?.getElementById(rowId(key))?.focus()
   if (!virtualHeight.value) { focus(); return }
   reveal(key)
   void nextTick(() => { if (focused.value === key) focus() })
@@ -157,13 +157,14 @@ watch(rows, async (visible, previous) => {
   const host = tree.value
   const key = activeRow.value
   if (!host || key === undefined || visible.some(row => row.node.id === key)) return
-  const document = host.ownerDocument
-  const previousFocus = document.activeElement
+  const treeRoot = host.getRootNode() as Document | ShadowRoot
+  const previousFocus = treeRoot.activeElement
   if (!host.contains(previousFocus)) return
   const parents = new Map(previous.map(row => [row.node.id, row.parent]))
   if (!parents.has(key)) return
   await nextTick()
-  if (tree.value !== host || (document.activeElement !== previousFocus && document.activeElement !== document.body)) return
+  const active = treeRoot.activeElement
+  if (tree.value !== host || (active && active !== previousFocus && active !== host.ownerDocument.body)) return
   const enabledKeys = new Set(enabled.value.map(row => row.node.id))
   let parent = parents.get(key)
   while (parent != null && !enabledKeys.has(parent)) parent = parents.get(parent)

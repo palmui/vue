@@ -171,7 +171,7 @@ function moveOption(step: number) {
   const current = enabled.indexOf(active.value)
   const index = current < 0 ? (step > 0 ? 0 : enabled.length - 1) : (current + step + enabled.length) % enabled.length
   active.value = enabled[index]!
-  void nextTick(() => popup.value?.ownerDocument.getElementById(optionId(active.value))?.scrollIntoView({ block: 'nearest' }))
+  void nextTick(() => (popup.value?.getRootNode() as Document | ShadowRoot | undefined)?.getElementById(optionId(active.value))?.scrollIntoView({ block: 'nearest' }))
   return true
 }
 

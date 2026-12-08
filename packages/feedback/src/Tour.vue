@@ -49,12 +49,12 @@ watch([visible, current, panel, () => spotlightPadding], async ([show, item, car
 
 watch(index, async (value, previous) => {
   const card = panel.value
-  const document = card?.ownerDocument
-  const focused = document?.activeElement
+  const tree = card?.getRootNode() as Document | ShadowRoot | undefined
+  const focused = tree?.activeElement
   if (value !== 0 || previous <= 0 || !card || !focused || !card.contains(focused) || !focused.matches('.palm-ui-tour__back')) return
   await nextTick()
   if (!disposed && visible.value && index.value === 0 && card.isConnected && (!focused.isConnected || !focused.getClientRects().length) &&
-      (document?.activeElement === document?.body || document?.activeElement === focused || document?.activeElement === null)) {
+      (tree?.activeElement === card.ownerDocument.body || tree?.activeElement === focused || tree?.activeElement === null)) {
     card.querySelector<HTMLElement>('.palm-ui-tour__next')?.focus({ preventScroll: true })
   }
 })

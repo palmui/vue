@@ -87,15 +87,16 @@ watch(
   async () => {
     const panel = popup.value
     const triggerElement = anchor.value
-    const document = panel?.ownerDocument
-    const previous = document?.activeElement
-    if (!panel || !document || !previous || !panel.contains(previous)) return
+    if (!panel) return
+    const tree = panel.getRootNode() as Document | ShadowRoot
+    const previous = tree.activeElement
+    if (!previous || !panel.contains(previous)) return
 
     // Vue can remove or disable the focused button when it patches the list.
     await nextTick()
     if (popup.value !== panel || anchor.value !== triggerElement) return
-    const active = document.activeElement
-    if (active !== previous && active !== document.body) return
+    const active = tree.activeElement
+    if (active && active !== previous && active !== panel.ownerDocument.body) return
     const items = focusableItems()
     const target = items.find(item => item === previous) ?? items[0] ?? panel
     if (target !== active) target.focus()

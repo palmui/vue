@@ -25,12 +25,24 @@ function activate(item: TabItem, event: MouseEvent) {
 }
 watch(model, (next, _, onCleanup) => {
   const body = panel.value, host = root.value
-  if (!body || !host || !body.contains(body.ownerDocument.activeElement)) return
-  const doc = body.ownerDocument, previousFocus = doc.activeElement
+  if (!body || !host) return
+  const doc = body.ownerDocument, tree = body.getRootNode() as Document | ShadowRoot
+  const previousFocus = tree.activeElement
+  if (!body.contains(previousFocus)) return
   let canceled = false
   onCleanup(() => { canceled = true })
   void nextTick(() => {
-    if (canceled || model.value !== next || !host.isConnected || (doc.activeElement !== previousFocus && doc.activeElement !== doc.body)) return
+    const active = tree.activeElement
+    if (canceled || model.value !== next || !host.isConnected || (active && active !== previousFocus && active !== doc.body)) return
+    if (tree !== doc && active === null && doc.activeElement !== doc.body && doc.activeElement !== (tree as ShadowRoot).host && !(doc.activeElement?.contains((tree as ShadowRoot).host))) {
+      // A focused outer shadow host may conceal this root; do not steal focus from an unrelated control.
+      let outer: Document | ShadowRoot = tree
+      while ('host' in outer && outer.activeElement === null) {
+        const shadowHost: Element = outer.host
+        outer = shadowHost.getRootNode() as Document | ShadowRoot
+        if (outer.activeElement && outer.activeElement !== shadowHost && outer.activeElement !== doc.body) return
+      }
+    }
     const target = buttonFor(next)
     const fallback = target && !target.matches(':disabled') ? target : buttons.value?.find(button => !button.matches(':disabled'))
     if (fallback) fallback.focus({ preventScroll: true })

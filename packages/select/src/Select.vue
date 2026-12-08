@@ -178,7 +178,10 @@ watch(() => state.virtualScrollData.value.visibleOptions, async () => {
   if (!typeaheadMode.value || !state.isOpen.value || !state.virtualEnabled.value) return
   await nextTick()
   if (!state.isOpen.value) return
-  if (document.activeElement === document.body || document.activeElement === optionsListEl.value) {
+  const host = selectEl.value
+  if (!host) return
+  const active = (host.getRootNode() as Document | ShadowRoot).activeElement
+  if (active === host.ownerDocument.body || active === optionsListEl.value || (active === null && 'host' in host.getRootNode())) {
     const row = selectEl.value?.querySelector<HTMLElement>(`[data-option-index="${state.highlightedIndex.value}"]`)
     ;(row ?? optionsListEl.value)?.focus({ preventScroll: true })
   }
@@ -193,7 +196,7 @@ watch(() => props.disabled, disabled => { if (disabled) close() })
 watch(() => props.cascade, close)
 watch(typeaheadMode, () => {
   const element = selectEl.value
-  const restoreFocus = state.isOpen.value && !!element && element.contains(element.ownerDocument.activeElement)
+  const restoreFocus = state.isOpen.value && !!element && element.contains((element.getRootNode() as Document | ShadowRoot).activeElement)
   close()
   if (restoreFocus) void nextTick(() => triggerEl.value?.focus({ preventScroll: true }))
 })

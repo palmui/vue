@@ -3,7 +3,7 @@ import { computed, nextTick, onMounted, onScopeDispose, shallowRef, watch, type 
 import type { NavMenuItem, NavMenuLink, NavMenuProps } from './types.js'
 import { effectiveMenuValue, activeMenuRoot, openMenuItem } from '@palmui/navigation'
 const selector = 'a[href],button:not(:disabled),input:not(:disabled),select:not(:disabled),textarea:not(:disabled),[tabindex="0"]'
-export const navFocusables = (host: HTMLElement | null) => [...host?.querySelectorAll<HTMLElement>(selector) ?? []].filter(el => !el.closest('[hidden],[inert]') && !!el.getClientRects().length)
+export const navFocusables = (host: ParentNode | null) => [...host?.querySelectorAll<HTMLElement>(selector) ?? []].filter(el => !el.closest('[hidden],[inert]') && !!el.getClientRects().length)
 export function useNavMenuInteraction(props: Readonly<NavMenuProps>, root: Readonly<Ref<HTMLElement | null>>, popup: Readonly<Ref<HTMLElement | null>>, open: Ref<string | null>, mobileOpen: Ref<boolean>, activeValue: Ref<string | null>, selected: (item: NavMenuLink, event: MouseEvent) => void) {
   const isMobile = shallowRef(false), ready = shallowRef(false), hovered = shallowRef<string | null>(null)
   const openItem = computed(() => openMenuItem(props.items, open.value))
@@ -28,9 +28,11 @@ export function useNavMenuInteraction(props: Readonly<NavMenuProps>, root: Reado
     if (isMobile.value || event.pointerType !== 'mouse') return
     const target = event.relatedTarget
     if (target instanceof Element && (root.value?.contains(target) && target.closest('[data-nav-trigger]') || popup.value?.contains(target))) return
+    const panel = popup.value
+    if (panel?.contains((panel.getRootNode() as Document | ShadowRoot).activeElement)) return
     cancel(); hovered.value = null; timer = setTimeout(() => close(), 150)
   }
-  function leave(event: PointerEvent) { if (isMobile.value || event.pointerType !== 'mouse') return; const target = event.relatedTarget; if (target instanceof Element && (root.value?.contains(target) && target.closest('[data-nav-trigger]') || popup.value?.contains(target))) return; cancel(); hovered.value = null; timer = setTimeout(() => close(), 150) }
+  function leave(event: PointerEvent) { if (isMobile.value || event.pointerType !== 'mouse') return; const target = event.relatedTarget; if (target instanceof Element && (root.value?.contains(target) && target.closest('[data-nav-trigger]') || popup.value?.contains(target))) return; const panel = popup.value; if (panel?.contains((panel.getRootNode() as Document | ShadowRoot).activeElement)) return; cancel(); hovered.value = null; timer = setTimeout(() => close(), 150) }
   function flushFocus() { const panel = popup.value; if (!pendingFocus || !panel || panel.ownerDocument.defaultView?.getComputedStyle(panel).visibility !== 'visible' || !panel.getClientRects().length) return; const nodes = navFocusables(panel), node = pendingFocus === 'last' ? nodes.at(-1) : nodes[0]; if (node) { node.focus({ preventScroll: true }); pendingFocus = undefined } }
   async function focusPanel(last = false) { pendingFocus = last ? 'last' : 'first'; await nextTick(); flushFocus() }
   function triggerKey(event: KeyboardEvent, item: NavMenuItem) {
@@ -50,7 +52,7 @@ export function useNavMenuInteraction(props: Readonly<NavMenuProps>, root: Reado
     else if (event.key === 'Tab' && event.shiftKey && index === 0) { event.preventDefault(); close(true) }
     else if (event.key === 'Tab' && !event.shiftKey && index === nodes.length - 1) {
       event.preventDefault(); const triggerNodes = triggers(), current = triggerNodes.findIndex(el => el.dataset.navTrigger === open.value)
-      const next = triggerNodes[current + 1] ?? navFocusables(root.value).find(el => el.closest('[data-nav-actions]')) ?? navFocusables(root.value?.ownerDocument.body ?? null).find(el => !root.value?.contains(el) && !!(root.value?.compareDocumentPosition(el)! & Node.DOCUMENT_POSITION_FOLLOWING))
+      const next = triggerNodes[current + 1] ?? navFocusables(root.value).find(el => el.closest('[data-nav-actions]')) ?? navFocusables((root.value?.getRootNode() as Document | ShadowRoot | undefined) ?? null).find(el => !root.value?.contains(el) && !!(root.value?.compareDocumentPosition(el)! & Node.DOCUMENT_POSITION_FOLLOWING))
       close(); next?.focus()
     }
   }

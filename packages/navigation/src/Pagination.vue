@@ -46,7 +46,8 @@ onScopeDispose(() => disposeDigits?.())
 async function selectPage(target: number, event: MouseEvent | KeyboardEvent) {
   if (disabled || (event.currentTarget as HTMLElement|null)?.matches(':disabled') || target === page.value || target < 1 || target > count.value) return
   if (event.defaultPrevented || event.altKey || event.ctrlKey || event.metaKey || event.shiftKey) return
-  const focused = nav.value?.ownerDocument.activeElement
+  const host = nav.value
+  const focused = (host?.getRootNode() as Document | ShadowRoot | undefined)?.activeElement
   if (modelValue === undefined) localPage.value = target
   emit('update:modelValue', target)
   if (hrefForPage) return
