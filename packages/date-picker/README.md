@@ -13,7 +13,7 @@ import '@palmui/popover/dropdown-menu.css';
 import '@palmui/date-picker/styles.css';
 ```
 
-Use the canonical `@shelamkoff/date-picker` ^0.2.0 engine. All four Vue components delegate editing, validation, form submission, reset and time selection to the native implementation. Server rendering presents a read-only initial field until hydration.
+Use the canonical `@shelamkoff/date-picker` ^0.2.0 engine. All four Vue components delegate editing, validation, form submission, reset and time selection to the native implementation. Server rendering presents the same normalized value, display format and hidden form controls as the native field, with a read-only input until hydration. Dates are local civil values; use the same local calendar context on server and client to avoid hydration discrepancies.
 
 ```vue
 <script setup lang="ts">
