@@ -115,7 +115,7 @@ watch([root, open, () => closeOnOutside], ([host, visible, closeOutside], _, onC
               </div>
             </div>
             <IconButton v-if="showClose" class="palm-ui-popover__close" :label="closeLabel"
-              size="sm" variant="ghost" effect="bloom" @click="close">
+              size="sm" variant="ghost" effect="scale-fill" @click="close">
               <IconX aria-hidden="true" />
             </IconButton>
           </header>

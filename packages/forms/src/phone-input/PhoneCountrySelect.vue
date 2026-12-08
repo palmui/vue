@@ -32,7 +32,7 @@ function select(value: unknown): void { if (typeof value === 'string' && entries
 
 <template>
   <div class="palm-ui-phone-input__country">
-  <Select variant="alternative" :virtual="options.length > 80" :model-value="model" :options="options" :nullable="false" :clearable="false"
+  <Select variant="typeahead" :virtual="options.length > 80" :model-value="model" :options="options" :nullable="false" :clearable="false"
     :appearance="appearance" :size="size" :disabled="disabled" :error="error" :aria-label="`${label}: ${selected.name} ${selected.callingCode}`"
     @update:model-value="select">
     <template #selection>

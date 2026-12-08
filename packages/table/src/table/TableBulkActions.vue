@@ -15,7 +15,7 @@ defineSlots<{ default: () => unknown }>()
       <strong class="palm-ui-table-bulk-actions__summary" role="status">{{ summary }}</strong>
       <div class="palm-ui-table-bulk-actions__controls"><slot /></div>
       <IconButton v-if="options?.showClear !== false" class="palm-ui-table-bulk-actions__clear" :label="clearLabel"
-        :disabled="pending" size="sm" effect="bloom" @click="emit('clear')">
+        :disabled="pending" size="sm" effect="scale-fill" @click="emit('clear')">
         <IconX :size="16" />
       </IconButton>
     </div>
