@@ -5,6 +5,7 @@ import '@palmui/forms/styles.css';
 import '@palmui/select/styles.css';
 import '@palmui/popover/styles.css';
 import '@palmui/navigation/styles.css';
+import '@palmui/disclosure/styles.css';
 import '@palmui/filters/styles.css';
 import '@palmui/modal/styles.css';
 import {createApp,h,shallowRef,nextTick} from 'vue';
@@ -12,6 +13,7 @@ import {SearchInput,EmailInput,TagInput} from '@palmui/vue-forms';
 import {DropdownMenu,Link} from '@palmui/vue-popover';
 import {Select} from '@palmui/vue-select';
 import {NavMenu,Tabs,Pagination,TreeView} from '@palmui/vue-navigation';
+import {Collapsible,SwapPanel} from '@palmui/vue-disclosure';
 import {DataFilters,emptyFilter} from '@palmui/vue-filters';
 let dispose;
 const settle=async()=>{await nextTick();await new Promise(resolve=>requestAnimationFrame(()=>requestAnimationFrame(resolve)));await nextTick()};
@@ -28,11 +30,13 @@ window.mountProbe=async(kind,mode,scrollable=false)=>{
  if(scrollable){
   scroll.style.cssText='height:260px;overflow:auto';space.style.cssText='height:500px;padding-top:100px';space.append(host,sibling);scroll.append(space);root.append(layout,scroll);
  }else root.append(layout,host,sibling);
- const value=shallowRef(kind==='email'?'Case@ex':kind==='tag'?[]:kind==='tabs'?'a':kind==='pagination'?11:kind==='filters'?emptyFilter():kind==='select'?'a':'abc');
+ const value=shallowRef(kind==='collapse'?true:kind==='swap'?false:kind==='email'?'Case@ex':kind==='tag'?[]:kind==='tabs'?'a':kind==='pagination'?11:kind==='filters'?emptyFilter():kind==='select'?'a':'abc');
  const variant=shallowRef('default'),expanded=shallowRef(['p']),menuGroups=shallowRef([{id:'g',items:[{id:'one',label:'One'},{id:'two',label:'Two'}]}]);
  const bind=()=>({modelValue:value.value,'onUpdate:modelValue':v=>value.value=v});
  const selections=[];
  const components={
+  collapse:()=>h(Collapsible,{label:'Disclosure',open:value.value,'onUpdate:open':v=>value.value=v,animate:false},{default:()=>h('input',{id:'collapse-field'})}),
+  swap:()=>h(SwapPanel,{swapped:value.value,'onUpdate:swapped':v=>value.value=v,animate:false},{first:()=>h('input',{id:'first-field',value:'First'}),second:()=>h('input',{id:'second-field',value:'Second'})}),
   link:()=>h(Link,{href:'/docs',preview:true,previewLabels:{preview:'Preview',copy:'Copy'}},{default:()=> 'Docs'}),
   search:()=>h(SearchInput,{...bind(),label:'Search',dropdownLabel:'Results'},{dropdown:()=>h('button',{id:'result'},'Result')}),
   email:()=>h(EmailInput,{...bind(),label:'Email',domains:['example.com','example.net']}),

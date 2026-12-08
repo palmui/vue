@@ -3,6 +3,7 @@ import { computed, nextTick, useTemplateRef, watch, type ComponentPublicInstance
 import { IconArrowsUpDown } from '@tabler/icons-vue'
 import { IconButton } from '@palmui/vue-primitives'
 import { swapPanelOrder } from '@palmui/disclosure'
+import { mayRestoreFocus } from './focus.js'
 
 const { label = 'Поменять поля местами', disabled = false, animate = true } = defineProps<{
   label?: string
@@ -18,15 +19,14 @@ const order = computed(() => swapPanelOrder(swapped.value))
 watch(swapped, (_, __, onCleanup) => {
   const root = panel.value?.$el as HTMLElement | undefined
   if (!root) return
-  const document = root.ownerDocument
-  const focused = document.activeElement
+  const focused = (root.getRootNode() as Document | ShadowRoot).activeElement
   if (!focused || typeof (focused as HTMLElement).focus !== 'function' || !root.contains(focused)) return
 
   // Reordering keyed DOM nodes can drop focus even when Vue reuses the node.
   let cancelled = false
   onCleanup(() => { cancelled = true })
   void nextTick(() => {
-    if (!cancelled && focused.isConnected && root.contains(focused) && document.activeElement === document.body) {
+    if (!cancelled && focused.isConnected && root.contains(focused) && mayRestoreFocus(root, focused) && (root.getRootNode() as Document | ShadowRoot).activeElement !== focused) {
       (focused as HTMLElement).focus({ preventScroll: true })
     }
   })

@@ -2,6 +2,7 @@
 import { computed, nextTick, shallowRef, useId, useTemplateRef, watch } from 'vue'
 import { IconChevronDown, IconPlus } from '@tabler/icons-vue'
 import { focusDisclosureTrigger } from '@palmui/disclosure'
+import { mayRestoreFocus } from './focus.js'
 import type { DisclosureHeadingLevel, DisclosureIndicator } from './disclosure.types.js'
 
 const {
@@ -41,12 +42,13 @@ function toggle(event: MouseEvent) {
 
 watch(open, (expanded, _, onCleanup) => {
   const body = panel.value, host = root.value
-  if (expanded || !body || !host || !body.contains(body.ownerDocument.activeElement)) return
-  const doc = body.ownerDocument, previousFocus = doc.activeElement
+  if (expanded || !body || !host) return
+  const previousFocus = (body.getRootNode() as Document | ShadowRoot).activeElement
+  if (!previousFocus || !body.contains(previousFocus)) return
   let canceled = false
   onCleanup(() => { canceled = true })
   void nextTick(() => {
-    if (canceled || open.value || !host.isConnected || (doc.activeElement !== previousFocus && doc.activeElement !== doc.body)) return
+    if (canceled || open.value || !mayRestoreFocus(host, previousFocus)) return
     const group = host.parentElement?.matches('.palm-ui-accordion') ? host.parentElement : null
     const button = trigger.value
     const fallback = button?.matches(':disabled') && group
