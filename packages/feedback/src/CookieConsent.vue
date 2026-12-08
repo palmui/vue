@@ -1,6 +1,6 @@
 <script setup lang="ts">
 import { computed, nextTick, onMounted, onScopeDispose, shallowRef, watch } from 'vue'
-import { normalizeConsentSelection, parseConsentSelection, serializeConsentSelection, consentLabels, sameConsentCategories, sameConsentSelection, type ConsentLabels } from '@palmui/feedback'
+import { resolveFeedbackHref, normalizeConsentSelection, parseConsentSelection, serializeConsentSelection, consentLabels, sameConsentCategories, sameConsentSelection, type ConsentLabels } from '@palmui/feedback'
 import { IconCookie } from '@tabler/icons-vue'
 import { Button } from '@palmui/vue-primitives'
 import { Dialog } from '@palmui/vue-modal'
@@ -25,6 +25,7 @@ const draft = shallowRef<ReadonlySet<string>>(new Set())
 const copy = computed(() => ({ ...consentLabels, ...labels }))
 const title = computed(() => copy.value.title)
 const description = computed(() => copy.value.description)
+const policyLink = computed(() => resolveFeedbackHref(policyHref, typeof document === 'undefined' ? undefined : document.baseURI))
 let revision = 0
 let disposed = false
 onScopeDispose(() => { disposed = true; revision++ })
@@ -75,7 +76,7 @@ async function save(choice: 'all' | 'custom'): Promise<void> {
       <div>
         <h2>{{ title }}</h2>
         <p>{{ description }}
-          <a v-if="policyHref" :href="policyHref">{{ copy.policy }}</a>
+          <a v-if="policyLink" :href="policyLink">{{ copy.policy }}</a>
         </p>
       </div>
     </div>

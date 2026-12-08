@@ -27,3 +27,14 @@ test('Vue consent does not persist or close a rejected controlled choice',async(
  expect(await page.evaluate(()=>JSON.parse(localStorage.getItem('palmui-vue-consent-test')).value)).toEqual(['required','analytics']);
  expect(await page.evaluate(()=>window.api.consentEvents.length)).toBe(1);
 });
+
+test('Vue feedback uses the same safe link protocol policy as the native renderer',async({page})=>{
+ await page.goto('/tests/browser/feedback.html');await expect(page.locator('body')).toHaveAttribute('data-ready','true');
+ const banner=page.locator('.palm-ui-cookie-consent'),checklist=page.locator('.palm-ui-setup-checklist');
+ await expect(banner.locator('a')).toHaveCount(0);
+ await expect(checklist.getByRole('button',{name:'Setup',exact:true})).toBeVisible();
+ await expect(checklist.locator('a[href]')).toHaveCount(0);
+ await page.evaluate(()=>window.api.setLinks('/privacy','/setup'));
+ await expect(banner.locator('a')).toHaveAttribute('href','/privacy');
+ await expect(checklist.getByRole('link',{name:'Setup',exact:true})).toHaveAttribute('href','/setup');
+});

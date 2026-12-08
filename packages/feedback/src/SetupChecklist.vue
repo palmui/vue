@@ -1,6 +1,6 @@
 <script setup lang="ts">
 import { computed, nextTick, shallowRef, useId, useTemplateRef, watch } from 'vue'
-import { checklistProgress, toggleChecklistItem, checklistLabels } from '@palmui/feedback'
+import { resolveFeedbackHref, checklistProgress, toggleChecklistItem, checklistLabels } from '@palmui/feedback'
 import { IconCheck, IconChevronDown, IconX } from '@tabler/icons-vue'
 import { Button } from '@palmui/vue-primitives'
 import { Progress } from '@palmui/vue-primitives'
@@ -20,6 +20,7 @@ const { items, title = 'Начало работы', description, formatProgress,
   labels?: Partial<{ close: string; progress: string; optional: string; expand: string; collapse: string }>
 }>()
 const copy = computed(() => ({ ...checklistLabels, ...labels }))
+const actionHref = (href?: string) => resolveFeedbackHref(href, typeof document === 'undefined' ? undefined : document.baseURI)
 const emit = defineEmits<{ action: [item: SetupChecklistItem]; secondaryAction: [item: SetupChecklistItem]; complete: [] }>()
 const collapsed = shallowRef(false)
 const expanded = shallowRef(false)
@@ -133,9 +134,9 @@ watch(expanded, (open) => {
               <div class="palm-ui-setup-checklist__body">
                 <p v-if="item.description" class="palm-ui-setup-checklist__description">{{ item.description }}</p>
                 <div v-if="item.action || item.secondaryAction" class="palm-ui-setup-checklist__actions">
-                  <a v-if="item.action?.href" class="palm-ui-button palm-ui-button--primary palm-ui-button--sm" :href="item.action.href" @click="emit('action', item)">{{ item.action.label }}</a>
+                  <a v-if="item.action && actionHref(item.action.href)" class="palm-ui-button palm-ui-button--primary palm-ui-button--sm" :href="actionHref(item.action.href)" @click="emit('action', item)">{{ item.action.label }}</a>
                   <Button v-else-if="item.action" size="sm" @click="emit('action', item)">{{ item.action.label }}</Button>
-                  <a v-if="item.secondaryAction?.href" class="palm-ui-button palm-ui-button--ghost palm-ui-button--sm" :href="item.secondaryAction.href" @click="emit('secondaryAction', item)">{{ item.secondaryAction.label }}</a>
+                  <a v-if="item.secondaryAction && actionHref(item.secondaryAction.href)" class="palm-ui-button palm-ui-button--ghost palm-ui-button--sm" :href="actionHref(item.secondaryAction.href)" @click="emit('secondaryAction', item)">{{ item.secondaryAction.label }}</a>
                   <Button v-else-if="item.secondaryAction" size="sm" variant="ghost" @click="emit('secondaryAction', item)">{{ item.secondaryAction.label }}</Button>
                 </div>
               </div>

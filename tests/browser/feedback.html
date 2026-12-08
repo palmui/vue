@@ -1,11 +1,11 @@
 <!doctype html><html lang="en" data-palm-theme="midnight"><head><meta charset="utf-8"><title>Feedback</title></head><body><main id="app"></main><script type="module">
 import '@palmui/tokens/palm.css';import '@palmui/styles/index.css';import '@palmui/modal/styles.css';import '@palmui/feedback/styles.css';
 import {createApp,h,shallowRef} from 'vue';import {RouteProgress,SetupChecklist,Timeline,CookieConsent} from '@palmui/vue-feedback';
-const active=shallowRef(false),completed=shallowRef([]),consent=shallowRef(null),allowConsent=shallowRef(true),consentEvents=[],finished=[];
+const active=shallowRef(false),completed=shallowRef([]),consent=shallowRef(null),allowConsent=shallowRef(true),consentEvents=[],finished=[],policyHref=shallowRef('javascript:alert(1)'),taskHref=shallowRef('javascript:alert(1)');
 const app=createApp({setup:()=>()=>h('div',{style:'display:grid;gap:24px;padding:24px;max-width:480px'},[
  h(RouteProgress,{active:active.value,delay:0,finishDelay:0,value:42,position:'inline'}),
- h(SetupChecklist,{position:'inline',modelValue:completed.value,'onUpdate:modelValue':v=>completed.value=v,items:[{id:'a',title:'Task A',done:true},{id:'b',title:'Task B'}],onComplete:()=>finished.push(true)}),
+ h(SetupChecklist,{position:'inline',modelValue:completed.value,'onUpdate:modelValue':v=>completed.value=v,items:[{id:'a',title:'Task A',done:true},{id:'b',title:'Task B',action:{label:'Setup',href:taskHref.value}}],onComplete:()=>finished.push(true)}),
  h(Timeline,{items:[{id:'event',title:'Event',details:'Details'}]}),
- h(CookieConsent,{position:'inline',categories:[{id:'required',label:'Necessary',required:true},{id:'analytics',label:'Analytics'}],storageKey:'palmui-vue-consent-test',modelValue:consent.value,'onUpdate:modelValue':v=>{if(allowConsent.value)consent.value=v},onDecide:v=>consentEvents.push(v)}),
-])});app.mount('#app');window.api={setActive:value=>active.value=value,completed:()=>completed.value,consent:()=>consent.value,allowConsent:value=>allowConsent.value=value,consentEvents,finished,destroy:()=>app.unmount()};document.body.dataset.ready='true';
+ h(CookieConsent,{position:'inline',policyHref:policyHref.value,categories:[{id:'required',label:'Necessary',required:true},{id:'analytics',label:'Analytics'}],storageKey:'palmui-vue-consent-test',modelValue:consent.value,'onUpdate:modelValue':v=>{if(allowConsent.value)consent.value=v},onDecide:v=>consentEvents.push(v)}),
+])});app.mount('#app');window.api={setLinks:(policy,task)=>{policyHref.value=policy;taskHref.value=task},setActive:value=>active.value=value,completed:()=>completed.value,consent:()=>consent.value,allowConsent:value=>allowConsent.value=value,consentEvents,finished,destroy:()=>app.unmount()};document.body.dataset.ready='true';
 </script></body></html>
