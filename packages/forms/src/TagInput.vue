@@ -275,7 +275,14 @@ function clear() {
   focus({ preventScroll: true })
 }
 
-useFormReset(input, () => { feedback.value = undefined; close(); state.reset() }, () => props.form)
+useFormReset(input, () => { feedback.value = undefined; close(); state.reset() }, () => props.form, {
+  state: () => [values.value, draft.value, editing.value, editText.value],
+  restore: () => {
+    if (input.value) input.value.value = draft.value
+    const editor = editors.value?.[0]
+    if (editing.value && editor) editor.value = editText.value
+  },
+})
 watchEffect(() => {
   input.value?.setCustomValidity(props.required && !locked.value && !values.value.length ? message('required') : '')
 }, { flush: 'post' })

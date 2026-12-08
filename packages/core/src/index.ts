@@ -44,3 +44,4 @@ export function useStoreSnapshot<T>(store: ReadableStore<T>): ComputedRef<Readon
   return computed(() => box.value.value);
 }
 export { useFormReset, useRadioGroupChange } from './forms.js';
+export type { FormResetGuard } from './forms.js';

@@ -26,7 +26,7 @@ onScopeDispose(() => store.destroy());
 | Export | Contract |
 | --- | --- |
 | `useStoreSnapshot<T>(store)` | Returns ComputedRef<Readonly<T>> from a ReadableStore<T>; requires an active effect scope. |
-| `useFormReset(control, reset, owner?)` | Calls reset() on native form resets. Control accepts an element, ref or getter; optional owner is a form ID, ref or getter. |
+| `useFormReset(control, reset, owner?, guard?)` | Calls reset() on native form resets. Control accepts an element, ref or getter; optional owner is a form ID, ref or getter. A guard provides a reactive `state()` tuple and `restore()` to preserve model or draft changes after the reset event. |
 | `useRadioGroupChange(control, reconcile)` | Reconciles a native radio group after change events. Control accepts an input, ref or getter. |
 
 Snapshots preserve identity without deep proxying. Component subscriptions begin on mount; standalone effect scopes subscribe immediately. SSR reads the initial snapshot. Scope disposal releases subscriptions and listeners but does not destroy caller-owned stores.

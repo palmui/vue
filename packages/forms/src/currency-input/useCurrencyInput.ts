@@ -64,7 +64,10 @@ export function useCurrencyInput(props: Readonly<CurrencyInputProps>, model: Ref
     const value = normalizeCurrencyNumber(initial, format.value)
     write(formatCurrencyNumber(value, format.value, editing()))
     publish(value)
-  }, () => props.form)
+  }, () => props.form, {
+    state: () => [model.value, draft.value, composing.value, format.value],
+    restore: () => { if (!composing.value) write(draft.value); syncHidden(finiteAmount(model.value)) },
+  })
 
   const validation = computed(() => {
     if (blocked.value) return ''

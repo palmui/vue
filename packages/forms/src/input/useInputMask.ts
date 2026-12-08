@@ -9,7 +9,6 @@ interface MaskProps { mask?: string | undefined; unmask?: boolean | undefined; m
 export function useInputMask(props: Readonly<MaskProps>, model: Ref<string>, input: Readonly<Ref<HTMLInputElement | null>>, hidden: Readonly<Ref<HTMLInputElement | null>>, emitInput: (event: Event) => void) {
   let instance: InputMask<{ mask: string }> | undefined
   let writing = false, disposed = false, ownsValidity = false
-  let resetTask: ReturnType<typeof setTimeout> | undefined
   const initial = model.value
   const enabled = computed(() => !!props.mask)
   const format = (value: string) => textMaskValue(value, props).display
@@ -73,12 +72,8 @@ export function useInputMask(props: Readonly<MaskProps>, model: Ref<string>, inp
   useFormReset(input, () => {
     model.value = initial
     sync()
-    // A trusted reset-button click can run microtasks before the browser's native
-    // reset default action. Reconcile its DOM write with the accepted model afterwards.
-    if (resetTask !== undefined) clearTimeout(resetTask)
-    resetTask = setTimeout(() => { resetTask = undefined; if (!disposed) sync() }, 0)
-  }, () => props.form)
-  onScopeDispose(() => { disposed = true; if (resetTask !== undefined) clearTimeout(resetTask) })
+  }, () => props.form, { state: () => [model.value, draft.value, props.mask, props.unmask], restore: sync })
+  onScopeDispose(() => { disposed = true })
   // Native v-model remains responsible for IME in the unmasked path.
   const binding = computed({ get: () => draft.value, set: (value: string) => {
     if (enabled.value) return

@@ -5,15 +5,19 @@ import '@palmui/forms/styles.css';
 import '@palmui/select/styles.css';
 import '@palmui/popover/dropdown-menu.css';
 import {createApp,h,shallowRef} from 'vue';
-import {EmailInput,PhoneInput,OtpInput,PasswordInput,TagInput} from '@palmui/vue-forms';
+import {EmailInput,PhoneInput,OtpInput,PasswordInput,TagInput,NumberInput,CurrencyInput,Input} from '@palmui/vue-forms';
 const email=shallowRef(''),phone=shallowRef(''),otp=shallowRef(''),password=shallowRef(''),tags=shallowRef(['Café']);
+const number=shallowRef(1),amount=shallowRef(12.5),text=shallowRef('1234');
 const completed=[],scores=[],rejections=[];
 const app=createApp({setup:()=>()=>h('form',{id:'form',style:'display:grid;gap:24px;padding:24px;max-width:440px'},[
  h(EmailInput,{label:'Email',name:'email',domains:['example.com'],modelValue:email.value,'onUpdate:modelValue':v=>email.value=v}),
  h(PhoneInput,{label:'Phone',name:'phone',country:'US',variant:'plain',modelValue:phone.value,'onUpdate:modelValue':v=>phone.value=v}),
  h(OtpInput,{label:'Code',name:'otp',length:4,modelValue:otp.value,'onUpdate:modelValue':v=>otp.value=v,onComplete:value=>completed.push(value)}),
  h(TagInput,{label:'Tags',name:'tags',max:3,clearable:true,suggestions:['Café','TypeScript',{value:'blocked',disabled:true}],modelValue:tags.value,'onUpdate:modelValue':v=>tags.value=v,onReject:(value,reason)=>rejections.push([value,reason])}),
+ h(Input,{name:'text',mask:'0000 0000',unmask:true,modelValue:text.value,'onUpdate:modelValue':v=>text.value=v}),
+ h(NumberInput,{name:'number',modelValue:number.value,'onUpdate:modelValue':v=>number.value=v}),
+ h(CurrencyInput,{name:'amount',currency:'USD',locale:'en-US',modelValue:amount.value,'onUpdate:modelValue':v=>amount.value=v}),
  h(PasswordInput,{label:'Password',name:'password',modelValue:password.value,'onUpdate:modelValue':v=>password.value=v,onStrengthChange:state=>scores.push(state)}),
-])});app.mount('#app');window.api={completed,scores,rejections,setOtp:value=>{otp.value=value},values:()=>({email:email.value,phone:phone.value,otp:otp.value,password:password.value,tags:tags.value}),destroy:()=>app.unmount()};
+])});app.mount('#app');window.api={completed,scores,rejections,setOtp:value=>{otp.value=value},setAll:()=>{email.value='Case@example.com';phone.value='+14155552671';otp.value='1234';password.value='new-password';tags.value=['Other'];number.value=3;amount.value=42.25;text.value='11223344'},values:()=>({email:email.value,phone:phone.value,otp:otp.value,password:password.value,tags:tags.value}),destroy:()=>app.unmount()};
 document.body.dataset.ready='true';
 </script></body></html>

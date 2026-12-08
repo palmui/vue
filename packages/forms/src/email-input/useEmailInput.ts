@@ -90,7 +90,10 @@ export function useEmailInput(props: Readonly<EmailInputProps>, model: Ref<strin
     selectedDomain.value = initial.domain
     publish(initial.value)
     display(composed.value ? emailParts(initial.value).localPart : initial.value)
-  }, () => props.form)
+  }, () => props.form, {
+    state: () => [model.value, address.value, draft.value, selectedDomain.value, composing.value],
+    restore: () => { if (!composing.value) display(draft.value); if (hidden.value) hidden.value.value = address.value },
+  })
   onScopeDispose(() => { disposed = true })
   return { composed, draft, selectedDomain, presets, options, state, composing, onInput, onCompositionEnd, selectDomain, completeDomain }
 }

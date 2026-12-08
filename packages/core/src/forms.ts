@@ -1,17 +1,33 @@
-import { toValue, watchEffect, type MaybeRefOrGetter } from 'vue';
-import { listenFormReset, resolveFormOwner, listenRadioGroupChange } from '@palmui/core';
+import { toValue, watch, watchEffect, type MaybeRefOrGetter } from 'vue';
+import { listenFormReset, resolveFormOwner, listenRadioGroupChange, type FormResetHandler } from '@palmui/core';
+
+export interface FormResetGuard {
+  /** Reactive model and editing state; changes supersede an earlier reset. */
+  state: () => readonly unknown[];
+  /** Reconcile the current DOM without resetting the model or draft. */
+  restore: () => void;
+}
 
 export function useFormReset(
   control: MaybeRefOrGetter<HTMLElement | null>,
   reset: () => void,
   owner: MaybeRefOrGetter<string | undefined> = undefined,
+  guard?: FormResetGuard,
 ) {
+  let revision = 0;
+  if (guard) watch(guard.state, () => { revision++; }, { flush: 'sync' });
+  const handler: (() => void) | FormResetHandler = guard ? {
+    capture() {
+      const ticket = revision;
+      return () => { if (ticket === revision) reset(); else guard.restore(); };
+    },
+  } : reset;
   watchEffect(onCleanup => {
     const element = toValue(control);
     if (!element) return;
     // Read the current owner for every event. Native input ownership can
     // change without replacing the input or its form element.
-    onCleanup(listenFormReset(element, reset, () => {
+    onCleanup(listenFormReset(element, handler, () => {
       const id = toValue(owner);
       if (id === undefined) return resolveFormOwner(element);
       const root = element.getRootNode();

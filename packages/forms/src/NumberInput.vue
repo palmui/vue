@@ -85,7 +85,10 @@ useFormReset(input, () => {
   composing.value = false
   writeDisplay(finiteNumber(initial))
   publish(initial)
-}, () => props.form)
+}, () => props.form, {
+  state: () => [model.value, draft.value, composing.value],
+  restore: () => { if (input.value && !composing.value) input.value.value = draft.value },
+})
 function commit() {
   if (blocked.value) return
   const parsed = parseNumber(draft.value)

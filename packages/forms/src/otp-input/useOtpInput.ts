@@ -99,7 +99,10 @@ export function useOtpInput(props: Readonly<OtpInputProps>, model: Ref<string>, 
     sync(initial)
     model.value = initial
     void nextTick(() => { if (!disposed && model.value !== initial) sync(model.value) })
-  }, () => props.form)
+  }, () => props.form, {
+    state: () => [model.value, slots.value],
+    restore: () => { restoreDOM(); if (hidden.value) hidden.value.value = value.value },
+  })
   onMounted(() => { if (props.autofocus && !props.disabled) focus(0) })
   onScopeDispose(() => { disposed = true; composing.cancel() })
   return { length, slots, value, active, focused, focus, activate: (index: number) => { active.value = index; atEnd = false }, onInput, paste, keydown, compositionStart: (index: number) => { if (!props.disabled && !props.readonly) composing.begin(index) }, compositionEnd: (event: CompositionEvent, index: number) => { if (composing.end(index)) edit((event.target as HTMLInputElement).value, index); else restoreDOM() } }

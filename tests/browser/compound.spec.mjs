@@ -97,3 +97,25 @@ test('OTP handles Gecko terminal IME input without duplicate model updates or fo
  });
  expect(await page.evaluate(()=>window.api.values().otp)).toBe('1234');
 });
+
+test('Vue form resets preserve newer controlled models and numeric and tag drafts',async({page})=>{
+ const result=await page.evaluate(async()=>{
+   const form=document.querySelector('#form'),tick=()=>new Promise(resolve=>setTimeout(resolve,40));
+   const read=()=>{const data=new FormData(form);return {email:data.get('email'),phone:data.get('phone'),otp:data.get('otp'),password:data.get('password'),tags:data.getAll('tags'),number:data.get('number'),amount:data.get('amount'),text:data.get('text')}};
+   form.reset();window.api.setAll();await tick();const afterUpdate=read();
+   form.reset();await tick();const baseline=read();
+   form.addEventListener('reset',()=>window.api.setAll(),{once:true});
+   form.reset();await tick();const duringReset=read();
+   form.reset();
+   const number=form.querySelector('input[name=number]'),tag=form.querySelector('.palm-ui-tag-input__draft');
+   number.value='broken';number.dispatchEvent(new InputEvent('input',{bubbles:true}));
+   tag.value='draft';tag.dispatchEvent(new InputEvent('input',{bubbles:true}));
+   await tick();const drafts={number:number.value,tag:tag.value};
+   return {afterUpdate,baseline,duringReset,drafts};
+ });
+ const expected={email:'Case@example.com',phone:'+14155552671',otp:'1234',password:'new-password',tags:['Other'],number:'3',amount:'42.25',text:'11223344'};
+ expect(result.afterUpdate).toEqual(expected);
+ expect(result.duringReset).toEqual(expected);
+ expect(result.baseline).toEqual({email:'',phone:'',otp:'',password:'',tags:['Café'],number:'1',amount:'12.5',text:'1234'});
+ expect(result.drafts).toEqual({number:'broken',tag:'draft'});
+});

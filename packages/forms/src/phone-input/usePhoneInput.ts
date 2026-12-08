@@ -109,7 +109,10 @@ export function usePhoneInput(props: Readonly<PhoneInputProps>, model: Ref<strin
     state.value = readPhone(initial.value, initial.country, international.value)
     setValue(initial.value)
     display(state.value.formatted)
-  }, () => props.form)
+  }, () => props.form, {
+    state: () => [model.value, country.value, state.value, draft.value, composing.value],
+    restore: () => { if (!composing.value) display(draft.value); if (hidden.value) hidden.value.value = state.value.value },
+  })
   onScopeDispose(() => { disposed = true })
   return { draft, state, international, composing, onInput, onBeforeInput, onCompositionEnd }
 }
