@@ -1,0 +1,56 @@
+<!doctype html><html lang="en" data-palm-theme="midnight"><head><meta charset="utf-8"><title>Vue shadow DOM regression audit</title></head><body><main id="app"></main><button id="outside">Outside document</button><script type="module">
+import '@palmui/tokens/palm.css';
+import '@palmui/styles/index.css';
+import '@palmui/forms/styles.css';
+import '@palmui/select/styles.css';
+import '@palmui/popover/styles.css';
+import '@palmui/navigation/styles.css';
+import '@palmui/filters/styles.css';
+import '@palmui/modal/styles.css';
+import {createApp,h,shallowRef,nextTick} from 'vue';
+import {SearchInput,EmailInput,TagInput} from '@palmui/vue-forms';
+import {DropdownMenu} from '@palmui/vue-popover';
+import {Select} from '@palmui/vue-select';
+import {NavMenu,Tabs,Pagination,TreeView} from '@palmui/vue-navigation';
+import {DataFilters,emptyFilter} from '@palmui/vue-filters';
+let dispose;
+const settle=async()=>{await nextTick();await new Promise(resolve=>requestAnimationFrame(()=>requestAnimationFrame(resolve)));await nextTick()};
+window.mountProbe=async(kind,mode)=>{
+ dispose?.();
+ const outer=document.createElement('div');outer.style.cssText='position:fixed;left:20px;top:80px;width:650px;display:block';
+ document.body.prepend(outer);
+ const enclosing=outer.attachShadow({mode:'closed'}),inner=document.createElement('div');enclosing.append(inner);
+ const root=inner.attachShadow({mode}),host=document.createElement('main'),sibling=document.createElement('button');
+ host.style.cssText='display:block;width:600px;max-width:100%';sibling.textContent='Other control';
+ for(const style of document.head.querySelectorAll('style'))root.append(style.cloneNode(true));
+ const layout=document.createElement('style');layout.textContent=':host{display:block;color:inherit}main{min-height:40px}';
+ root.append(layout,host,sibling);
+ const value=shallowRef(kind==='email'?'Case@ex':kind==='tag'?[]:kind==='tabs'?'a':kind==='pagination'?11:kind==='filters'?emptyFilter():kind==='select'?'a':'abc');
+ const variant=shallowRef('default'),expanded=shallowRef(['p']),menuGroups=shallowRef([{id:'g',items:[{id:'one',label:'One'},{id:'two',label:'Two'}]}]);
+ const bind=()=>({modelValue:value.value,'onUpdate:modelValue':v=>value.value=v});
+ const selections=[];
+ const components={
+  search:()=>h(SearchInput,{...bind(),label:'Search',dropdownLabel:'Results'},{dropdown:()=>h('button',{id:'result'},'Result')}),
+  email:()=>h(EmailInput,{...bind(),label:'Email',domains:['example.com','example.net']}),
+  tag:()=>h(TagInput,{...bind(),label:'Tags',suggestions:['Alpha','Beta'],addOnBlur:false}),
+  menu:()=>h(DropdownMenu,{groups:menuGroups.value,label:'Menu',onSelect:item=>selections.push(item.id)}),
+  select:()=>h(Select,{...bind(),label:'Choice',variant:variant.value,options:[{value:'a',label:'Alpha'},{value:'b',label:'Beta'}]}),
+  nav:()=>h(NavMenu,{items:[{value:'a',label:'First',href:'#first'}],mobileBreakpoint:2000,modal:false,defaultMobileOpen:true}),
+  tabs:()=>h(Tabs,{...bind(),items:[{value:'a',label:'General'},{value:'b',label:'History'}],animateContent:false},{default:({value})=>h('input',{key:value,'aria-label':'Field '+value})}),
+  pagination:()=>h(Pagination,{...bind(),total:12,animated:false,labels:{previous:'Previous',next:'Next',page:'Page',of:'of'}}),
+  tree:()=>h(TreeView,{items:[{id:'p',label:'Parent',children:[{id:'c',label:'Child'}]}],expandedKeys:expanded.value,'onUpdate:expandedKeys':v=>expanded.value=v}),
+  filters:()=>h(DataFilters,{...bind(),fields:[{id:'title',label:'Title',type:'text'}],responsive:false,labels:{add:'Add',chooseField:'Choose field',value:'Value',done:'Done',close:'Close',operator:'Operator'}}),
+ };
+ const app=createApp({render:()=>components[kind]()});app.mount(host);
+ const find=selector=>host.querySelector(selector);
+ const pointer=target=>target.dispatchEvent(new PointerEvent('pointerdown',{bubbles:true,composed:true,cancelable:true}));
+ window.probe={root,host,sibling,find,pointer,settle,kind,selections,value:()=>value.value,setValue:v=>value.value=v,setVariant:v=>variant.value=v,setExpanded:v=>expanded.value=v,disableSecond:()=>menuGroups.value=[{id:'g',items:[{id:'one',label:'One'},{id:'two',label:'Two',disabled:true}]}],
+  focus:selector=>find(selector).focus(),click:selector=>find(selector).click(),outside:()=>pointer(document.getElementById('outside')),
+  focusSibling:()=>sibling.focus(),pointerSibling:()=>pointer(sibling),
+  type:(selector,text)=>{const input=find(selector);input.value=text;input.dispatchEvent(new InputEvent('input',{bubbles:true,composed:true}))}};
+ dispose=()=>{app.unmount();outer.remove();delete window.probe};
+ await settle();
+};
+window.destroyProbe=()=>{dispose?.();dispose=undefined};
+document.body.dataset.ready='true';
+</script></body></html>
