@@ -16,7 +16,7 @@ jobs:
       - uses: actions/checkout@11bd71901bbe5b1630ceea73d27597364c9af683
         with:
           repository: palmui/core
-          ref: 63dd5ef2a8b0298405c98b2956d8d7716a87af55
+          ref: fe21e37600905337e6907fd28db97ca6b5f46da3
           path: .dependencies/core
           persist-credentials: false
       - uses: actions/checkout@11bd71901bbe5b1630ceea73d27597364c9af683
@@ -28,7 +28,7 @@ jobs:
       - uses: actions/checkout@11bd71901bbe5b1630ceea73d27597364c9af683
         with:
           repository: palmui/modal
-          ref: 5990010869cee26acc428ae4286193e53f81a1f2
+          ref: 4f6bf9043bd4705bfb55b91f2ef9f71c1f5ad3bb
           path: .dependencies/modal
           persist-credentials: false
       - uses: actions/checkout@11bd71901bbe5b1630ceea73d27597364c9af683
@@ -40,25 +40,25 @@ jobs:
       - uses: actions/checkout@11bd71901bbe5b1630ceea73d27597364c9af683
         with:
           repository: palmui/forms
-          ref: 0e4f7d71b518d7e0fc1375807f61414d0a2e6205
+          ref: d5c333d6c2252f3dd45c75904c4c2db5a7f50ddf
           path: .dependencies/forms
           persist-credentials: false
       - uses: actions/checkout@11bd71901bbe5b1630ceea73d27597364c9af683
         with:
           repository: palmui/popover
-          ref: 05edea319480998a082dd3fb10b8cb69c8415b11
+          ref: 00322b916e91dbfe2f2c6c326229ac57f51ae604
           path: .dependencies/popover
           persist-credentials: false
       - uses: actions/checkout@11bd71901bbe5b1630ceea73d27597364c9af683
         with:
           repository: palmui/select
-          ref: a209c6f0a0bb814a6dac3779b147c9387170abba
+          ref: 1bc31a9d2f6d995855ec3bcc7648227e4e013c50
           path: .dependencies/select
           persist-credentials: false
       - uses: actions/checkout@11bd71901bbe5b1630ceea73d27597364c9af683
         with:
           repository: palmui/navigation
-          ref: 69f6008262c4ec222dd7f8ffbf1a700787d7dd3a
+          ref: 4e9a857646a5791e8907f86002cf06a3d0be3d02
           path: .dependencies/navigation
           persist-credentials: false
       - uses: actions/checkout@11bd71901bbe5b1630ceea73d27597364c9af683
@@ -100,7 +100,7 @@ jobs:
       - uses: actions/checkout@11bd71901bbe5b1630ceea73d27597364c9af683
         with:
           repository: palmui/filters
-          ref: 3847210ff399c2a2d221756fdd5fd9b0322f97a8
+          ref: 3d7688f60e13a020f1d56fe0b405a298e2047828
           path: .dependencies/filters
           persist-credentials: false
       - uses: actions/checkout@11bd71901bbe5b1630ceea73d27597364c9af683
@@ -118,7 +118,7 @@ jobs:
       - uses: actions/checkout@11bd71901bbe5b1630ceea73d27597364c9af683
         with:
           repository: palmui/date-picker
-          ref: 4a9d238b7f40f47dda11e67d11bfaa933629684b
+          ref: 9200f4d7a4506c3e334a2d7ad445db2bac733228
           path: .dependencies/date-picker
           persist-credentials: false
       - uses: actions/checkout@11bd71901bbe5b1630ceea73d27597364c9af683
@@ -142,7 +142,7 @@ jobs:
       - uses: actions/checkout@11bd71901bbe5b1630ceea73d27597364c9af683
         with:
           repository: Shelamkoff/date-picker
-          ref: fd6e7eb3a02660e0e15831f59110f4571a8978d8
+          ref: 96a56259e1fb91c1c69c913c2ef36fdb3c817c8c
           path: .dependencies/date-picker-engine
           persist-credentials: false
       - name: Pack independent dependencies
