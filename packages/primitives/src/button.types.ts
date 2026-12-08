@@ -2,10 +2,10 @@ import type { Tone } from './types.js'
 export type ButtonSize = 'sm' | 'md' | 'lg'
 export type ButtonVariant = 'primary' | 'secondary' | 'outline' | 'ghost' | 'danger' | 'text'
 
-export const underlineButtonEffects = ['underline-left', 'underline-right', 'underline-center'] as const
+export const underlineButtonEffects = ['underline-from-left', 'underline-from-right', 'underline-from-center'] as const
 export const iconButtonEffects = [
-  'none', 'scale-fill', 'inset-to-outline', 'fill-up', 'fill-down', 'fill-left', 'fill-right', 'fill-x', 'fill-y',
-  'soft-shadow-lift', 'glow', 'border-draw', 'shadow-pulse', 'hard-shadow-lift', 'shadow-press', 'shadow-slide', 'ring-pulse',
+  'none', 'scale-fill', 'inset-to-outline', 'fill-up', 'fill-down', 'fill-left', 'fill-right', 'fill-center-x', 'fill-center-y',
+  'soft-shadow-lift', 'glow', 'border-wipe-right', 'shadow-pulse', 'hard-shadow-lift', 'shadow-press', 'shadow-slide', 'ring-pulse',
 ] as const
 export const buttonEffects = [...iconButtonEffects, 'radial-fill', ...underlineButtonEffects] as const
 export type ButtonEffect = typeof buttonEffects[number]

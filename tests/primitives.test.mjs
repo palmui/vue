@@ -70,14 +70,14 @@ test('spinner normalizes invalid delay and speed and never starts server timers'
 
 test('button preserves native semantics, slot state and the visual loading contract', async () => {
   const { Button, IconButton } = await import('@palmui/vue-primitives');
-  const html = await render(Button, { loading: true, type: 'submit', variant: 'text', effect: 'underline-center' }, {
+  const html = await render(Button, { loading: true, type: 'submit', variant: 'text', effect: 'underline-from-center' }, {
     default: ({ loading, disabled }) => loading && disabled ? 'Working' : 'Unexpected',
     leading: () => 'Icon',
   });
   assert.match(html, /<button[^>]+type="submit"/);
   assert.match(html, /\sdisabled(?:[\s=>])/);
   assert.match(html, /aria-busy="true"/);
-  assert.match(html, /data-effect="underline-center"/);
+  assert.match(html, /data-effect="underline-from-center"/);
   assert.match(html, /palm-ui-button__loader/);
   assert.match(html, /Working/);
   assert.match(html, /palm-ui-button__icon" aria-hidden="true"/);
@@ -98,11 +98,11 @@ test('button variants resolve underline effects and tonal priority consistently'
     assert.ok(buttonEffects.includes(effect));
     assert.ok((await render(Button, { effect })).includes(`data-effect="${effect}"`));
   }
-  for (const legacy of ['volt', 'phenomenon', 'brutalist', 'bloom', 'shadow-grow', 'hard-shadow', 'pulse']) assert.ok(!buttonEffects.includes(legacy));
-  assert.equal(isUnderlineButtonEffect('underline-left'), true);
+  for (const legacy of ['volt', 'phenomenon', 'brutalist', 'bloom', 'shadow-grow', 'hard-shadow', 'pulse', 'fill-x', 'fill-y', 'underline-left', 'underline-right', 'underline-center', 'border-draw']) assert.ok(!buttonEffects.includes(legacy));
+  assert.equal(isUnderlineButtonEffect('underline-from-left'), true);
   assert.equal(isUnderlineButtonEffect(null), false);
-  assert.doesNotMatch(await render(Button, { variant: 'primary', effect: 'underline-left' }), /data-effect=/);
-  const toned = await render(Button, { variant: 'text', tone: 'blue', effect: 'underline-left' });
+  assert.doesNotMatch(await render(Button, { variant: 'primary', effect: 'underline-from-left' }), /data-effect=/);
+  const toned = await render(Button, { variant: 'text', tone: 'blue', effect: 'underline-from-left' });
   assert.match(toned, /palm-ui-tone--blue/);
   assert.doesNotMatch(toned, /data-effect=/);
 });
@@ -149,4 +149,15 @@ test('native selection primitives retain SSR form and accessibility contracts', 
   assert.equal(avatarGroupLayouts, cards.avatarGroupLayouts)
   const props = { name: 'A\u0301da Lovelace' }
   assert.ok((await render(Avatar, props)).includes('>' + cards.avatarInitials(props.name) + '<'))
+});
+
+// The independently published CSS module and the Vue public registry must agree exactly.
+test('all public button effect names match the shared CSS contract', async () => {
+  const { readFileSync } = await import('node:fs');
+  const { buttonEffects, iconButtonEffects, underlineButtonEffects } = await import('@palmui/vue-primitives');
+  const css = readFileSync(new URL(import.meta.resolve('@palmui/styles/button-effects.css')), 'utf8');
+  const selectors = [...new Set([...css.matchAll(/\[data-effect="([^"]+)"\]/g)].map(match => match[1]))].sort();
+  assert.deepEqual(selectors, [...buttonEffects].sort());
+  assert.equal(new Set(buttonEffects).size, buttonEffects.length);
+  assert.deepEqual([...iconButtonEffects, 'radial-fill', ...underlineButtonEffects].sort(), [...buttonEffects].sort());
 });

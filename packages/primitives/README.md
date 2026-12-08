@@ -25,3 +25,5 @@ Checkbox, Radio and Switch use native HTML inputs, with shared reset and radio g
 Progress normalization and Spinner activation timing are owned by @palmui/feedback and shared with its native DOM bindings. Spinner does not schedule server timers and retains its activation delay when only appearance changes.
 
 Button effects are named by motion: `inset-to-outline`, `radial-fill`, `scale-fill`, and `shadow-press`. `soft-shadow-lift` and `hard-shadow-lift` move the button upward with their respective shadow treatments; `shadow-pulse` expands and fades the shadow. The `radial-fill` effect is available only on Button, not IconButton. Spinner's `sweeping-arc` variant animates an arc without a background track. The former reference-derived values are no longer part of the public variant/effect unions.
+
+The `fill-center-x` and `fill-center-y` effects expand from the center along the indicated axis. `underline-from-left`, `underline-from-right` and `underline-from-center` specify the origin, while `border-wipe-right` reveals the outline from left to right.
