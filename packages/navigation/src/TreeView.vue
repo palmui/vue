@@ -153,12 +153,17 @@ function select(row: TreeRow) {
   }
 }
 function focusRow(key?: string) {
-  if (key === undefined || !enabledIndices.value.has(key)) return
+  const host = tree.value
+  if (key === undefined || !host || !enabledIndices.value.has(key)) return
   focused.value = key
-  const focus = () => (tree.value?.getRootNode() as Partial<Document | ShadowRoot> | undefined)?.getElementById?.(rowId(key))?.focus()
+  const focus = () => (host.getRootNode() as Partial<Document | ShadowRoot>).getElementById?.(rowId(key))?.focus()
   if (!virtualHeight.value) { focus(); return }
+  const previous = activeElementInTree(host)
   reveal(key)
-  void nextTick(() => { if (focused.value === key) focus() })
+  void nextTick(() => {
+    if (tree.value === host && focused.value === key && enabledIndices.value.has(key)
+      && canRestoreFocus(host, previous ?? undefined)) focus()
+  })
 }
 function trackActiveRow(event: FocusEvent) {
   const target = event.type === 'focusout' ? event.relatedTarget : event.target
