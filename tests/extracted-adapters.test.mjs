@@ -70,3 +70,37 @@ test('country flags are external, package-relative SVG assets in the built libra
  assert.ok(assets.length>=200);
  assert.equal(new Set(assets).size,assets.length);
 });
+
+test('SSR compound fields associate labels and serialize only the intended model values',async()=>{
+ const {EmailInput,OtpInput,TagInput}=await import('@palmui/vue-forms');
+ const events=[];
+ const inputTags=html=>html.match(/<input\b[^>]*>/g)??[];
+ const attr=(tag,name)=>{
+  const match=tag.match(new RegExp('(?:^|\\s)'+name+'(?:="([^"]*)"|(?=\\s|/?>))'));
+  return match?match[1]??'':undefined;
+ };
+ const formInputs=html=>inputTags(html).filter(tag=>attr(tag,'name')!==undefined).map(tag=>({name:attr(tag,'name'),value:attr(tag,'value'),form:attr(tag,'form'),disabled:attr(tag,'disabled')!==undefined,type:attr(tag,'type')}));
+ const email=await render(EmailInput,{id:'email-id',label:'Email',name:'email',form:'external',variant:'combined',domains:['example.com'],modelValue:'Case@example.com',required:true,'onUpdate:modelValue':v=>events.push(v)});
+ const editor=inputTags(email).find(tag=>attr(tag,'id')==='email-id');
+ assert.ok(editor);assert.equal(attr(editor,'value'),'Case');assert.equal(attr(editor,'form'),'external');assert.equal(attr(editor,'name'),undefined);
+ assert.equal(attr(editor,'required'),'');
+ assert.match(email,/<label\b[^>]*for="email-id"/);
+ assert.deepEqual(formInputs(email),[{name:'email',value:'Case@example.com',form:'external',disabled:false,type:'hidden'}]);
+ const otp=await render(OtpInput,{id:'code-id',label:'Code',name:'code',form:'external',length:4,modelValue:'１２٣',required:true,mask:true,'onUpdate:modelValue':v=>events.push(v)});
+ const slots=inputTags(otp).filter(tag=>attr(tag,'data-index')!==undefined);
+ assert.equal(slots.length,4);
+ assert.deepEqual(slots.map(tag=>attr(tag,'value')),['1','2','3','']);
+ assert.deepEqual(slots.map(tag=>attr(tag,'tabindex')),['0','-1','-1','-1']);
+ for(const [index,slot] of slots.entries()){
+  assert.equal(attr(slot,'id'),'code-id-'+index);assert.equal(attr(slot,'type'),'password');
+  assert.equal(attr(slot,'aria-required'),'true');assert.equal(attr(slot,'form'),'external');
+  assert.equal(attr(slot,'name'),undefined);
+ }
+ assert.deepEqual(formInputs(otp),[{name:'code',value:'123',form:'external',disabled:false,type:'hidden'}]);
+ const tags=await render(TagInput,{label:'Tags',name:'tag',form:'external',modelValue:['Café','Vue'],disabled:true,'onUpdate:modelValue':v=>events.push(v)});
+ assert.deepEqual(formInputs(tags),[
+  {name:'tag',value:'Café',form:'external',disabled:true,type:'hidden'},
+  {name:'tag',value:'Vue',form:'external',disabled:true,type:'hidden'},
+ ]);
+ assert.deepEqual(events,[]);
+});
