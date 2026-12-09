@@ -103,32 +103,50 @@ test('Vue tabs reveal the selected control after viewport resize and model chang
 test('Vue shared navigation indicator retains hidden geometry and slides on re-entry',async({page})=>{
   await page.emulateMedia({reducedMotion:'no-preference'})
   const root=page.getByRole('navigation',{name:'Motion menu'}),marker=root.locator('.palm-ui-nav-menu__indicator'),first=root.locator('[data-nav-trigger="first"]'),second=root.locator('[data-nav-trigger="second"]'),outside=page.locator('#outside-navigation')
-  const geometry=()=>marker.evaluate(el=>['x','y','width','height'].map(key=>el.style.getPropertyValue('--palm-nav-'+key)))
-  const aligned=async(target)=>{const a=await marker.boundingBox(),b=await target.boundingBox();return a&&b?Math.abs(a.x-b.x)+Math.abs(a.width-b.width):Infinity}
+  const geometry=()=>marker.evaluate(el=>{
+    const rect=el.getBoundingClientRect()
+    return {x:rect.x,y:rect.y,width:rect.width,height:rect.height}
+  })
+  const distance=(a,b)=>a&&b?Math.max(...['x','y','width','height'].map(key=>Math.abs(a[key]-b[key]))):Infinity
+  const aligned=async(target)=>distance(await geometry(),await target.boundingBox())
+  const settled=async(target)=>{
+    await expect.poll(()=>aligned(target)).toBeLessThan(1)
+    await expect.poll(()=>marker.evaluate(el=>el.getAnimations().length)).toBe(0)
+  }
   await expect(marker).toBeHidden()
   await first.hover()
   await expect(marker).toHaveCSS('opacity','1')
-  await expect.poll(()=>aligned(first)).toBeLessThan(1)
+  await settled(first)
   const previous=await geometry()
-  await outside.hover()
-  await expect(marker).toHaveCSS('opacity','0')
-  await expect(marker).toBeVisible()
-  expect(await geometry()).toEqual(previous)
-  expect(await root.locator('[data-active], [aria-current="page"]').count()).toBe(0)
-  await marker.evaluate(el=>{
-    el.dataset.transitions=''
-    el.addEventListener('transitionrun',event=>{el.dataset.transitions+=event.propertyName+' '})
-  })
-  await second.hover()
-  await expect(marker).toHaveCSS('opacity','1')
-  await expect.poll(()=>marker.getAttribute('data-transitions')).toContain('transform')
-  await expect.poll(()=>aligned(second)).toBeLessThan(1)
-  expect(await geometry()).not.toEqual(previous)
+  const original=await marker.elementHandle()
+  try{
+    await outside.hover()
+    await expect(marker).toHaveCSS('opacity','0')
+    await expect(marker).toBeVisible()
+    expect(distance(await geometry(),previous)).toBeLessThan(1)
+    expect(await root.locator('[data-active], [aria-current="page"]').count()).toBe(0)
+    const destination=await second.boundingBox()
+    expect(destination).not.toBeNull()
+    expect(destination.x-previous.x).toBeGreaterThan(10)
+    // Observe actual intermediate geometry, rather than a transition name
+    // or a CSS variable that may not affect the rendered indicator.
+    await second.hover()
+    await expect.poll(async()=>{
+      const current=await geometry()
+      return current.x>previous.x+1&&current.x<destination.x-1
+        &&current.width>Math.min(previous.width,destination.width)-1
+        &&current.width<Math.max(previous.width,destination.width)+1
+        &&await marker.evaluate(el=>el.getAnimations().some(animation=>animation.playState==='running'))
+    }).toBe(true)
+    await settled(second)
+    await expect(marker).toHaveCSS('opacity','1')
+    expect(await marker.evaluate((node,initial)=>node===initial,original)).toBe(true)
+  }finally{await original.dispose()}
   await page.evaluate(()=>api.setMenuValue('first'))
   await outside.hover()
   await expect(marker).toHaveCSS('opacity','1')
   await expect(first).toHaveAttribute('aria-current','page')
-  await expect.poll(()=>aligned(first)).toBeLessThan(1)
+  await settled(first)
   await page.emulateMedia({reducedMotion:'reduce'})
   await page.evaluate(()=>api.setMenuValue(null))
   await expect(marker).toHaveCSS('opacity','0')
@@ -137,6 +155,7 @@ test('Vue shared navigation indicator retains hidden geometry and slides on re-e
   await expect(marker).toBeHidden()
   await second.hover()
   await expect(marker).toHaveCSS('opacity','1')
+  await settled(second)
   await outside.hover()
   await expect(marker).toHaveCSS('opacity','0')
   await page.evaluate(()=>api.setMenuBreakpoint(10000))
