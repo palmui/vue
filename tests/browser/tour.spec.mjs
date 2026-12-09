@@ -43,13 +43,29 @@ test('Vue tour shares late-target observation, visibility, padding and focus res
  await anchored.getByRole('button',{name:'Back'}).click();await expect(page.getByRole('dialog',{name:'Intro'}).getByRole('button',{name:'Next'})).toBeFocused();
  await page.keyboard.press('Escape');await expect(page.locator('.palm-ui-tour')).toBeHidden();await expect(page.getByRole('button',{name:'Start'})).toBeFocused();
 });
-test('rejected controlled Vue tour dismissal emits neither finish nor skip',async({page})=>{
- await page.getByRole('button',{name:'Start'}).click();await page.evaluate(()=>window.api.setAllow(false));
- await page.getByRole('dialog',{name:'Intro'}).getByRole('button',{name:'Skip'}).click();
- await expect(page.getByRole('dialog',{name:'Intro'})).toBeVisible();expect(await page.evaluate(()=>window.api.events)).toEqual([]);
- await page.getByRole('dialog',{name:'Intro'}).getByRole('button',{name:'Next'}).click();
- const last=page.getByRole('dialog',{name:'Anchored'});await last.getByRole('button',{name:'Finish'}).click();await expect(last).toBeVisible();
- expect(await page.evaluate(()=>window.api.events)).toEqual([]);
- await page.evaluate(()=>window.api.setAllow(true));await last.getByRole('button',{name:'Finish'}).click();await expect(page.locator('.palm-ui-tour')).toBeHidden();
- expect(await page.evaluate(()=>window.api.events)).toEqual(['finish']);
+test('controlled Vue tour completion requires an acknowledged close',async({page})=>{
+ const start=page.getByRole('button',{name:'Start'});
+ const intro=page.getByRole('dialog',{name:'Intro'}),last=page.getByRole('dialog',{name:'Anchored'});
+ const read=()=>page.evaluate(()=>({state:window.api.state(),proposals:[...window.api.proposals],events:[...window.api.events]}));
+ await start.click();await page.evaluate(()=>window.api.setAllow(false));
+ await expect(intro).toBeVisible();
+ expect(await read()).toEqual({state:{open:true,step:0},proposals:[],events:[]});
+ await intro.getByRole('button',{name:'Skip'}).click();
+ await expect.poll(read).toEqual({state:{open:true,step:0},proposals:[false],events:[]});
+ await expect(intro).toBeVisible();
+ await intro.getByRole('button',{name:'Next'}).click();
+ await expect(last).toBeVisible();
+ await last.getByRole('button',{name:'Finish'}).click();
+ await expect.poll(read).toEqual({state:{open:true,step:1},proposals:[false,false],events:[]});
+ await expect(last).toBeVisible();
+ await page.evaluate(()=>window.api.setAllow(true));
+ await last.getByRole('button',{name:'Finish'}).click();
+ await expect(page.locator('.palm-ui-tour')).toBeHidden();
+ await expect.poll(read).toEqual({state:{open:false,step:1},proposals:[false,false,false],events:['finish']});
+ await expect(start).toBeFocused();
+ await start.click();await expect(intro).toBeVisible();
+ await intro.getByRole('button',{name:'Skip'}).click();
+ await expect(page.locator('.palm-ui-tour')).toBeHidden();
+ await expect.poll(read).toEqual({state:{open:false,step:0},proposals:[false,false,false,false],events:['finish','skip']});
+ await expect(start).toBeFocused();
 });
