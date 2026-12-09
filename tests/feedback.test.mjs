@@ -23,7 +23,9 @@ test('poll SSR assigns each percentage to its own option and formats the exact l
  const options=[{id:'a',label:'A',votes:1},{id:'b',label:'B',votes:1},{id:'c',label:'C',votes:1}];
  const events=[];
  const html=await render(Poll,{question:'Choose',options,modelValue:'b',locale:'en-US',labels,'onUpdate:modelValue':v=>events.push(v),onVote:v=>events.push(v)});
- const rows=[...html.matchAll(/<li\b([^>]*)>([\s\S]*?)<\/li>/g)].map(([,attrs,body])=>({
+ // Vue surrounds SSR slot content with fragment comments. They are not
+ // part of the rendered label; strip comments only, not text or elements.
+ const rows=[...html.replace(/<!--[\s\S]*?-->/g,'').matchAll(/<li\b([^>]*)>([\s\S]*?)<\/li>/g)].map(([,attrs,body])=>({
   selected:/\sdata-selected(?:[\s=>]|$)/.test(attrs),
   label:body.match(/class="palm-ui-poll__label"[^>]*>([^<]*)</)?.[1],
   percent:body.match(/class="palm-ui-poll__percent"[^>]*>([^<]*)</)?.[1],
