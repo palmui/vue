@@ -49,3 +49,33 @@ test('Vue tree windows 10000 rows, preserves offscreen focus and handles empty a
  }finally{await page.evaluate(()=>window.scale?.destroy());}
  await expect(root).toHaveCount(0);
 });
+
+async function measureGeometry(page,scenario,parameters={}){
+ return page.evaluate(input=>window.measureTreeGeometry(input),{scenario,parameters});
+}
+for(const scale of [.75,1,1.25,1.5,2])for(const rowHeight of [56,56.0625,80.375]){
+ test(`Vue virtual rows remain contiguous at scale ${scale} and CSS height ${rowHeight}`,async({page})=>{
+  const result=await measureGeometry(page,'geometry',{scale,rowHeight,viewport:1120});
+  expect(result.rows).toBeGreaterThan(10);
+  expect(result.height).toBeCloseTo(scale*rowHeight,3);
+  expect(result.error).toBeLessThanOrEqual(.02);
+ });
+}
+test('Vue shrinking a measured row preserves its visible scroll anchor',async({page})=>{
+ const result=await measureGeometry(page,'shrink',{rowHeight:120});
+ expect(result.before).toMatchObject({first:0,scroll:110});
+ expect(result.after).toMatchObject({first:0,height:40});
+ expect(result.after.scroll).toBeLessThan(40);
+ expect(result.after.error).toBeLessThanOrEqual(.02);
+});
+test('Vue measures border-box changes with unchanged content size',async({page})=>{
+ const result=await measureGeometry(page,'padding');
+ expect(result.height).toBe(66.5);
+ expect(result.error).toBeLessThanOrEqual(.02);
+});
+test('Vue returning to offscreen rows after a width change uses current geometry',async({page})=>{
+ const result=await measureGeometry(page,'width');
+ expect(result.height).toBe(96);
+ expect(result.error).toBeLessThanOrEqual(.02);
+ expect(result.rows).toBeLessThan(30);
+});

@@ -18,5 +18,49 @@ window.mountScale=async()=>{
  const start=performance.now();scale.mount(host);await nextTick();
  window.scale={mountMs:performance.now()-start,disableLast:()=>{rows.value=rows.value.map((row,i)=>i===9999?{...row,disabled:true}:row)},resize:width=>host.style.width=width+'px',destroy:()=>{scale.unmount();host.remove();delete window.scale}};
 };
+window.measureTreeGeometry=async({scenario,parameters})=>{
+ const outer=document.createElement('div'),style=document.createElement('style');
+ outer.id='tree-geometry-audit';
+ outer.style.cssText='width:300px;transform-origin:top left';
+ outer.style.transform='scale('+(parameters.scale??1)+')';
+ outer.style.setProperty('--audit-height',(parameters.rowHeight??56)+'px');
+ style.textContent=`
+  #tree-geometry-audit .palm-ui-tree__item{box-sizing:border-box;height:var(--audit-height);padding:0;gap:0}
+  #tree-geometry-audit .palm-ui-tree__row,#tree-geometry-audit .palm-ui-tree__expander-placeholder{min-block-size:0}
+ `;
+ document.head.append(style);document.body.append(outer);
+ const nodes=Array.from({length:300},(_,i)=>({id:String(i),label:'Row '+i}));
+ const app=createApp({render:()=>h(TreeView,{items:nodes,label:'Geometry tree',virtual:{height:parameters.viewport??240}})});
+ app.mount(outer);await nextTick();
+ const root=outer.querySelector('[role=tree]');
+ const frames=async(count=8)=>{for(let i=0;i<count;i++)await new Promise(resolve=>requestAnimationFrame(resolve));};
+ function sample(){
+  const bounds=root.getBoundingClientRect();
+  const rows=[...root.querySelectorAll('.palm-ui-tree__item')].map(element=>{
+   const rect=element.getBoundingClientRect();
+   return {id:Number(element.dataset.treeKey),top:rect.top-bounds.top,bottom:rect.bottom-bounds.top,height:rect.height};
+  });
+  const error=Math.max(0,...rows.slice(1).map((row,i)=>row.id===rows[i].id+1?Math.abs(row.top-rows[i].bottom):0));
+  return {error,height:rows[0]?.height,rows:rows.length,first:rows.find(row=>row.bottom>0&&row.top<bounds.height)?.id,scroll:root.scrollTop};
+ }
+ try{
+  if(scenario==='padding'){
+   style.textContent+='#tree-geometry-audit .palm-ui-tree__item{height:auto;min-height:0;padding:var(--audit-padding,0px) 0}#tree-geometry-audit .palm-ui-tree__row{height:56px}';
+   await frames();outer.style.setProperty('--audit-padding','5.25px');await frames();return sample();
+  }
+  if(scenario==='width'){
+   outer.style.containerType='inline-size';
+   style.textContent+='@container (max-width:250px){#tree-geometry-audit .palm-ui-tree__item{height:96px}}';
+   await frames();root.scrollTop=1800;await frames();root.scrollTop=0;await frames();
+   outer.style.width='200px';await frames(12);root.scrollTop=1800;await frames(16);return sample();
+  }
+  await frames();
+  if(scenario==='shrink'){
+   root.scrollTop=110;await frames();const before=sample();
+   outer.style.setProperty('--audit-height','40px');await frames(12);return {before,after:sample()};
+  }
+  return sample();
+ }finally{app.unmount();outer.remove();style.remove();}
+};
 document.body.dataset.ready='true'
 </script></body></html>

@@ -71,7 +71,7 @@ export function useVirtualTreeRows(
     if (previous) observer?.unobserve(previous)
     if (!element) { elements.delete(key); return }
     elements.set(key, element)
-    observer?.observe(element)
+    observer?.observe(element, { box: 'border-box' })
   }
 
   watch([viewport, () => Boolean(height.value)], ([host, enabled], _, onCleanup) => {
@@ -84,16 +84,25 @@ export function useVirtualTreeRows(
       const anchor = currentRows[start]?.node.id
       const delta = top - (offsets.value[start] ?? 0)
       const revision = scrollRevision
-      const width = host.clientWidth
-      const measurements = new Map(viewportWidth === width ? sizeById.value : undefined)
-      const candidates = viewportWidth === width ? entries.map(entry => entry.target) : elements.values()
-      viewportWidth = width
-      let changed = measurements.size !== sizeById.value.size
-      for (const target of candidates) {
+      const width = entries.find(entry => entry.target === host)?.contentRect.width ?? viewportWidth
+      const measurements = new Map(sizeById.value)
+      let changed = false
+      if (width !== viewportWidth) {
+        viewportWidth = width
+        // Rendered rows report their actual border-box sizes; invalidate only
+        // the cached sizes of rows that cannot be observed at the new width.
+        for (const key of measurements.keys()) {
+          if (!elements.has(key)) { measurements.delete(key); changed = true }
+        }
+      }
+      for (const entry of entries) {
+        const target = entry.target as HTMLElement
         const key = target.getAttribute('data-tree-key')
         if (key === null || elements.get(key) !== target) continue
-        const size = target.getBoundingClientRect().height
-        if (size > 0 && size !== measurements.get(key)) { measurements.set(key, size); changed = true }
+        const size = entry.borderBoxSize?.[0]?.blockSize ?? target.offsetHeight
+        if (Number.isFinite(size) && size > 0 && size !== (measurements.get(key) ?? estimatedHeight)) {
+          measurements.set(key, size); changed = true
+        }
       }
       readViewport()
       if (!changed) return
@@ -101,13 +110,16 @@ export function useVirtualTreeRows(
       void nextTick(() => {
         if (observer !== current || scrollRevision !== revision || rows.value !== currentRows || anchor === undefined || host.scrollTop !== top) return
         const index = indices.value.get(anchor)
-        if (index !== undefined) host.scrollTop = offsets.value[index]! + delta
+        if (index !== undefined) {
+          const size = offsets.value[index + 1]! - offsets.value[index]!
+          host.scrollTop = offsets.value[index]! + Math.max(0, delta < size ? delta : size - 1)
+        }
         readViewport()
       })
     })
     observer = current
     current.observe(host)
-    for (const element of elements.values()) current.observe(element)
+    for (const element of elements.values()) current.observe(element, { box: 'border-box' })
     onCleanup(() => {
       current.disconnect()
       observer = undefined
