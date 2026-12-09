@@ -1,7 +1,7 @@
 <script setup lang="ts">
 import { computed, shallowRef, watch } from 'vue'
 import { IconChevronLeft, IconChevronRight } from '@tabler/icons-vue'
-import { createBookingIndex, bookingWeek, parseCivilDate as parse, formatCivilDate as key, shiftCivilDate as addDays, startOfCivilWeek, normalizeWeekStart, selectedTimeSlot, bookingLabels, selectBookingDate, selectBookingTime, bookingRequest } from '@palmui/booking'
+import { createBookingIndex, bookingWeek, bookingWeekDates, parseCivilDate as parse, formatCivilDate as key, shiftCivilDate as addDays, startOfCivilWeek, normalizeWeekStart, selectedTimeSlot, bookingLabels, selectBookingDate, selectBookingTime, bookingRequest } from '@palmui/booking'
 import { Button, IconButton } from '@palmui/vue-primitives'
 import { DatePicker, type DatePickerOptions } from '@palmui/vue-date-picker'
 import TimeSlotPicker from './TimeSlotPicker.vue'
@@ -28,7 +28,7 @@ const week = shallowRef<Date>()
 watch([baseline, () => view.value, startDay, index], () => {
   week.value = bookingWeek(index.value, model.value, initialDate, startDay.value)
 }, { immediate: true })
-const weekDays = computed(() => week.value ? Array.from({ length: 7 }, (_, i) => addDays(week.value!, i)) : [])
+const weekDays = computed(() => bookingWeekDates(week.value).map(day => day.date))
 const prevWeek = computed(() => !!(week.value && first.value && week.value > startOfWeek(first.value)))
 const nextWeek = computed(() => !!(week.value && last.value && week.value < startOfWeek(last.value)))
 const slots = computed(() => index.value.byDate.get(model.value?.date ?? '') ?? [])
