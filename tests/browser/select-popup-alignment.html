@@ -1,0 +1,28 @@
+<!doctype html>
+<html lang="en" data-palm-theme="midnight">
+<meta charset="utf-8">
+<title>Select initial alignment and scroll ownership</title>
+<style>
+body{margin:0;min-height:2000px}
+#app{position:absolute;top:240px;left:40px;width:240px}
+</style>
+<body><main id="app"></main><script type="module">
+import '@palmui/tokens/palm.css'
+import '@palmui/styles/index.css'
+import '@palmui/select/styles.css'
+import {createApp,h,shallowRef,nextTick} from 'vue'
+import {Select} from '@palmui/vue-select'
+const params=new URLSearchParams(location.search)
+const virtual=params.get('virtual')==='true'
+const items=Array.from({length:virtual?10000:120},(_,value)=>({value,label:'Row '+value}))
+const selected=shallowRef(virtual?null:Number(params.get('index')))
+const app=createApp({render:()=>h(Select,{
+  'aria-label':'Aligned select',placeholder:'No selection',options:items,variant:'typeahead',
+  virtual,virtualBuffer:0,virtualItemHeight:32,nullable:virtual,alignItemWithTrigger:true,
+  modelValue:selected.value,'onUpdate:modelValue':value=>selected.value=value,
+})})
+app.mount('#app')
+window.alignmentAudit={selected:()=>selected.value,destroy:()=>app.unmount()}
+await nextTick()
+document.body.dataset.ready='true'
+</script></body></html>

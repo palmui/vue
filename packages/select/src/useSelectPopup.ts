@@ -23,7 +23,7 @@ export function useSelectPopup(anchor: MaybeRefOrGetter<HTMLElement | null>, ope
       return
     }
     const popup = toValue(popupElement)
-    const selected = config.alignSelected ? popup?.querySelector<HTMLElement>('[role="option"][aria-selected="true"]') : undefined
+    const selected = config.alignSelected && !alignment ? popup?.querySelector<HTMLElement>('[role="option"][aria-selected="true"]') : undefined
     const list = popup?.querySelector<HTMLElement>('[role="listbox"]')
     let selectedMetrics: {contentCenter:number;contentHeight:number} | undefined
     if (selected && popup) {
