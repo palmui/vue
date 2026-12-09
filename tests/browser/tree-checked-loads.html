@@ -12,18 +12,19 @@ const mode=new URLSearchParams(location.search).get('mode')
 const nested=mode==='nested'
 const items=[{id:'a',label:'Branch A',hasChildren:true},...(nested?[]:[{id:'b',label:'Branch B',hasChildren:true}])]
 const initial=nested?['a']:['a','b']
-const checked=shallowRef(initial),requests=new Map()
-const loadChildren=(node,{signal})=>new Promise(resolve=>requests.set(node.id,{resolve,signal}))
+const checked=shallowRef(initial),requests=new Map(),requestLog=[],proposals=[],errors=[]
+const loadChildren=(node,{signal})=>new Promise(resolve=>{requestLog.push(node.id);requests.set(node.id,{resolve,signal})})
 createApp({render:()=>h(TreeView,{
   items,label:'Cascade tree',selectionMode:'check',
   defaultExpandedKeys:nested?['a','nested']:['a','b'],
   defaultCheckedKeys:initial,
   ...(mode==='uncontrolled'?{}:{checkedKeys:checked.value}),
-  'onUpdate:checkedKeys':value=>checked.value=value,
-  loadChildren,
+  'onUpdate:checkedKeys':value=>{proposals.push([...value]);checked.value=value},
+  onLoadError:(node,error)=>errors.push([node.id,String(error)]),loadChildren,
 })}).mount('#app')
 window.cascade={
   checked:()=>checked.value,
+  trace:()=>({requests:[...requestLog],proposals:proposals.map(keys=>[...keys].sort()),errors:[...errors]}),
   resolve:(key,children)=>requests.get(key).resolve(children),
   resolveBoth:order=>{for(const key of order)requests.get(key).resolve([{id:key+'-child',label:'Child '+key.toUpperCase()}])},
 }
