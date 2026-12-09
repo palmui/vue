@@ -33,38 +33,40 @@ for(const native of [true,false]){
         await trigger.click()
         await expect(selected).toBeFocused()
         await expect.poll(async()=>{const state=await sample(page);return withinViewport(state)&&state.error<=3}).toBe(true)
+        const initial=await sample(page)
+        const offset=initial.top-initial.anchorTop
+        const margin=12
+        // The opening alignment is the reference. Temporary viewport clamps
+        // must not accumulate into a different offset or permanent height cap.
+        const positioned=(state,anchorTop,viewport)=>{
+          if(!state||!withinViewport(state))return false
+          const height=Math.min(initial.height,viewport*.6)
+          const top=Math.max(margin,Math.min(anchorTop+offset,viewport-margin-height))
+          return Math.abs(state.anchorTop-anchorTop)<=1&&state.viewport===viewport
+            &&Math.abs(state.height-height)<=1.5&&Math.abs(state.top-top)<=1.5
+            &&Math.abs(state.scroll-1000)<=1
+        }
         await list.evaluate(element=>{element.scrollTop=1000})
-        await expect.poll(async()=>Math.abs((await sample(page))?.scroll-1000)).toBeLessThanOrEqual(1)
+        await expect.poll(async()=>positioned(await sample(page),initial.anchorTop,650)).toBe(true)
         for(const height of [800,440,650]){
           await page.setViewportSize({width:700,height})
+          await expect.poll(async()=>positioned(await sample(page),initial.anchorTop,height)).toBe(true)
           await frames(page)
-          const state=await sample(page)
-          expect(withinViewport(state)).toBe(true)
-          expect(Math.abs(state.scroll-1000)).toBeLessThanOrEqual(1)
+          expect(positioned(await sample(page),initial.anchorTop,height)).toBe(true)
         }
-        const before=await sample(page)
-        const margin=12
-        await page.evaluate(()=>window.scrollTo(0,40))
-        // The aligned popup follows the anchor unless it reaches the top
-        // viewport margin. A clamped popup must not move out of the viewport.
-        const expectedTop=Math.max(margin,before.top-40)
-        await expect.poll(async()=>{
-          const state=await sample(page)
-          return !!state&&withinViewport(state)&&Math.abs(state.anchorTop-(before.anchorTop-40))<=1
-            &&Math.abs(state.scroll-1000)<=1&&Math.abs(state.top-expectedTop)<=1
-        }).toBe(true)
-        const moved=await sample(page)
-        // Reverse the document scroll. At least one direction must produce
-        // actual popup movement; the margin case cannot pass with a broken
-        // positioner that simply ignores all scroll events.
-        await page.evaluate(()=>window.scrollTo(0,0))
-        const expectedReturn=Math.min(moved.top+40,moved.viewport-margin-moved.height)
-        await expect.poll(async()=>{
-          const state=await sample(page)
-          return !!state&&withinViewport(state)&&Math.abs(state.anchorTop-before.anchorTop)<=1
-            &&Math.abs(state.scroll-1000)<=1&&Math.abs(state.top-expectedReturn)<=1
-        }).toBe(true)
-        expect(Math.max(Math.abs(moved.top-before.top),Math.abs((await sample(page)).top-moved.top))).toBeGreaterThan(1)
+        // Move downward first by changing the anchor itself; this leaves
+        // the upper margin even for the final selected option.
+        await page.evaluate(()=>{document.querySelector('#app').style.top='280px'})
+        await page.evaluate(()=>window.dispatchEvent(new Event('resize')))
+        await expect.poll(async()=>positioned(await sample(page),initial.anchorTop+40,650)).toBe(true)
+        // Then drive real page scrolling in both directions. The original
+        // offset is restored even if the popup temporarily reaches a margin.
+        for(const scroll of [80,0]){
+          await page.evaluate(scroll=>window.scrollTo(0,scroll),scroll)
+          await expect.poll(async()=>positioned(await sample(page),initial.anchorTop+40-scroll,650)).toBe(true)
+        }
+        await page.evaluate(()=>{document.querySelector('#app').style.top='240px';window.dispatchEvent(new Event('resize'))})
+        await expect.poll(async()=>positioned(await sample(page),initial.anchorTop,650)).toBe(true)
         await page.keyboard.press('Escape')
         await expect(trigger).toHaveAttribute('aria-expanded','false')
         await expect(list).toHaveCount(0)

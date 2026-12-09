@@ -36,11 +36,14 @@ export function useSelectPopup(anchor: MaybeRefOrGetter<HTMLElement | null>, ope
     }
     const geometry = selectPopupGeometry({
       anchor: rect, viewport: {left:viewportLeft,top:viewportTop,width,height},
-      popupWidth: popup?.getBoundingClientRect().width, popupHeight: popup?.offsetHeight,
+      popupWidth: popup?.getBoundingClientRect().width,
+      popupHeight: popup && alignment && config.alignSelected && list
+        ? popup.offsetHeight - list.clientHeight + list.scrollHeight : popup?.offsetHeight,
       fitContent: config.fitContent, alignSelected: config.alignSelected,
       selected: selectedMetrics, previousAlignment: alignment,
     })
-    alignment = geometry.alignment
+    // Keep the initial alignment intent, not the constraints of a temporary viewport.
+    alignment = config.alignSelected ? alignment ?? geometry.alignment : undefined
     placement.value = geometry.placement
     style.value = {
       top: geometry.top + 'px', transform: geometry.transform,
