@@ -1,5 +1,5 @@
 <script setup lang="ts">
-import { computed, nextTick, shallowRef, useTemplateRef, watch } from 'vue'
+import { computed, nextTick, onScopeDispose, shallowRef, useTemplateRef, watch } from 'vue'
 import { activeElementInTree, canRestoreFocus } from '@palmui/core'
 import { IconPlayerPauseFilled, IconPlayerPlayFilled } from '@tabler/icons-vue'
 import type { AutoScrollPlugin, AutoScrollState, Carousel as CarouselEngine, CarouselPlugin, ControlsPlugin, SlideData } from '@shelamkoff/carousel'
@@ -66,12 +66,14 @@ const controlOptions = computed<Model['controls']>(previous => {
 const continuousOptions = computed<Model['continuous']>(previous => reuseRecord(normalized.value.continuous,previous))
 const engineOptions = computed<Model['engine']>(previous => reuseRecord(normalized.value.engine,previous))
 let pendingFocus: { host: HTMLElement; previous: Element } | undefined
+let disposed = false
+onScopeDispose(() => { disposed = true; pendingFocus = undefined })
 
 watch([host, itemsSnapshot, expanding, showArrows, navigation, thumbnailPosition,
   () => props.autoplay, () => props.autoplayMode, interval, () => props.pauseOnHover, () => props.pauseOnFocus, () => props.pauseOnInteraction,
   () => props.mouseDrag, () => props.parallax],
 async ([element, items, expand, arrows, nav, thumbPosition, autoplay, mode, delay, pauseOnHover, pauseOnFocus, pauseOnInteraction, mouseDrag, parallax], _, onCleanup) => {
-  if (!element || !items.length) { pendingFocus = undefined; return }
+  if (disposed || !element || host.value !== element || !items.length) { pendingFocus = undefined; return }
   if (pendingFocus?.host !== element) pendingFocus = undefined
 
   let cancelled = false
@@ -95,7 +97,7 @@ async ([element, items, expand, arrows, nav, thumbPosition, autoplay, mode, dela
 
   const { Carousel: Engine, createArrows, createAutoplay, createAutoScroll, createControls, createDots,
     createKeyboard, createParallax, createSwipe, createThumbnails } = await import('@shelamkoff/carousel')
-  if (cancelled) return
+  if (cancelled || disposed || host.value !== element) return
 
   const startIndex = Math.max(0, items.findIndex(item => item.id === currentId.value))
   const slides: SlideData[] = items.map((item, index) => ({
@@ -119,13 +121,13 @@ async ([element, items, expand, arrows, nav, thumbPosition, autoplay, mode, dela
   if (player) plugins.push(player)
   if (playback) plugins.push(playback)
   const carousel = new Engine(element, slides, { ...engineOptions.value, startIndex, plugins })
-  if (cancelled) { carousel.destroy(); return }
+  if (cancelled || disposed || host.value !== element) { carousel.destroy(); return }
   engine.value = carousel
   controls.value = playback
   autoScroll.value = continuous
   scrollControls.value = continuous ? element.querySelector<HTMLElement>(':scope > .carousel') ?? undefined : undefined
   if (player && reducedMotion) player.stop()
-  const isCurrent = () => !cancelled && engine.value === carousel
+  const isCurrent = () => !cancelled && !disposed && host.value === element && engine.value === carousel
   const syncSelection = () => { if (isCurrent()) currentId.value = items[carousel.getRealIndex()]?.id }
   syncSelection()
   scrollState.value = continuous?.getState()
