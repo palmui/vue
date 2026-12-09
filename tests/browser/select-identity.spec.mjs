@@ -136,7 +136,9 @@ test('Vue nullable virtual typeahead includes the empty row in geometry and acce
  await expect(empty).toBeFocused();
  await expect(empty).toHaveAttribute('aria-posinset','1');
  await expect(empty).toHaveAttribute('aria-setsize','10001');
- await expect(trigger).toHaveAttribute('aria-activedescendant',await empty.getAttribute('id'));
+ const emptyId=await empty.getAttribute('id');
+ expect(emptyId).toBeTruthy();
+ await expect(trigger).toHaveAttribute('aria-activedescendant',emptyId);
  const first=list.getByRole('option',{name:'Scale 0',exact:true});
  await expect(first).toHaveAttribute('aria-posinset','2');
  await expect(first).toHaveAttribute('aria-setsize','10001');
@@ -146,16 +148,30 @@ test('Vue nullable virtual typeahead includes the empty row in geometry and acce
  await expect(last).toHaveAttribute('aria-posinset','10001');
  await expect(last).toHaveAttribute('aria-setsize','10001');
  await expect(trigger).toHaveAttribute('aria-activedescendant',await last.getAttribute('id'));
+ await expect(last).toBeInViewport({ratio:1});
  const windowState=await list.evaluate(el=>{
   const rows=[...el.querySelectorAll('[role=option]')];
-  return {count:rows.length,positions:rows.map(row=>Number(row.getAttribute('aria-posinset'))),ids:rows.map(row=>row.id),scroll:el.scrollTop,extent:el.scrollHeight,viewport:el.clientHeight};
+  return {rows:rows.map(row=>({id:row.id,label:row.textContent.trim(),position:Number(row.getAttribute('aria-posinset')),size:Number(row.getAttribute('aria-setsize'))})),scroll:el.scrollTop,extent:el.scrollHeight,viewport:el.clientHeight};
  });
- expect(windowState.count).toBeGreaterThan(0);expect(windowState.count).toBeLessThan(80);
+ expect(windowState.rows.length).toBeLessThan(80);
  expect(windowState.scroll).toBeGreaterThan(100000);
  expect(windowState.extent-windowState.scroll-windowState.viewport).toBeLessThanOrEqual(1);
- expect(new Set(windowState.ids).size).toBe(windowState.count);
- expect(windowState.positions.at(-1)).toBe(10001);
- expect(windowState.positions.every((pos,i)=>i===0||pos===windowState.positions[i-1]+1)).toBe(true);
+ expect(windowState.rows.every(row=>row.id.length>0)).toBe(true);
+ expect(new Set(windowState.rows.map(row=>row.id)).size).toBe(windowState.rows.length);
+ // The nullable option has its own logical position (1). It may remain
+ // mounted outside the scrolling data window; only the data rows form a
+ // contiguous suffix of the complete option set.
+ const emptyRows=windowState.rows.filter(row=>row.id===emptyId);
+ expect(emptyRows.length).toBeLessThanOrEqual(1);
+ for(const row of emptyRows)expect({position:row.position,size:row.size}).toEqual({position:1,size:10001});
+ const tail=windowState.rows.filter(row=>row.id!==emptyId);
+ expect(tail.length).toBeGreaterThan(1);
+ expect(tail.map(({label,position,size})=>({label,position,size}))).toEqual(
+  Array.from({length:tail.length},(_,i)=>{
+   const value=10000-tail.length+i;
+   return {label:'Scale '+value,position:value+2,size:10001};
+  }),
+ );
  await page.keyboard.press('ArrowUp');
  await expect(list.getByRole('option',{name:'Scale 9998',exact:true})).toBeFocused();
  await page.keyboard.press('Enter');
