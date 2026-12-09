@@ -43,13 +43,28 @@ for(const native of [true,false]){
           expect(Math.abs(state.scroll-1000)).toBeLessThanOrEqual(1)
         }
         const before=await sample(page)
+        const margin=12
         await page.evaluate(()=>window.scrollTo(0,40))
-        await expect.poll(async()=>Math.abs((await sample(page))?.anchorTop-(before.anchorTop-40))).toBeLessThanOrEqual(1)
-        await frames(page)
+        // The aligned popup follows the anchor unless it reaches the top
+        // viewport margin. A clamped popup must not move out of the viewport.
+        const expectedTop=Math.max(margin,before.top-40)
+        await expect.poll(async()=>{
+          const state=await sample(page)
+          return !!state&&withinViewport(state)&&Math.abs(state.anchorTop-(before.anchorTop-40))<=1
+            &&Math.abs(state.scroll-1000)<=1&&Math.abs(state.top-expectedTop)<=1
+        }).toBe(true)
         const moved=await sample(page)
-        expect(withinViewport(moved)).toBe(true)
-        expect(Math.abs(moved.scroll-1000)).toBeLessThanOrEqual(1)
-        expect(Math.abs(moved.top-before.top)).toBeGreaterThan(1)
+        // Reverse the document scroll. At least one direction must produce
+        // actual popup movement; the margin case cannot pass with a broken
+        // positioner that simply ignores all scroll events.
+        await page.evaluate(()=>window.scrollTo(0,0))
+        const expectedReturn=Math.min(moved.top+40,moved.viewport-margin-moved.height)
+        await expect.poll(async()=>{
+          const state=await sample(page)
+          return !!state&&withinViewport(state)&&Math.abs(state.anchorTop-before.anchorTop)<=1
+            &&Math.abs(state.scroll-1000)<=1&&Math.abs(state.top-expectedReturn)<=1
+        }).toBe(true)
+        expect(Math.max(Math.abs(moved.top-before.top),Math.abs((await sample(page)).top-moved.top))).toBeGreaterThan(1)
         await page.keyboard.press('Escape')
         await expect(trigger).toHaveAttribute('aria-expanded','false')
         await expect(list).toHaveCount(0)
