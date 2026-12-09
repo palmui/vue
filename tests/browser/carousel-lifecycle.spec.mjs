@@ -11,6 +11,14 @@ async function slidePosition(page){
   return image.getBoundingClientRect().left-viewport.getBoundingClientRect().left;
  });
 }
+async function layout(page){
+ return page.evaluate(()=>{
+  const slide=api.host.querySelector('.carousel__slide img[alt="A"]')?.closest('.carousel__slide');
+  const viewport=api.host.querySelector('.carousel__viewport');
+  if(!slide||!viewport)throw new Error('Missing carousel slide or viewport');
+  return {slideWidth:slide.getBoundingClientRect().width,viewportWidth:viewport.getBoundingClientRect().width};
+ });
+}
 async function expectStationary(page){
  // Sample actual layout on consecutive frames; a single coordinate cannot
  // distinguish a stopped player from one that has not painted its next frame.
@@ -41,10 +49,26 @@ test('equivalent slide updates preserve a manually paused carousel and its focus
   await expect(play).toBeFocused();
   await expectStationary(page);
   await page.evaluate(()=>{window.original=api.host.querySelector('.carousel__play-pause');if(!window.original)throw Error('Missing live playback control');});
-  await page.evaluate(()=>api.update({items:api.items.map(item=>({...item})),arrowPosition:'outside',scrollSpeed:180}));
+  const initialLayout=await layout(page);
+  expect(initialLayout.viewportWidth).toBeGreaterThan(0);
+  // First change only playback options and equivalent items. No resize can
+  // explain movement here, so the existing stationary assertion is strict.
+  await page.evaluate(()=>api.update({items:api.items.map(item=>({...item})),scrollSpeed:180}));
   await expect(play).toBeFocused();
   await expect.poll(()=>page.evaluate(()=>api.host.querySelector('.carousel__play-pause')===window.original)).toBe(true);
+  await expectStationary(page);
+  // Outside arrows change the available slide width. Observe the actual
+  // relayout before measuring motion, rather than counting a legitimate
+  // resize-induced position correction as resumed autoplay.
+  await page.evaluate(()=>api.update({items:api.items.map(item=>({...item})),arrowPosition:'outside',scrollSpeed:240}));
   await expect(page.locator('.palm-ui-carousel')).toHaveAttribute('data-arrow-position','outside');
+  await expect.poll(async()=>{
+   const state=await layout(page);
+   return state.viewportWidth>0&&state.viewportWidth<initialLayout.viewportWidth-1
+     &&Math.abs(state.slideWidth-state.viewportWidth)<=1;
+  }).toBe(true);
+  await expect(play).toBeFocused();
+  await expect.poll(()=>page.evaluate(()=>api.host.querySelector('.carousel__play-pause')===window.original)).toBe(true);
   await expectStationary(page);
   const pausedAt=await slidePosition(page);
   await play.click();
