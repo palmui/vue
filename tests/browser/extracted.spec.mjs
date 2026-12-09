@@ -48,14 +48,33 @@ test('country and time-zone adapters retain ISO IDs, alias search and fractional
  await expect.poll(()=>page.evaluate(()=>window.api.zone())).toBe('Asia/Kathmandu');
 });
 
-test('country flag URL resolves in the packaged Vue adapter',async({page})=>{
+test('country selection switches to the chosen option’s decoded flag and restores the original flag',async({page})=>{
  const combo=page.getByRole('combobox',{name:'Country',exact:true});
  const flag=page.locator('.palm-ui-selectbox').filter({has:combo}).locator('.palm-ui-selectbox-prefix img');
- await expect(flag).toBeVisible();
- await expect.poll(()=>flag.evaluate(el=>el.complete&&el.naturalWidth>0)).toBe(true);
- await combo.click();await page.getByRole('option',{name:/United Kingdom/}).click();
- await expect.poll(()=>flag.evaluate(el=>el.complete&&el.naturalWidth>0)).toBe(true);
-})
+ async function decodedSource(image){
+  await expect(image).toBeVisible();
+  await expect.poll(()=>image.evaluate(el=>el.complete&&el.naturalWidth>0&&el.naturalHeight>0&&!!el.currentSrc)).toBe(true);
+  return image.evaluate(el=>el.currentSrc);
+ }
+ expect(await page.evaluate(()=>window.api.country())).toBe('US');
+ const initial=await decodedSource(flag);
+ await combo.click();
+ const british=page.getByRole('option',{name:/United Kingdom/});
+ const american=page.getByRole('option',{name:/United States/});
+ await expect(american).toHaveAttribute('aria-selected','true');
+ expect(await decodedSource(american.locator('img'))).toBe(initial);
+ const britishSource=await decodedSource(british.locator('img'));
+ expect(britishSource).not.toBe(initial);
+ await british.click();
+ await expect.poll(()=>page.evaluate(()=>window.api.country())).toBe('GB');
+ await expect(combo).toContainText('United Kingdom');
+ expect(await decodedSource(flag)).toBe(britishSource);
+ await combo.click();await expect(british).toHaveAttribute('aria-selected','true');
+ await american.click();
+ await expect.poll(()=>page.evaluate(()=>window.api.country())).toBe('US');
+ await expect(combo).toContainText('United States');
+ expect(await decodedSource(flag)).toBe(initial);
+});
 
 test('Vue popover resolves its trigger and returns focus inside a shadow root',async({page})=>{
  await page.evaluate(()=>{window.destroyShadowPopover=window.mountShadowPopover()});
