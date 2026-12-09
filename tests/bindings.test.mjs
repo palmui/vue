@@ -1,6 +1,6 @@
 import test from 'node:test';
 import assert from 'node:assert/strict';
-import { effectScope, isReadonly, createRenderer, createSSRApp, h, nextTick } from 'vue';
+import { effectScope, isReadonly, createRenderer, createSSRApp, h, nextTick, shallowRef, watchEffect } from 'vue';
 import { renderToString } from 'vue/server-renderer';
 import { createStore } from '@palmui/core';
 import { useStoreSnapshot } from '@palmui/vue-core';
@@ -95,4 +95,50 @@ test('a failed post-subscription snapshot read releases the newly created subscr
   assert.throws(() => scope.run(() => useStoreSnapshot(store)), e => e === error);
   scope.stop();
   assert.equal(releases, 1);
+});
+
+test('ref-shaped snapshots stay opaque and independent consumers release only their own subscription',()=>{
+ const first=shallowRef({count:0}),second=shallowRef({count:1});
+ let current=first,connections=0,releases=0,reads=0;
+ const listeners=new Set();
+ const store={getSnapshot(){reads++;return current},subscribe(listener){connections++;listeners.add(listener);return ()=>{releases++;listeners.delete(listener)}}};
+ const a=effectScope(),b=effectScope();
+ const seenA=[],seenB=[];
+ try{
+  const left=a.run(()=>{const state=useStoreSnapshot(store);watchEffect(()=>seenA.push(state.value),{flush:'sync'});return state});
+  const right=b.run(()=>{const state=useStoreSnapshot(store);watchEffect(()=>seenB.push(state.value),{flush:'sync'});return state});
+  assert.equal(left.value,first);assert.equal(right.value,first);assert.equal(connections,2);assert.equal(listeners.size,2);
+  first.value={count:99};
+  assert.deepEqual(seenA,[first]);assert.deepEqual(seenB,[first]);
+  for(const listener of listeners)listener();
+  assert.deepEqual(seenA,[first]);assert.deepEqual(seenB,[first]);
+  const retired=[...listeners][0];
+  a.stop();a.stop();
+  assert.equal(releases,1);assert.equal(listeners.size,1);
+  current=second;const before=reads;retired();
+  assert.equal(reads,before);
+  for(const listener of listeners)listener();
+  assert.equal(left.value,first);assert.equal(right.value,second);
+  assert.deepEqual(seenA,[first]);assert.deepEqual(seenB,[first,second]);
+  b.stop();assert.equal(releases,2);assert.equal(listeners.size,0);
+ }finally{a.stop();b.stop()}
+});
+test('a scope disposed during subscription releases the acquired resource without reading again',()=>{
+ const scope=effectScope();let reads=0,releases=0,listener;
+ const store={getSnapshot(){reads++;return 'initial'},subscribe(fn){listener=fn;scope.stop();return ()=>{releases++}}};
+ const state=scope.run(()=>useStoreSnapshot(store));
+ assert.equal(state.value,'initial');
+ assert.equal(reads,1);assert.equal(releases,1);
+ listener();scope.stop();
+ assert.equal(reads,1);assert.equal(releases,1);
+});
+test('connection and rollback errors preserve both original error identities',()=>{
+ const scope=effectScope(),failure=new Error('read failed'),cleanup=new Error('release failed');
+ let reads=0,releases=0;
+ const store={getSnapshot(){if(++reads>1)throw failure;return 0},subscribe(){return ()=>{releases++;throw cleanup}}};
+ assert.throws(()=>scope.run(()=>useStoreSnapshot(store)),error=>{
+  assert.ok(error instanceof AggregateError);
+  assert.deepEqual(error.errors,[failure,cleanup]);return true;
+ });
+ scope.stop();assert.equal(releases,1);
 });
