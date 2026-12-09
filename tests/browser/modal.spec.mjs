@@ -21,9 +21,10 @@ test('uncontrolled dialog opens, focuses input, closes by Escape and lazily unmo
 
 test('controlled model is authoritative: ignored open and close do not change native state', async ({ page }) => {
   await page.evaluate(() => window.mount({ controlled: true, accept: false }));
+  const read=()=>page.evaluate(()=>({model:window.api.model(),proposals:window.api.proposals,events:window.api.events,counts:window.api.counts()}));
   expect(await page.evaluate(() => window.api.open())).toBe(false);
   await expect(page.locator('dialog')).not.toHaveAttribute('open', '');
-  expect(await page.evaluate(() => ({events:window.api.events,counts:window.api.counts()}))).toEqual({events:[],counts:{mounts:0,unmounts:0}});
+  expect(await read()).toEqual({model:false,proposals:[true],events:[],counts:{mounts:0,unmounts:0}});
   await page.evaluate(() => window.api.setModel(true));
   await expect(page.locator('dialog')).toHaveAttribute('data-state', 'open');
   const input=page.getByRole('textbox',{name:'Name'}),original=await input.elementHandle();
@@ -33,11 +34,11 @@ test('controlled model is authoritative: ignored open and close do not change na
     await expect(page.locator('dialog')).toHaveAttribute('open', '');
     await expect(input).toHaveValue('Retained draft');
     expect(await input.evaluate((node,initial)=>node===initial,original)).toBe(true);
-    expect(await page.evaluate(() => ({events:window.api.events,counts:window.api.counts()}))).toEqual({events:['open','after-open'],counts:{mounts:1,unmounts:0}});
+    expect(await read()).toEqual({model:true,proposals:[true,false],events:['open','after-open'],counts:{mounts:1,unmounts:0}});
     await page.evaluate(() => window.api.accept(true));
     expect(await page.evaluate(() => window.api.close())).toBe(true);
     await expect(page.locator('dialog')).not.toHaveAttribute('open', '');
-    expect(await page.evaluate(() => ({events:window.api.events,counts:window.api.counts()}))).toEqual({events:['open','after-open','close:programmatic','after-close:programmatic'],counts:{mounts:1,unmounts:1}});
+    await expect.poll(read).toEqual({model:false,proposals:[true,false,false],events:['open','after-open','close:programmatic','after-close:programmatic'],counts:{mounts:1,unmounts:1}});
     expect(await original.evaluate(node=>node.isConnected)).toBe(false);
   }finally{await original.dispose();}
 });
@@ -66,6 +67,47 @@ test('authoritative model closure aborts a pending async guard', async ({ page }
   await page.evaluate(()=>window.guard.resolve(true));
   await expect(page.locator('dialog')).not.toHaveAttribute('open','');
   expect(await page.evaluate(()=>window.api.events)).toEqual(['open','after-open','close:model','after-close:model','open','after-open','close:escape','after-close:escape']);
+});
+
+test('async dialog guard veto and failure preserve the draft and allow a later successful close', async ({page})=>{
+  await page.evaluate(()=>window.mount({controlled:true,guard:true}));
+  const opener=page.getByRole('button',{name:'Open',exact:true});
+  await opener.click();
+  const dialog=page.getByRole('dialog',{name:'Settings'}),panel=dialog.locator('.palm-ui-dialog__panel'),input=dialog.getByRole('textbox',{name:'Name'});
+  await expect(dialog).toHaveAttribute('data-state','open');
+  await expect(input).toBeFocused();
+  await input.fill('Retained draft');
+  const original=await input.elementHandle();
+  const read=()=>page.evaluate(()=>({model:window.api.model(),proposals:window.api.proposals,events:window.api.events,guards:window.api.guards,counts:window.api.counts()}));
+  const baseline=['open','after-open'];
+  try{
+    await page.keyboard.press('Escape');
+    await expect(panel).toHaveAttribute('aria-busy','true');
+    await expect.poll(()=>page.evaluate(()=>window.api.guards)).toEqual(['escape']);
+    await page.evaluate(()=>window.guard.resolve(false));
+    await expect(panel).not.toHaveAttribute('aria-busy','true');
+    await expect(dialog).toHaveAttribute('open','');
+    await expect(input).toHaveValue('Retained draft');
+    expect(await input.evaluate((node,initial)=>node===initial,original)).toBe(true);
+    await expect.poll(read).toEqual({model:true,proposals:[true],events:[...baseline,'prevented:escape'],guards:['escape'],counts:{mounts:1,unmounts:0}});
+    await page.keyboard.press('Escape');
+    await expect(panel).toHaveAttribute('aria-busy','true');
+    await expect.poll(()=>page.evaluate(()=>window.api.guards)).toEqual(['escape','escape']);
+    await page.evaluate(()=>window.guard.reject(new Error('guard failure')));
+    await expect(panel).not.toHaveAttribute('aria-busy','true');
+    await expect(dialog).toHaveAttribute('open','');
+    await expect(input).toHaveValue('Retained draft');
+    expect(await input.evaluate((node,initial)=>node===initial,original)).toBe(true);
+    await expect.poll(read).toEqual({model:true,proposals:[true],events:[...baseline,'prevented:escape','error:Error: guard failure'],guards:['escape','escape'],counts:{mounts:1,unmounts:0}});
+    await page.keyboard.press('Escape');
+    await expect(panel).toHaveAttribute('aria-busy','true');
+    await expect.poll(()=>page.evaluate(()=>window.api.guards)).toEqual(['escape','escape','escape']);
+    await page.evaluate(()=>window.guard.resolve(true));
+    await expect(dialog).toBeHidden();
+    await expect(opener).toBeFocused();
+    expect(await original.evaluate(node=>node.isConnected)).toBe(false);
+    await expect.poll(read).toEqual({model:false,proposals:[true,false],events:[...baseline,'prevented:escape','error:Error: guard failure','close:escape','after-close:escape'],guards:['escape','escape','escape'],counts:{mounts:1,unmounts:1}});
+  }finally{await original.dispose();}
 });
 
 test('Drawer shares the same controller and keeps content mounted when configured', async ({ page }) => {

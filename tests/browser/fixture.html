@@ -10,7 +10,7 @@ import { Dialog, Drawer, ModalProvider, createModalService, useModalContext } fr
 window.mount = (config = {}) => {
   const { controlled = false, accept = true, persistent = false, keepMounted = false, guard = false, nested = false, drawer = false } = config;
   const model = shallowRef(false), allowed = shallowRef(accept), dialog = shallowRef(null);
-  const events = [];
+  const events = [], proposals = [], guards = [];
   let mounts = 0, unmounts = 0;
   const Child = { setup() { onMounted(() => mounts++); onBeforeUnmount(() => unmounts++); return () => h('input', { 'aria-label': 'Name' }); } };
   const view = drawer ? Drawer : Dialog;
@@ -20,8 +20,8 @@ window.mount = (config = {}) => {
         h('button', { id: 'opener', onClick: () => dialog.value?.open() }, 'Open'),
         h(view, {
           ref: dialog, title: 'Settings', persistent, keepMounted, ...(drawer ? { side: 'left' } : {}),
-          ...(controlled ? { modelValue: model.value, 'onUpdate:modelValue': next => { if (allowed.value) model.value = next; } } : {}),
-          ...(guard ? { beforeClose: ({ signal }) => new Promise(resolve => { window.guard = { signal, resolve }; }) } : {}),
+          ...(controlled ? { modelValue: model.value, 'onUpdate:modelValue': next => { proposals.push(next); if (allowed.value) model.value = next; } } : {}),
+          ...(guard ? { beforeClose: ({ signal, reason }) => new Promise((resolve,reject) => { guards.push(reason); window.guard = { signal, resolve, reject }; }) } : {}),
           onOpen: () => events.push('open'), onAfterOpen: () => events.push('after-open'),
           onClose: event => events.push('close:' + event.reason), onAfterClose: event => events.push('after-close:' + event.reason),
           onClosePrevented: event => events.push('prevented:' + event.reason), onCloseError: error => events.push('error:' + error),
@@ -37,7 +37,7 @@ window.mount = (config = {}) => {
     open: () => dialog.value.open(), close: () => dialog.value.close(),
     setModel: async next => { model.value = next; await nextTick(); },
     accept: next => { allowed.value = next; },
-    isOpen: () => dialog.value.isOpen, events, counts: () => ({ mounts, unmounts }),
+    isOpen: () => dialog.value.isOpen, model: () => model.value, proposals, guards, events, counts: () => ({ mounts, unmounts }),
     destroy: () => app.unmount(),
   };
 };
