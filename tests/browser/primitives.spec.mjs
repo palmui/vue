@@ -5,19 +5,58 @@ test.beforeEach(async ({ page }) => {
   await expect(page.locator('body')).toHaveAttribute('data-ready', 'true');
 });
 
-test('avatar transitions from initials to an image and back after failure', async ({ page }) => {
+test('avatar preserves initials during loading and recovers from a failed image without adopting retired events', async ({ page }) => {
   const avatar = page.getByRole('img', { name: 'Anna Example', exact: true });
-  await expect(avatar).toContainText('AE');
-  await page.route('**/success.svg', route => route.fulfill({ contentType: 'image/svg+xml', body: '<svg xmlns="http://www.w3.org/2000/svg" width="32" height="32"><rect width="32" height="32" fill="red"/></svg>' }));
+  const image = avatar.locator('img');
+  const fallback = avatar.locator('.palm-ui-avatar__fallback');
+  const svg = (width, height) => '<svg xmlns="http://www.w3.org/2000/svg" width="' + width + '" height="' + height + '"><rect width="' + width + '" height="' + height + '" fill="red"/></svg>';
+  let release;
+  const gate = new Promise(resolve => { release = resolve; });
+  let started;
+  const requested = new Promise(resolve => { started = resolve; });
+  await page.route('**/success.svg', async route => {
+    started();
+    await gate;
+    await route.fulfill({ contentType: 'image/svg+xml', body: svg(32, 32) });
+  });
   await page.route('**/missing.svg', route => route.fulfill({ status: 404, body: '' }));
-  await page.evaluate(() => window.api.avatar({ name: 'Anna Example', src: '/success.svg' }));
-  await expect(avatar.locator('img')).toHaveAttribute('data-loaded', 'true');
-  await expect(avatar.locator('.palm-ui-avatar__fallback')).toHaveCount(0);
-  await page.evaluate(() => window.api.avatar({ name: 'Anna Example', src: '/missing.svg' }));
-  await expect(avatar).toContainText('AE');
-  await expect(avatar.locator('img')).toHaveCount(0);
-  await page.evaluate(() => window.api.avatar({ name: 'Anna Example', src: '/success.svg' }));
-  await expect(avatar.locator('img')).toHaveAttribute('data-loaded', 'true');
+  await page.route('**/replacement.svg', route => route.fulfill({ contentType: 'image/svg+xml', body: svg(48, 24) }));
+  const setSource = src => page.evaluate(src => window.api.avatar({ name: 'Anna Example', src }), src);
+  const decoded = () => image.evaluate(async el => {
+    await el.decode();
+    return { width: el.naturalWidth, height: el.naturalHeight, pathname: new URL(el.currentSrc).pathname, complete: el.complete };
+  });
+  await expect(fallback).toHaveText('AE');
+  await expect(image).toHaveCount(0);
+  try {
+    await setSource('/success.svg');
+    await requested;
+    await expect(fallback).toHaveText('AE');
+    await expect(image).toHaveCount(1);
+    expect(await image.evaluate(el => el.naturalWidth)).toBe(0);
+  } finally { release(); }
+  await expect.poll(decoded).toEqual({ width: 32, height: 32, pathname: '/success.svg', complete: true });
+  await expect(image).toBeVisible();
+  await expect(fallback).toHaveCount(0);
+  const retired = await image.elementHandle();
+  try {
+    const failed = page.waitForResponse(response => new URL(response.url()).pathname === '/missing.svg');
+    await setSource('/missing.svg');
+    expect((await failed).status()).toBe(404);
+    await expect(fallback).toHaveText('AE');
+    await expect(image).toHaveCount(0);
+    expect(await retired.evaluate(el => el.isConnected)).toBe(false);
+    await setSource('/replacement.svg');
+    await expect.poll(decoded).toEqual({ width: 48, height: 24, pathname: '/replacement.svg', complete: true });
+    await expect(image).toBeVisible();
+    await expect(fallback).toHaveCount(0);
+    await retired.evaluate(el => el.dispatchEvent(new Event('error')));
+    await expect(fallback).toHaveCount(0);
+    expect(await decoded()).toEqual({ width: 48, height: 24, pathname: '/replacement.svg', complete: true });
+    await setSource('');
+    await expect(fallback).toHaveText('AE');
+    await expect(image).toHaveCount(0);
+  } finally { await retired.dispose(); }
 });
 
 test('progress keeps accessible values and rendered fill and buffer in sync', async ({ page }) => {
