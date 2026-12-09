@@ -88,7 +88,7 @@ jobs:
       - uses: actions/checkout@11bd71901bbe5b1630ceea73d27597364c9af683
         with:
           repository: palmui/table
-          ref: dadcc9cf3d5ecf15e1b945352eca47fbdc7c492b
+          ref: 9d354cbdb11a30fb4829dcd2963167f41b7bf13d
           path: .dependencies/table
           persist-credentials: false
       - uses: actions/checkout@11bd71901bbe5b1630ceea73d27597364c9af683
