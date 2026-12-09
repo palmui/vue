@@ -22,3 +22,32 @@ test('server-rendered picker fields retain canonical successful form controls',a
  assert.match(controls(period)[0],/value="2026-07"/);assert.match(controls(period)[0],/disabled/);
  assert.equal(controls(await render(TimePicker,{modelValue:'09:30'})).length,0);
 });
+
+test('SSR calendar partial ranges never serialize a completed interval, and explicit label relationships survive',async()=>{
+ const events=[];
+ const inputTags=html=>html.match(/<input\b[^>]*>/g)??[];
+ const attr=(tag,name)=>{
+  const match=tag.match(new RegExp('(?:^|\\s)'+name+'(?:="([^"]*)"|(?=\\s|/?>))'));
+  return match?match[1]??'':undefined;
+ };
+ const props={name:'range',form:'external',id:'range-field',label:'Range',ariaLabel:'Choose range',describedBy:'help',invalid:true,format:'iso',
+  options:{mode:'range',locale:'en'},'onUpdate:modelValue':v=>events.push(v),onChange:(...args)=>events.push(args)};
+ for(const [modelValue,serialized] of [
+  [{start:null,end:null},''],
+  [{start:new Date(2026,6,8),end:null},''],
+  [{start:new Date(2026,6,8),end:new Date(2026,6,14)},'2026-07-08/2026-07-14'],
+ ]){
+  const html=await render(CalendarDatePicker,{...props,modelValue});
+  const inputs=inputTags(html),fields=inputs.filter(tag=>attr(tag,'type')==='hidden'),editor=inputs.find(tag=>attr(tag,'id')==='range-field');
+  assert.equal(fields.length,1);assert.equal(attr(fields[0],'name'),'range');
+  assert.equal(attr(fields[0],'form'),'external');assert.equal(attr(fields[0],'value'),serialized);
+  assert.ok(editor);assert.equal(attr(editor,'name'),undefined);assert.equal(attr(editor,'form'),'external');
+  assert.equal(attr(editor,'readonly'),'');assert.equal(attr(editor,'aria-label'),'Choose range');
+  assert.equal(attr(editor,'aria-invalid'),'true');assert.equal(attr(editor,'aria-describedby'),'help');
+  assert.match(html,/<label\b[^>]*for="range-field"/);
+  assert.doesNotMatch(html,/popover="manual"|sdp-calendar__day/);
+ }
+ assert.deepEqual(events,[]);
+ const noValues=await render(CalendarDatePicker,{name:'dates',options:{mode:'multiple'},modelValue:[]});
+ assert.equal(inputTags(noValues).filter(tag=>attr(tag,'type')==='hidden').length,0);
+});
