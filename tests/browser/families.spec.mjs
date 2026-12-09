@@ -85,12 +85,47 @@ test('Vue accordion restores focus and excludes collapsed fields from keyboard n
  await page.keyboard.press('Tab')
  await expect(input).toBeFocused()
 })
-test('Vue elastic slider emits commit and respects disabled fieldset',async({page})=>{
+test('Vue elastic slider synchronizes keyboard and pointer values, respects fieldset locking and recovers',async({page})=>{
  const input=page.getByRole('slider',{name:'Volume'}),root=page.locator('.palm-ui-slider')
- await input.focus();await page.keyboard.press('ArrowRight');await expect(input).toHaveValue('30')
- expect(await page.evaluate(()=>api.commits)).toEqual([30])
- await page.evaluate(()=>api.setLocked(true));await expect(input).toBeDisabled()
- const box=await root.boundingBox();await page.mouse.click(box.x+box.width*.8,box.y+box.height/2)
- expect(await page.evaluate(()=>api.slider())).toBe(30)
- expect(await page.evaluate(()=>api.commits)).toEqual([30])
+ const read=()=>page.evaluate(()=>({model:api.slider(),commits:[...api.commits]}))
+ const verify=async(value,commits)=>{
+  await expect(input).toHaveValue(String(value))
+  await expect(root.locator('.palm-ui-slider__value')).toHaveText(String(value))
+  await expect.poll(read).toEqual({model:value,commits})
+  await expect.poll(async()=>root.evaluate(el=>{
+   const surface=el.querySelector('.palm-ui-slider__surface').getBoundingClientRect()
+   const fill=el.querySelector('.palm-ui-slider__fill').getBoundingClientRect()
+   return surface.width>0?Math.abs(fill.width/surface.width*100):null
+  })).toBeCloseTo(value,0)
+ }
+ const clickAtEighty=async()=>{
+  const box=await root.boundingBox()
+  expect(box?.width).toBeGreaterThan(0)
+  expect(box?.height).toBeGreaterThan(0)
+  const point={x:box.x+box.width*.8,y:box.y+box.height/2}
+  expect(await root.evaluate((el,p)=>el.contains(document.elementFromPoint(p.x,p.y)),point)).toBe(true)
+  await page.mouse.click(point.x,point.y)
+ }
+ await verify(25,[])
+ await input.focus()
+ await expect(input).toBeFocused()
+ await page.keyboard.press('ArrowRight')
+ await verify(30,[30])
+ await page.evaluate(()=>api.setLocked(true))
+ await expect(input).toBeDisabled()
+ await clickAtEighty()
+ await verify(30,[30])
+ // The same real input must change the value once the lock is removed.
+ // This rules out a false pass caused by a missed click or inert fixture.
+ await page.evaluate(()=>api.setLocked(false))
+ await expect(input).toBeEnabled()
+ await clickAtEighty()
+ await expect(input).toBeFocused()
+ await verify(80,[30,80])
+ await page.keyboard.press('End')
+ await verify(100,[30,80,100])
+ await page.keyboard.press('End')
+ await verify(100,[30,80,100])
+ await page.keyboard.press('Home')
+ await verify(0,[30,80,100,0])
 })
