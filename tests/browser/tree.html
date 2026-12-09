@@ -6,11 +6,11 @@ import '@palmui/navigation/styles.css'
 import {createApp,h,shallowRef,nextTick} from 'vue'
 import {TreeView} from '@palmui/vue-navigation'
 const nodes=shallowRef([{id:'lazy',label:'Lazy branch',hasChildren:true},{id:'existing',label:'Existing'}])
-const checked=shallowRef([]),requests=[],errors=[]
+const checked=shallowRef([]),requests=[],errors=[],changes=[]
 const loadChildren=(node,{signal})=>new Promise((resolve,reject)=>requests.push({id:node.id,signal,resolve,reject}))
-const app=createApp({setup:()=>()=>h(TreeView,{items:nodes.value,label:'Async tree',selectionMode:'check',checkedKeys:checked.value,'onUpdate:checkedKeys':v=>checked.value=v,loadChildren,onLoadError:node=>errors.push(node.id),labels:{loading:'Loading',loadError:'Failed',retry:'Retry'}})})
+const app=createApp({setup:()=>()=>h(TreeView,{items:nodes.value,label:'Async tree',selectionMode:'check',checkedKeys:checked.value,'onUpdate:checkedKeys':v=>{changes.push([...v]);checked.value=v},loadChildren,onLoadError:node=>errors.push(node.id),labels:{loading:'Loading',loadError:'Failed',retry:'Retry'}})})
 app.mount('#app')
-window.api={requests,errors,checked:()=>checked.value,replace:()=>{nodes.value=[{id:'lazy',label:'Replacement',hasChildren:true}]},destroy:()=>app.unmount()}
+window.api={requests,errors,changes,checked:()=>checked.value,replace:()=>{nodes.value=[{id:'lazy',label:'Replacement',hasChildren:true}]},destroy:()=>app.unmount()}
 window.mountScale=async()=>{
  const host=document.createElement('div');host.style.cssText='position:fixed;left:20px;top:20px;width:280px';document.body.append(host);
  const rows=shallowRef(Array.from({length:10000},(_,i)=>({id:i?'r-'+i:'',label:'Scale '+i,disabled:i===9998,description:i%8===0?'Wrapped description for variable height measurements':undefined})));
@@ -41,7 +41,8 @@ window.measureTreeGeometry=async({scenario,parameters})=>{
    return {id:Number(element.dataset.treeKey),top:rect.top-bounds.top,bottom:rect.bottom-bounds.top,height:rect.height};
   });
   const error=Math.max(0,...rows.slice(1).map((row,i)=>row.id===rows[i].id+1?Math.abs(row.top-rows[i].bottom):0));
-  return {error,height:rows[0]?.height,rows:rows.length,first:rows.find(row=>row.bottom>0&&row.top<bounds.height)?.id,scroll:root.scrollTop};
+  const visible=rows.filter(row=>row.bottom>0&&row.top<bounds.height);
+  return {error,height:rows[0]?.height,rows:rows.length,first:visible[0]?.id,scroll:root.scrollTop,viewport:bounds.height,visible};
  }
  try{
   if(scenario==='padding'){
