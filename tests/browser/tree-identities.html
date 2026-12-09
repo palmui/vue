@@ -6,7 +6,7 @@
 import '@palmui/tokens/palm.css'
 import '@palmui/styles/index.css'
 import '@palmui/navigation/styles.css'
-import {createApp,h,nextTick} from 'vue'
+import {createApp,h,nextTick,shallowRef} from 'vue'
 import {TreeView} from '@palmui/vue-navigation'
 
 const cases={
@@ -15,7 +15,10 @@ const cases={
 }
 const keys=cases[new URLSearchParams(location.search).get('case')]
 const items=keys.map((id,i)=>({id,label:'Row '+i,description:'Description '+i}))
-createApp({render:()=>h(TreeView,{items,label:'Identity tree'})}).mount('#app')
+const selected=shallowRef([]),proposals=[],activations=[]
+const app=createApp({render:()=>h(TreeView,{items,label:'Identity tree',selectedKeys:selected.value,'onUpdate:selectedKeys':keys=>{proposals.push([...keys]);selected.value=keys},onActivate:node=>activations.push(node.id)})})
+app.mount('#app')
+window.identityAudit={selected,proposals,activations,unmount:()=>app.unmount()}
 await nextTick()
 document.body.dataset.ready='true'
 </script></body></html>
