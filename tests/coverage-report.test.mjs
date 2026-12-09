@@ -58,3 +58,11 @@ test('Vue coverage merges complementary ranges and labels packages that were nev
     await assert.rejects(() => summarizeBrowserCoverage([[entry(1, 0)], [entry(0, 1, source + ' ')]], root, output), /Different served sources/);
   });
 });
+
+test('coverage reports reject empty captures, including mixed valid and empty captures', async () => {
+  await withWorkspace(async (root, output) => {
+    for (const captures of [[[]], [[entry(1, 0)], []]]) {
+      await assert.rejects(() => summarizeBrowserCoverage(captures, root, output), /Empty browser coverage capture/);
+    }
+  });
+});

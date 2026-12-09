@@ -50,6 +50,7 @@ export function vueModuleKey(url, root, inventory) {
 export async function summarizeBrowserCoverage(captures, root, outputRoot) {
   const expected = await workspaceModules(root);
   if (!captures.length) throw new Error('Missing browser captures');
+  if (captures.some(entries => !Array.isArray(entries) || entries.length === 0)) throw new Error('Empty browser coverage capture');
   const scripts = new Map();
   for (const entries of captures) {
     for (const entry of entries) {
