@@ -130,13 +130,13 @@ jobs:
       - uses: actions/checkout@11bd71901bbe5b1630ceea73d27597364c9af683
         with:
           repository: palmui/carousel
-          ref: 0d4b87d78280479c5e0151feb65dc0a72810893e
+          ref: 9a1664b63b84ce266b574b7cc907e704d478f2c0
           path: .dependencies/carousel
           persist-credentials: false
       - uses: actions/checkout@11bd71901bbe5b1630ceea73d27597364c9af683
         with:
           repository: palmui/media
-          ref: 470ab09d8a5f234b16385a0bfcdc7acecea67083
+          ref: e0e6eb1f0365d434294c035179bf91647be11537
           path: .dependencies/media
           persist-credentials: false
       - uses: actions/checkout@11bd71901bbe5b1630ceea73d27597364c9af683
