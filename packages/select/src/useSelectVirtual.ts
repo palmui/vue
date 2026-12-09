@@ -1,4 +1,5 @@
 import { virtualWindow } from '@palmui/select'
+import { listenToViewport } from '@palmui/core'
 import { computed, nextTick, onScopeDispose, shallowRef, watch, type Ref } from 'vue'
 import type { NormalizedOption, SelectProps } from './types.js'
 
@@ -100,13 +101,17 @@ export function useSelectVirtual<T extends Record<string, unknown>>(
     viewportPaddingTop.value = 0
     if (!element || !enabled) return
     geometryList = element
-    const Observer = element.ownerDocument.defaultView?.ResizeObserver
+    const view = element.ownerDocument.defaultView
+    const Observer = view?.ResizeObserver
     const current = Observer ? new Observer(() => { if (observer === current) measure() }) : undefined
     observer = current
-    current?.observe(element)
-    observeVirtualRow()
-    measure()
+    let frame: number | undefined
+    let stopViewport: (() => void) | undefined
+    let cancelled = false
     onCleanup(() => {
+      cancelled = true
+      stopViewport?.()
+      if (frame !== undefined) view?.cancelAnimationFrame(frame)
       geometryRevision++
       geometryList = null
       pending = undefined
@@ -114,6 +119,23 @@ export function useSelectVirtual<T extends Record<string, unknown>>(
       if (observer === current) observer = undefined
       observedRow = observedLabel = null
     })
+    if (!current && view) {
+      // Without ResizeObserver, measure after the popup has applied its new
+      // viewport constraint. Coalesce layout and visual viewport events.
+      const schedule = () => {
+        if (cancelled || frame !== undefined) return
+        frame = view.requestAnimationFrame(() => {
+          frame = undefined
+          if (!cancelled && geometryList === element) measure()
+        })
+      }
+      stopViewport = listenToViewport(view, schedule, event => {
+        if (!event.composedPath().includes(element)) schedule()
+      }, schedule, [element])
+    }
+    current?.observe(element)
+    observeVirtualRow()
+    measure()
   }, { flush: 'post' })
   // Rebind the measured row only when the virtual window or its data changes.
   watch([options, () => props.virtualItemHeight, () => virtualScrollData.value.startIndex, () => virtualScrollData.value.endIndex], () => {
