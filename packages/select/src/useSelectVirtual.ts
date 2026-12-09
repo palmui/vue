@@ -14,36 +14,65 @@ export function useSelectVirtual<T extends Record<string, unknown>>(
   const measuredMinimum = shallowRef(0)
   let observer: ResizeObserver | undefined
   let disposed = false
+  let observedRow: HTMLElement | null = null
+  let observedLabel: HTMLElement | null = null
+  let geometryRevision = 0
   const itemHeight = computed(() => {
     const requested = props.virtualItemHeight ?? 44
     return Math.max(Number.isFinite(requested) && requested > 0 ? requested : 44, measuredMinimum.value)
   })
   const virtualEnabled = computed(() => props.virtual === true && !props.groups?.length && options.value.length > 20)
+  function observeVirtualRow() {
+    if (!observer) return
+    const row = list.value?.querySelector<HTMLElement>('.palm-ui-selectbox-option') ?? null
+    if (row === observedRow) return
+    if (observedRow) observer.unobserve(observedRow)
+    if (observedLabel) observer.unobserve(observedLabel)
+    observedRow = row
+    observedLabel = row?.querySelector<HTMLElement>('.option-label') ?? null
+    if (row) observer.observe(row)
+    if (observedLabel) observer.observe(observedLabel)
+  }
+
   function measure(): void {
     const element = list.value
-    if (!element) return
+    const view = element?.ownerDocument.defaultView
+    if (disposed || !element || !view || !virtualEnabled.value) return
     // The first post-render pass can run before popup positioning caps its height.
     // Never expand the window to the full spacer height during that pass.
     const constraint = Number.parseFloat(element.closest<HTMLElement>('.palm-ui-selectbox-dropdown')?.style.maxHeight ?? '')
     viewportHeight.value = Math.min(element.clientHeight || 400, Number.isFinite(constraint) ? constraint : viewportHeight.value)
     const row = element.querySelector<HTMLElement>('.palm-ui-selectbox-option')
-    if (row) {
-      const style = getComputedStyle(row)
-      const lineHeight = parseFloat(style.lineHeight) || parseFloat(style.fontSize) * 1.5
-      measuredMinimum.value = Math.ceil(lineHeight + parseFloat(style.paddingTop) + parseFloat(style.paddingBottom) + parseFloat(style.borderTopWidth) + parseFloat(style.borderBottomWidth))
-    }
+    if (!row) return
+    const style = view.getComputedStyle(row)
+    const pixels = (value: string) => Number.parseFloat(value) || 0
+    const lineHeight = pixels(style.lineHeight) || pixels(style.fontSize) * 1.5
+    const previous = itemHeight.value
+    measuredMinimum.value = Math.ceil(lineHeight + pixels(style.paddingTop) + pixels(style.paddingBottom) + pixels(style.borderTopWidth) + pixels(style.borderBottomWidth))
+    const height = itemHeight.value
+    if (height === previous) return
+
+    const top = element.scrollTop
+    const padding = pixels(view.getComputedStyle(element).paddingTop)
+    const offset = top - padding
+    const target = offset > 0 ? padding + offset / previous * height : top
+    const ticket = ++geometryRevision
+    const currentOptions = options.value
+    scrollTop.value = target
+    // Update the virtual window first, then scroll its real DOM. A newer
+    // user scroll, query, popup alignment or teardown supersedes this work.
+    void nextTick(() => {
+      if (disposed || geometryRevision !== ticket || list.value !== element || !virtualEnabled.value ||
+        options.value !== currentOptions || scrollTop.value !== target) return
+      const clampedTop = Math.min(top, Math.max(0, element.scrollHeight - element.clientHeight))
+      if (element.scrollTop !== top && element.scrollTop !== clampedTop) {
+        scrollTop.value = element.scrollTop
+        return
+      }
+      element.scrollTop = target
+      scrollTop.value = element.scrollTop
+    })
   }
-  watch([list, options, () => props.virtualItemHeight], async () => {
-    await nextTick()
-    if (disposed) return
-    observer?.disconnect()
-    measure()
-    if (list.value) {
-      observer ??= new ResizeObserver(measure)
-      observer.observe(list.value)
-    }
-  }, { flush: 'post' })
-  onScopeDispose(() => { disposed = true; observer?.disconnect() })
   const virtualScrollData = computed(() => {
     const all = options.value
     if (!virtualEnabled.value) return { visibleOptions: all, offsetY: 0, totalHeight: 0, startIndex: 0, endIndex: all.length }
@@ -51,5 +80,30 @@ export function useSelectVirtual<T extends Record<string, unknown>>(
     const window = virtualWindow(all.length, height, viewportHeight.value, Math.max(0, scrollTop.value - (emptyRow.value ? height : 0)), props.virtualBuffer)
     return { ...window, visibleOptions: all.slice(window.startIndex, window.endIndex) }
   })
+  watch([list, virtualEnabled], ([element, enabled], _, onCleanup) => {
+    geometryRevision++
+    measuredMinimum.value = 0
+    viewportHeight.value = 400
+    if (!element || !enabled) return
+    const Observer = element.ownerDocument.defaultView?.ResizeObserver
+    const current = Observer ? new Observer(() => { if (observer === current) measure() }) : undefined
+    observer = current
+    current?.observe(element)
+    observeVirtualRow()
+    measure()
+    onCleanup(() => {
+      geometryRevision++
+      current?.disconnect()
+      if (observer === current) observer = undefined
+      observedRow = observedLabel = null
+    })
+  }, { flush: 'post' })
+  // Rebind the measured row only when the virtual window or its data changes.
+  watch([options, () => props.virtualItemHeight, () => virtualScrollData.value.startIndex, () => virtualScrollData.value.endIndex], () => {
+    if (!virtualEnabled.value || !list.value) return
+    observeVirtualRow()
+    measure()
+  }, { flush: 'post' })
+  onScopeDispose(() => { disposed = true; geometryRevision++; observer?.disconnect() })
   return { virtualEnabled, virtualScrollData, itemHeight }
 }

@@ -148,3 +148,28 @@ test('Vue select removes fixed virtual row heights when virtualization is disabl
  await expect.poll(()=>list.getByRole('option').count()).toBeLessThan(80);
  await expect.poll(()=>first.evaluate(el=>el.style.height)).not.toBe('');
 });
+
+for(const variant of ['default','typeahead']){
+ for(const [initialFont,font,customHeight] of [[14,14,undefined],[32,32,undefined],[14,32,undefined],[32,14,undefined],[14,32,72]]){
+  test('Vue virtual '+variant+' fits text and retains its scroll anchor at '+initialFont+'→'+font+'px, requested height '+(customHeight??'default'),async({page})=>{
+   const errors=[];page.on('pageerror',error=>errors.push(error.message));
+   await page.evaluate(config=>window.mountFontSelect(config),{variant,font:initialFont,customHeight});
+   const box=page.locator('#select-font-audit'),trigger=box.getByRole('combobox'),list=box.getByRole('listbox');
+   const expectedHeight=size=>Math.max(customHeight??(variant==='typeahead'?32:44),Math.ceil(size*1.5+8));
+   const sample=()=>page.evaluate(()=>window.fontProbe.sample());
+   try{
+    await trigger.click();
+    await expect.poll(sample).toMatchObject({height:expectedHeight(initialFont),contained:true});
+    await page.evaluate(()=>window.fontProbe.scroll(3200));
+    const first=String(Math.floor((3200-4)/expectedHeight(initialFont)));
+    await expect.poll(sample).toMatchObject({first});
+    const before=await sample();expect(before.rows).toBeLessThan(50);
+    await page.evaluate(size=>window.fontProbe.setFont(size),font);
+    await expect.poll(sample).toMatchObject({height:expectedHeight(font),contained:true,first});
+    const after=await sample();expect(after.rows).toBeLessThan(50);
+    expect(errors).toEqual([]);
+   }finally{await page.evaluate(()=>window.fontProbe?.destroy());}
+   await expect(list).toHaveCount(0);
+  });
+ }
+}

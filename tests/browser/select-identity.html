@@ -22,5 +22,33 @@ createApp({setup:()=>()=>h('div',{style:'display:grid;gap:12px;padding:12px;widt
  h('div',{id:'nullable-scale'},[h(Select,{label:'Nullable scale',options:nullableOptions.value,variant:'typeahead',nullable:true,virtual:nullableVirtual.value,virtualBuffer:0,virtualItemHeight:32,alignItemWithTrigger:false,modelValue:nullableValue.value,'onUpdate:modelValue':v=>nullableValue.value=v})]),
  h('div',{id:'ranked'},[h(Select,{label:'Ranked',options:rankedOptions.value,search:rankedSearch,modelValue:rankedValue.value,'onUpdate:modelValue':v=>rankedValue.value=v})]),
 ])}).mount('#app');
-window.api={nullable:()=>nullableValue.value,setNullableOptions:n=>{nullableOptions.value=nullableOptions.value.slice(0,n)},setNullableVirtual:v=>nullableVirtual.value=v,multi:()=>multi.value,cascade:()=>cascade.value,ranked:()=>rankedValue.value,replaceRanked:options=>{rankedOptions.value=options},refreshVirtual:()=>{virtualOptions.value=virtualOptions.value.map(row=>({...row,label:'Updated '+String(row.value).padStart(3,'0')}))}};document.body.dataset.ready='true';
+window.api={nullable:()=>nullableValue.value,setNullableOptions:n=>{nullableOptions.value=nullableOptions.value.slice(0,n)},setNullableVirtual:v=>nullableVirtual.value=v,multi:()=>multi.value,cascade:()=>cascade.value,ranked:()=>rankedValue.value,replaceRanked:options=>{rankedOptions.value=options},refreshVirtual:()=>{virtualOptions.value=virtualOptions.value.map(row=>({...row,label:'Updated '+String(row.value).padStart(3,'0')}))}};
+
+window.mountFontSelect=({variant,font,customHeight})=>{
+ const host=document.createElement('div'),style=document.createElement('style');
+ host.id='select-font-audit';host.style.cssText='position:fixed;left:16px;top:200px;width:280px';
+ document.head.append(style);document.body.append(host);
+ const setFont=size=>style.textContent='#select-font-audit .palm-ui-selectbox-option{font-size:'+size+'px;line-height:1.5;padding-block:4px;border-block-width:0} #select-font-audit .dropdown-options{padding:4px}';
+ setFont(font);
+ const rows=Array.from({length:1000},(_,value)=>({value,label:'Row '+value}));
+ const value=shallowRef(0);
+ const app=createApp({render:()=>h(Select,{label:'Font sizing',options:rows,variant,virtual:true,nullable:false,searchable:false,
+  alignItemWithTrigger:false,virtualItemHeight:customHeight,modelValue:value.value,'onUpdate:modelValue':v=>value.value=v})});
+ app.mount(host);
+ const list=()=>host.querySelector('[role=listbox]');
+ window.fontProbe={
+  setFont,
+  scroll:top=>{const el=list();el.scrollTop=top;el.dispatchEvent(new Event('scroll'));},
+  sample(){
+   const el=list();if(!el)return null;
+   const rows=[...el.querySelectorAll('[data-option-index]')],bounds=el.getBoundingClientRect();
+   const row=rows[0];if(!row)return null;
+   const box=row.getBoundingClientRect(),content=row.querySelector('.option-label').getBoundingClientRect();
+   return {height:box.height,contained:content.top>=box.top+3.9&&content.bottom<=box.bottom-3.9,
+    first:rows.find(node=>node.getBoundingClientRect().bottom>bounds.top+1)?.dataset.optionIndex,rows:rows.length};
+  },
+  destroy(){app.unmount();host.remove();style.remove();delete window.fontProbe;}
+ };
+};
+document.body.dataset.ready='true';
 </script></body></html>

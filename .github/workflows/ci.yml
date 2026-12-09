@@ -52,13 +52,13 @@ jobs:
       - uses: actions/checkout@11bd71901bbe5b1630ceea73d27597364c9af683
         with:
           repository: palmui/select
-          ref: c6cdfb91e620e093ae6292fd4532c9a97af7d21b
+          ref: 0d5554ed0535eef28c5ef2badba4589ec744a619
           path: .dependencies/select
           persist-credentials: false
       - uses: actions/checkout@11bd71901bbe5b1630ceea73d27597364c9af683
         with:
           repository: palmui/navigation
-          ref: 306b054d8cd403b8721ec489bda7e950ca9a5c78
+          ref: 4dee640ad857a497085eca31c54379869bea5e60
           path: .dependencies/navigation
           persist-credentials: false
       - uses: actions/checkout@11bd71901bbe5b1630ceea73d27597364c9af683
