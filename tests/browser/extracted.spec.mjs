@@ -140,17 +140,32 @@ test('Vue popover resolves its trigger and returns focus inside a shadow root',a
  await expect(host).toHaveCount(0);
 });
 
-test('Vue popover retains internal events and dismisses a sibling in a closed shadow root',async({page})=>{
- await page.evaluate(()=>{window.destroyShadowPopover=window.mountShadowPopover('closed');window.shadowPopoverProbe.open()});
+test('Vue popover retains trusted internal interaction and dismisses a sibling in a closed shadow root',async({page})=>{
+ await page.evaluate(()=>{window.destroyShadowPopover=window.mountShadowPopover('closed')});
  const snapshot=()=>page.evaluate(()=>window.shadowPopoverProbe.state());
- await expect.poll(snapshot).toMatchObject({open:true,inputFocused:true,nativeOpen:true});
- await page.evaluate(()=>window.shadowPopoverProbe.inside());
- await expect.poll(snapshot).toMatchObject({open:true,inputFocused:true,nativeOpen:true});
- await page.keyboard.press('Escape');
- await expect.poll(snapshot).toMatchObject({open:false,triggerFocused:true,nativeOpen:false});
- await page.evaluate(()=>window.shadowPopoverProbe.open());
- await expect.poll(snapshot).toMatchObject({open:true,nativeOpen:true});
- await page.evaluate(()=>window.shadowPopoverProbe.outside());
- await expect.poll(snapshot).toMatchObject({open:false,nativeOpen:false});
- await page.evaluate(()=>window.destroyShadowPopover());
+ const click=async name=>{
+   const point=await page.evaluate(name=>window.shadowPopoverProbe.point(name),name);
+   expect(point?.width).toBeGreaterThan(0);
+   expect(point?.height).toBeGreaterThan(0);
+   const viewport=page.viewportSize();
+   expect(point.x).toBeGreaterThan(0);expect(point.x).toBeLessThan(viewport.width);
+   expect(point.y).toBeGreaterThan(0);expect(point.y).toBeLessThan(viewport.height);
+   await page.mouse.click(point.x,point.y);
+ };
+ const events=[];
+ const record=name=>events.push({name,trusted:true});
+ try{
+   await click('trigger');record('trigger');
+   await expect.poll(snapshot).toMatchObject({open:true,inputFocused:true,nativeOpen:true,events:[...events]});
+   await click('input');record('input');
+   await page.keyboard.type('Actual input');
+   await expect.poll(snapshot).toMatchObject({open:true,inputFocused:true,nativeOpen:true,value:'Actual input',events:[...events]});
+   await page.keyboard.press('Escape');
+   await expect.poll(snapshot).toMatchObject({open:false,triggerFocused:true,nativeOpen:false,events:[...events]});
+   await click('trigger');record('trigger');
+   await expect.poll(snapshot).toMatchObject({open:true,inputFocused:true,nativeOpen:true,events:[...events]});
+   await click('outside');record('outside');
+   await expect.poll(snapshot).toMatchObject({open:false,outsideFocused:true,nativeOpen:false,events:[...events]});
+ }finally{await page.evaluate(()=>window.destroyShadowPopover())}
+ await expect(page.locator('#vue-shadow-host')).toHaveCount(0);
 });
