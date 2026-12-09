@@ -50,7 +50,7 @@ test('SSR distinguishes typed row IDs, sorts actual tbody rows and preserves off
   const checkbox=header?.match(/<input\b[^>]*type="checkbox"[^>]*>/)?.[0];
   assert.ok(checkbox);assert.doesNotMatch(checkbox,/\schecked(?:[\s=>])/);
  }
- const empty=await render({rows:[],emptyLabel:'Nothing here'});
+ const empty=await render({rows:[],emptyText:'Nothing here'});
  assert.doesNotMatch(empty,/data-table-row-key=/);
  assert.match(empty,/<td\b[^>]*colspan="2"[^>]*>/);
  assert.match(empty,/Nothing here/);
