@@ -77,7 +77,20 @@ export function useVirtualTreeRows(
   watch([viewport, () => Boolean(height.value)], ([host, enabled], _, onCleanup) => {
     if (!host || !enabled) return
     readViewport()
-    const current = new ResizeObserver(entries => {
+    const view = host.ownerDocument.defaultView
+    const Observer = view?.ResizeObserver
+    if (!Observer) {
+      // Match the native binding: use estimated heights when measurement is unavailable.
+      view?.addEventListener('resize', readViewport)
+      const stopHeight = watch(height, readViewport, { flush: 'post' })
+      onCleanup(() => {
+        stopHeight()
+        view?.removeEventListener('resize', readViewport)
+        if (!height.value) elements.clear()
+      })
+      return
+    }
+    const current = new Observer(entries => {
       const currentRows = rows.value
       const top = host.scrollTop
       const start = treeIndexAt(offsets.value, top)
