@@ -1,0 +1,77 @@
+<!doctype html>
+<html lang="en" data-palm-theme="midnight">
+<meta charset="utf-8">
+<title>Cascade panel navigation focus ownership</title>
+<body><main id="root"></main><script type="module">
+import '@palmui/tokens/palm.css'
+import '@palmui/styles/index.css'
+import '@palmui/select/styles.css'
+import {createApp,h,shallowRef,nextTick} from 'vue'
+import {SelectCascadePanel} from '@palmui/vue-select'
+
+window.mountCascadeNavigation=async({mode,action,handoff})=>{
+  const outer=document.createElement('section'),outside=document.createElement('button')
+  outside.textContent='External application target';document.querySelector('#root').append(outer,outside)
+  let root=outer
+  if(mode!=='document'){
+    const inner=document.createElement('section')
+    outer.attachShadow({mode:'closed'}).append(inner)
+    root=inner.attachShadow({mode})
+    for(const style of document.head.querySelectorAll('style'))root.append(style.cloneNode(true))
+  }
+  const mount=document.createElement('div'),local=document.createElement('button')
+  mount.style.width='280px';local.textContent='Local application target';root.append(mount,local)
+  const options=[
+    {value:'other',label:'Other',children:[{value:'unrelated',label:'Unrelated'}]},
+    {value:'parent',label:'Parent',children:[{value:'disabled',label:'Disabled',disabled:true},{value:'first',label:'First'},{value:'second',label:'Second'}]},
+  ]
+  const path=shallowRef(action==='enter'?[]:['parent'])
+  const events=[]
+  let destroyed=false,calls=0
+  const active=()=>mount.getRootNode().activeElement
+  const label=button=>button.querySelector('.cascade-item-text')?.textContent
+  const focus=element=>{
+    if(!element||element.matches(':disabled')||!element.getClientRects().length)throw Error('Missing focus target')
+    element.focus()
+    if(element===outside?document.activeElement!==element:active()!==element)throw Error('Focus was not established')
+  }
+  const transfer=element=>{focus(element);calls++}
+  const destroy=()=>{if(!destroyed){destroyed=true;app.unmount()}}
+  const update=(kind,option,depth)=>{
+    events.push(kind==='expand'?[kind,option.value,depth]:[kind,depth])
+    if(handoff==='unmount'){destroy();return}
+    if(handoff==='reject')return
+    path.value=handoff==='redirect'?['other']:kind==='expand'?[...path.value.slice(0,depth),option.value]:path.value.slice(0,depth)
+    if(handoff==='inside')transfer(mount.querySelector('.audit-inside'))
+    else if(handoff==='local')transfer(local)
+    else if(handoff==='outer')transfer(outside)
+  }
+  const app=createApp({render:()=>h('div',[
+    h('button',{class:'audit-inside',type:'button'},'Inside target'),
+    h(SelectCascadePanel,{
+      options,expandedPath:path.value,selectedValue:null,selectAnyLevel:false,
+      onExpand:(option,depth)=>update('expand',option,depth),
+      onCollapse:depth=>update('collapse',null,depth),
+    }),
+  ])})
+  app.mount(mount)
+  await nextTick()
+  const initial=[...mount.querySelectorAll('button[data-cascade-option]')].find(button=>label(button)===(action==='enter'?'Parent':'Second'))
+  focus(initial)
+  if(handoff.startsWith('blur-'))initial.addEventListener('blur',()=>transfer(handoff==='blur-local'?local:outside),{once:true})
+  window.cascadeNavigationAudit={
+    read(){
+      const element=active()
+      return {
+        focus:document.activeElement===outside?'outer':element===local?'local':
+          element&&element===mount.querySelector('.audit-inside')?'inside':
+          element?.matches('[data-cascade-option]')?label(element):'other',
+        path:[...path.value],events:[...events],calls,destroyed,
+        labels:[...mount.querySelectorAll('button[data-cascade-option]')].map(label),
+      }
+    },
+    destroy(){destroy();outer.remove();outside.remove();delete window.cascadeNavigationAudit},
+  }
+}
+document.body.dataset.ready='true'
+</script></body></html>

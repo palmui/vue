@@ -2,6 +2,7 @@
 import { IconCheck as Check, IconChevronLeft as ChevronLeft, IconChevronRight as ChevronRight } from '@tabler/icons-vue'
 import { computed, nextTick, shallowRef, useTemplateRef, type Component } from 'vue'
 import { sameSelectValue, selectValueKey } from '@palmui/select'
+import { activeElementInTree, canRestoreFocus } from '@palmui/core'
 import type { CascadeOptionDef, SelectValue } from './types.js'
 
 const {
@@ -53,20 +54,35 @@ function focusItem(value?: SelectValue): void {
   const destination = target ?? items[0] ?? panel.value?.querySelector<HTMLButtonElement>('.cascade-back')
   destination?.focus()
 }
+// Only the accepted, most recent level transition owns deferred focus.
+let focusRevision = 0
+function captureLevelFocus(expected: string, value?: SelectValue) {
+  const host = panel.value
+  const previous = host ? activeElementInTree(host) : null
+  const revision = ++focusRevision
+  return () => {
+    if (host && panel.value === host && revision === focusRevision && levelKey.value === expected &&
+      canRestoreFocus(host, previous ?? undefined)) focusItem(value)
+  }
+}
 async function enter(option: CascadeOptionDef): Promise<void> {
   if (option.disabled || !hasChildren(option)) return
+  const expected = JSON.stringify([...view.value.trail.map(item => selectValueKey(item.value)), selectValueKey(option.value)])
+  const restoreFocus = captureLevelFocus(expected)
   direction.value = 'forward'
   emit('expand', option, view.value.depth)
   await nextTick()
-  focusItem()
+  restoreFocus()
 }
 async function back(): Promise<void> {
   const previous = parent.value
   if (!previous) return
+  const expected = JSON.stringify(view.value.trail.slice(0, -1).map(item => selectValueKey(item.value)))
+  const restoreFocus = captureLevelFocus(expected, previous.value)
   direction.value = 'back'
   emit('collapse', view.value.depth - 1)
   await nextTick()
-  focusItem(previous.value)
+  restoreFocus()
 }
 function choose(option: CascadeOptionDef): void {
   if (option.disabled) return
