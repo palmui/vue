@@ -43,7 +43,8 @@ for(const mode of ['document','open','closed']){
             &&state.opens===(reopened?2:1)&&state.calls===Number(handoff!=='none')
             &&state.mounted===!destroyed&&state.destroyed===destroyed&&state.value===selected
             &&state.updates.length===0&&state.changes.length===0
-            &&state.oldDetached===(scenario==='end'?true:null)
+            &&(reopened?state.activeLabel==='Row 3'&&state.restoredScroll===true:state.oldDetached===(scenario==='end'?true:null))
+            &&state.oldWindowIntact===(scenario==='end'&&handoff!=='none'?true:null)
             &&(handoff!=='none'||state.activeLabel===focus)
         }
         if(scenario==='end'&&destroyed){
@@ -51,7 +52,7 @@ for(const mode of ['document','open','closed']){
           // instead of hiding the failing field behind a boolean predicate.
           const expected={focus:'other',open:false,opens:1,closes:0,calls:1,
             updates:[],changes:[],value:selected,mounted:false,destroyed:true,
-            oldDetached:true,activeLabel:null,errors:[]}
+            oldDetached:true,activeLabel:null,oldWindowIntact:true,restoredScroll:false,errors:[]}
           const teardown=async()=>({...await read(page),errors:[...errors]})
           await expect.poll(teardown).toEqual(expected)
           await page.evaluate(()=>new Promise(resolve=>requestAnimationFrame(()=>requestAnimationFrame(resolve))))

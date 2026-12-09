@@ -1,5 +1,5 @@
 <script setup lang="ts" generic="T extends Record<string, unknown> = Record<string, unknown>">
-import { computed, nextTick, proxyRefs, toRef, toRefs, useAttrs, useTemplateRef, watch, type Component, type Ref } from 'vue'
+import { computed, nextTick, onBeforeUnmount, proxyRefs, toRef, toRefs, useAttrs, useTemplateRef, watch, type Component, type Ref } from 'vue'
 import { IconChevronDown as ChevronDown, IconLoader2 as LoaderCircle, IconSearch as Search, IconX as X } from '@tabler/icons-vue'
 import { useClickOutside } from './useClickOutside.js'
 import { useSelect } from './useSelect.js'
@@ -92,8 +92,10 @@ const invalid = computed(() => props.error || ['true', 'grammar', 'spelling'].in
 const triggerIcon = computed(() => props.cascade
   ? cascade.selectedPath.value.at(-1)?.icon
   : state.selectedOptions.value.length === 1 ? state.getOptionIcon(state.selectedOptions.value[0]!) : undefined)
+let disposed = false
+onBeforeUnmount(() => { disposed = true })
 function close(): void {
-  if (!state.isOpen.value) return
+  if (disposed || !state.isOpen.value) return
   state.isOpen.value = false
   emit('close')
 }
@@ -163,11 +165,11 @@ let openingFocus: ReturnType<typeof state.captureFocus> | undefined
 watch(state.highlightedIndex, async (index, _, onCleanup) => {
   if (!typeaheadMode.value || !state.isOpen.value) return
   const revision = state.getFocusRevision()
-  const restoreFocus = openingFocus ?? state.captureFocus()
+  let restoreFocus = openingFocus ?? state.captureFocus()
   let cancelled = false
   let stop: (() => void) | undefined
   onCleanup(() => { cancelled = true; stop?.() })
-  const isCurrent = () => !cancelled && typeaheadMode.value && state.isOpen.value &&
+  const isCurrent = () => !disposed && !cancelled && typeaheadMode.value && state.isOpen.value &&
     state.getFocusRevision() === revision && state.highlightedIndex.value === index && !props.disabled
   const focus = () => {
     if (!isCurrent()) return true
@@ -179,6 +181,18 @@ watch(state.highlightedIndex, async (index, _, onCleanup) => {
     return !!element
   }
   await nextTick()
+  if (!isCurrent()) return
+  // Move focus before scrolling can evict a focused Vue component. A blur
+  // handler may synchronously unmount or reopen the select; running it from
+  // the renderer's removal of a focused row would interrupt its patch.
+  const host = selectEl.value
+  const list = optionsListEl.value
+  const active = host && activeElementInTree(host)
+  if (state.virtualEnabled.value && host && list && active && list.contains(active) && active.getAttribute('role') === 'option') {
+    const target = host.querySelector<HTMLElement>(index < 0 && props.nullable ? '[data-empty-option]' : `[data-option-index="${index}"]`) ?? list
+    if (target !== active && restoreFocus(revision, target) && isCurrent() && activeElementInTree(host) === target)
+      restoreFocus = state.captureFocus()
+  }
   if (!isCurrent()) return
   await state.scrollToHighlighted()
   await nextTick()

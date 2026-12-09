@@ -27,7 +27,7 @@ window.mountTypeaheadFocus=async config=>{
   // The documented custom trigger slot supplies a persistent application
   // control when there is no selection (and hence no built-in Clear button).
   const custom=config.selected===null&&config.handoff==='inside'
-  let calls=0,opens=0,closes=0,destroyed=false,previousRow
+  let calls=0,opens=0,closes=0,destroyed=false,previousRow,previousRows,oldWindowIntact=null,initialScroll=null
   const updates=[],changes=[]
   const trigger=()=>host.querySelector('button[role=combobox]')
   const inside=()=>host.querySelector(custom?'.audit-inside':'.clear-btn')
@@ -41,6 +41,7 @@ window.mountTypeaheadFocus=async config=>{
   const transfer=()=>{
     if(config.handoff==='none'||calls)return
     calls++
+    if(previousRows)oldWindowIntact=previousRows.every(row=>row.isConnected)
     if(config.handoff==='destroy'){destroy();return}
     if(config.handoff==='close-reopen'){
       select.value.close()
@@ -73,6 +74,8 @@ window.mountTypeaheadFocus=async config=>{
       previousRow=active()
       if(previousRow?.getAttribute('role')!=='option'||previousRow.textContent.trim()!=='Row 3')
         throw Error('Expected initial selected option to own focus')
+      previousRows=[...host.querySelectorAll('[data-option-index]')]
+      initialScroll=host.querySelector('[role=listbox]').scrollTop
       if(config.handoff!=='none')previousRow.addEventListener('blur',transfer,{once:true})
     },
     read(){
@@ -86,7 +89,8 @@ window.mountTypeaheadFocus=async config=>{
       return {focus:name,open:trigger()?.getAttribute('aria-expanded')==='true',
         opens,closes,calls,updates:[...updates],changes:[...changes],value:value.value,
         mounted:!!trigger(),destroyed,oldDetached:previousRow?!previousRow.isConnected:null,
-        activeLabel:descendant?.textContent?.trim()??null}
+        activeLabel:descendant?.textContent?.trim()??null,oldWindowIntact,
+        restoredScroll:initialScroll===null?null:!!host.querySelector('[role=listbox]')&&Math.abs(host.querySelector('[role=listbox]').scrollTop-initialScroll)<=1}
     },
     destroy(){destroy();outer.remove();outside.remove();delete window.typeaheadFocusAudit}
   }
