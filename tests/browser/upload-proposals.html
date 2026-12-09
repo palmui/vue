@@ -10,7 +10,7 @@ import '@palmui/upload/styles.css';
 let app;
 window.mountUpload=(policy)=>{
  app?.unmount();
- const host=document.querySelector('#host'),model=shallowRef([]),proposals=[],requests=[],errors=[];
+ const host=document.querySelector('#host'),model=shallowRef([]),proposals=[],requests=[],errors=[],proposedFiles=[],transportFiles=[],successes=[];
  let original,entered=false,disposed=false;
  function pick(files){
   const input=host.querySelector('input[type=file]'),transfer=new DataTransfer();
@@ -23,13 +23,15 @@ window.mountUpload=(policy)=>{
  const stop=()=>{if(!disposed){disposed=true;app.unmount();}};
  app=createApp({render:()=>h(FileUpload,{
   modelValue:model.value,label:'Controlled',multiple:true,accept:'.txt',autoUpload:true,
-  upload:async file=>{requests.push(file.name);},
+  upload:async file=>{transportFiles.push(file);requests.push(file.name);return await file.text();},
+  onSuccess:(file,response)=>successes.push({name:file.name,response,adopted:model.value?.includes(file)??false,proposed:proposedFiles.includes(file)}),
   'onUpdate:modelValue':files=>{
-   proposals.push(files.map(file=>file.name));
+   proposals.push(files.map(file=>file.name));proposedFiles.push(...files);
    if(policy==='reject')return;
    if(policy==='unmount'){stop();return;}
    if(policy==='uncontrolled'){model.value=undefined;return;}
    if(policy==='partial'){model.value=files.slice(1);return;}
+   if(policy==='replacement'){model.value=files.map(file=>new File(['z'],file.name,{type:file.type,lastModified:file.lastModified}));return;}
    model.value=policy==='nested'?[original,...files]:files;
   },
   onReject:rejections=>{
@@ -47,8 +49,12 @@ window.mountUpload=(policy)=>{
    const files=[new File(['a'],'outer.txt',{type:'text/plain'}),new File(['b'],policy==='partial'?'second.txt':'bad.png',{type:policy==='partial'?'text/plain':'image/png'})];
    pick(files);
    await nextTick();await nextTick();
-   return {proposals,requests,errors,model:model.value?.map(file=>file.name)??null};
+   await new Promise(resolve=>requestAnimationFrame(()=>requestAnimationFrame(resolve)));
+   return this.snapshot();
   },
+  snapshot(){return {proposals,requests,errors,model:model.value?.map(file=>file.name)??null}},
+  async evidence(){return {requests:transportFiles.map(file=>({name:file.name,adopted:model.value?.includes(file)??false,proposed:proposedFiles.includes(file)})),successes:[...successes],
+    replacement:policy==='replacement'?await Promise.all((model.value??[]).map(async file=>({name:file.name,content:await file.text(),sameMetadata:proposedFiles.some(original=>original.name===file.name&&original.size===file.size&&original.type===file.type&&original.lastModified===file.lastModified),sameObject:proposedFiles.includes(file)}))):null}},
   stop
  };
 };
