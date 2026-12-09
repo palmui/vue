@@ -1,0 +1,36 @@
+<!doctype html>
+<html lang="en" data-palm-theme="midnight">
+<meta charset="utf-8">
+<title>Select resize fallback</title>
+<style>
+#app{width:280px;padding:12px}
+#app[data-mode="tags"]{width:400px}
+#app[data-mode="tags"] .selected-tags{position:relative;display:flex;flex-wrap:wrap;gap:4px;box-sizing:border-box;width:150px;min-width:0;max-width:none;flex:none;margin:0;padding:0}
+#app[data-mode="tags"] .selected-tag{box-sizing:border-box;width:60px;min-width:60px;max-width:60px;height:24px;flex:none;padding:0;border:0;margin:0}
+@media(min-width:800px){#app[data-mode="tags"] .selected-tags{width:260px}}
+#app .dropdown-options{padding-top:4px;padding-bottom:4px}
+</style>
+<body><main id="app"></main><script type="module">
+import '@palmui/tokens/palm.css'
+import '@palmui/styles/index.css'
+import '@palmui/select/styles.css'
+import {createApp,h,shallowRef,nextTick} from 'vue'
+import {Select} from '@palmui/vue-select'
+const params=new URLSearchParams(location.search)
+const tags=params.get('mode')==='tags'
+const nullable=params.get('nullable')==='true'
+const root=document.querySelector('#app')
+root.dataset.mode=tags?'tags':'virtual'
+const options=Array.from({length:tags?6:10000},(_,value)=>({value,label:tags?'T'+value:'Row '+value}))
+const selected=shallowRef(tags?(params.get('initial')==='true'?[0,1,2,3,4,5]:[]):null)
+const app=createApp({render:()=>h(Select,{
+  label:tags?'Selected tags':'Virtual resize',placeholder:'No selection',options,
+  multiple:tags,variant:tags?'default':'typeahead',clearable:false,searchable:false,
+  virtual:!tags,virtualBuffer:0,virtualItemHeight:32,nullable,alignItemWithTrigger:false,maxTagRows:1,
+  modelValue:selected.value,'onUpdate:modelValue':value=>selected.value=value,
+})})
+app.mount(root)
+window.resizeAudit={select:values=>{selected.value=values},selected:()=>selected.value,destroy:()=>app.unmount()}
+await nextTick()
+document.body.dataset.ready='true'
+</script></body></html>

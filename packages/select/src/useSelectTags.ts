@@ -1,4 +1,4 @@
-import { nextTick, onMounted, onScopeDispose, shallowRef, toValue, watch, type MaybeRefOrGetter } from 'vue'
+import { nextTick, onScopeDispose, shallowRef, toValue, watch, type MaybeRefOrGetter } from 'vue'
 
 /** Measures a prefix of chips with the counter inside its last chip. */
 export function useSelectTags(
@@ -9,8 +9,6 @@ export function useSelectTags(
 ) {
   const hiddenCount = shallowRef(0)
   const lastVisibleIndex = shallowRef(-1)
-  let observer: ResizeObserver | undefined
-  let frame: number | undefined
   let disposed = false
   function measure(): void {
     const element = toValue(container)
@@ -44,24 +42,40 @@ export function useSelectTags(
     hiddenCount.value = tags.length - visible
     lastVisibleIndex.value = visible - 1
   }
-  function scheduleMeasure(): void {
-    if (frame !== undefined || disposed) return
-    frame = requestAnimationFrame(() => { frame = undefined; if (!disposed) measure() })
-  }
-  watch([() => toValue(container), () => toValue(values), () => toValue(rows), () => toValue(total)], async () => {
+  watch(() => toValue(container), (element, _, onCleanup) => {
+    const view = element?.ownerDocument.defaultView
+    if (!element || !view) { measure(); return }
+    let frame: number | undefined
+    let cancelled = false
+    const schedule = () => {
+      if (disposed || cancelled || frame !== undefined) return
+      frame = view.requestAnimationFrame(() => {
+        frame = undefined
+        if (!disposed && !cancelled && toValue(container) === element) measure()
+      })
+    }
+    const Observer = view.ResizeObserver
+    const observer = Observer ? new Observer(schedule) : undefined
+    onCleanup(() => {
+      cancelled = true
+      observer?.disconnect()
+      if (!observer) {
+        view.removeEventListener('resize', schedule)
+        view.visualViewport?.removeEventListener('resize', schedule)
+      }
+      if (frame !== undefined) view.cancelAnimationFrame(frame)
+    })
+    if (observer) observer.observe(element)
+    else {
+      view.addEventListener('resize', schedule)
+      view.visualViewport?.addEventListener('resize', schedule)
+    }
+    measure()
+  }, { flush: 'post', immediate: true })
+  watch([() => toValue(values), () => toValue(rows), () => toValue(total)], async () => {
     await nextTick()
-    if (disposed) return
-    observer?.disconnect()
-    const element = toValue(container)
-    if (element && observer) observer.observe(element)
-    measure()
+    if (!disposed) measure()
   }, { flush: 'post' })
-  onMounted(() => {
-    observer = new ResizeObserver(scheduleMeasure)
-    const element = toValue(container)
-    if (element) observer.observe(element)
-    measure()
-  })
-  onScopeDispose(() => { disposed = true; observer?.disconnect(); if (frame !== undefined) cancelAnimationFrame(frame) })
+  onScopeDispose(() => { disposed = true })
   return { hiddenCount, lastVisibleIndex }
 }
