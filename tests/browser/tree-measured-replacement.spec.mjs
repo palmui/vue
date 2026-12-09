@@ -12,7 +12,7 @@ async function sample(tree){
     const anchor=visible.find(row=>row.top<=0&&row.bottom>0);
     return {
       extent:root.scrollHeight,scroll:root.scrollTop,
-      anchor:anchor?.id,delta:anchor?-anchor.top:null,
+      anchor:anchor?.id,delta:anchor?Math.abs(anchor.top):null,
       covered:viewport>0&&visible.length>0&&visible[0].top<=0.1&&visible.at(-1).bottom>=viewport-0.1
         &&visible.every((row,i)=>row.bottom>row.top&&(!i||row.id===visible[i-1].id+1&&Math.abs(row.top-visible[i-1].bottom)<0.1)),
       rows:rows.map(row=>({id:row.id,offset:row.top+root.scrollTop,height:row.bottom-row.top})),
