@@ -450,7 +450,9 @@ export function useSelect<T extends Record<string, unknown> = Record<string, unk
 
     if (virtualEnabled.value) {
       const targetScrollTop = Math.max(0, (highlightedIndex.value + (emptyRow.value ? 1 : 0)) * rowHeight)
-      const containerHeight = list.clientHeight
+      const style = list.ownerDocument.defaultView?.getComputedStyle(list)
+      const padding = (Number.parseFloat(style?.paddingTop ?? '') || 0) + (Number.parseFloat(style?.paddingBottom ?? '') || 0)
+      const containerHeight = Math.max(0, list.clientHeight - padding)
 
       if (targetScrollTop < list.scrollTop) {
         list.scrollTop = targetScrollTop

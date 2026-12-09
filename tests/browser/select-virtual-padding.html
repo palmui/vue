@@ -1,0 +1,30 @@
+<!doctype html>
+<html lang="en" data-palm-theme="midnight">
+<meta charset="utf-8">
+<title>Virtual select viewport padding</title>
+<style>
+#app{width:280px;padding:12px}
+#app .dropdown-options{padding-top:var(--audit-top);padding-bottom:var(--audit-bottom)}
+</style>
+<body><main id="app"></main><script type="module">
+import '@palmui/tokens/palm.css'
+import '@palmui/styles/index.css'
+import '@palmui/select/styles.css'
+import {createApp,h,shallowRef,nextTick} from 'vue'
+import {Select} from '@palmui/vue-select'
+const params=new URLSearchParams(location.search)
+const nullable=params.get('nullable')==='true'
+const root=document.querySelector('#app')
+root.style.setProperty('--audit-top',Number(params.get('top'))+'px')
+root.style.setProperty('--audit-bottom',Number(params.get('bottom'))+'px')
+const items=Array.from({length:10000},(_,value)=>({value,label:'Row '+value}))
+const selected=shallowRef(null)
+createApp({render:()=>h(Select,{
+  label:'Virtual padding',placeholder:'No selection',options:items,variant:'typeahead',
+  virtual:true,virtualBuffer:0,virtualItemHeight:32,nullable,alignItemWithTrigger:false,
+  modelValue:selected.value,'onUpdate:modelValue':value=>selected.value=value,
+})}).mount(root)
+window.paddingAudit={selected:()=>selected.value}
+await nextTick()
+document.body.dataset.ready='true'
+</script></body></html>
