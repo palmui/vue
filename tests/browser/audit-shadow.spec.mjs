@@ -21,7 +21,19 @@ for(const mode of ['open','closed']){
   const opened=()=>expanded(page,'input[role=combobox]');await expect.poll(opened).toBe('true');
   await inside(page,'input');await expect.poll(opened).toBe('true');
   await inside(page,'[role=option]');await expect.poll(opened).toBe('true');
-  await page.evaluate(()=>window.probe.click('[role=option]'));await expect.poll(()=>page.evaluate(()=>window.probe.value())).toBe('Case@example.com');await expect.poll(opened).toBe('false');
+  // A synthetic HTMLElement.click() skips hit testing and the native pointer/focus sequence.
+  // Read the coordinates from the retained shadow root, then click through Playwright.
+  await expect.poll(()=>page.evaluate(()=>Boolean(window.probe.find('[role=option]')?.closest('[popover]')?.matches(':popover-open')))).toBe(true);
+  const target=await page.evaluate(()=>{
+   const option=[...window.probe.host.querySelectorAll('[role=option]')].find(row=>row.textContent.trim()==='Case@example.com');
+   if(!option)throw new Error('Expected email suggestion is missing');
+   const rect=option.getBoundingClientRect();
+   return {x:rect.left+rect.width/2,y:rect.top+rect.height/2,width:rect.width,height:rect.height};
+  });
+  expect(target.width).toBeGreaterThan(0);expect(target.height).toBeGreaterThan(0);
+  await page.mouse.click(target.x,target.y);
+  await expect.poll(()=>page.evaluate(()=>({model:window.probe.value(),display:window.probe.find('input[role=combobox]')?.value}))).toEqual({model:'Case@example.com',display:'Case@example.com'});
+  await expect.poll(opened).toBe('false');
   await page.evaluate(()=>window.probe.type('input','Other@ex'));await expect.poll(opened).toBe('true');
   await page.evaluate(()=>window.probe.pointerSibling());await expect.poll(opened).toBe('false');
  });
