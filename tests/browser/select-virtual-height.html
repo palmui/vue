@@ -1,0 +1,33 @@
+<!doctype html>
+<html lang="en" data-palm-theme="midnight">
+<meta charset="utf-8">
+<title>Virtual select height changes</title>
+<style>
+#app{width:280px;padding:12px}
+#app .dropdown-options{padding-top:var(--audit-top);padding-bottom:var(--audit-bottom)}
+#app .dropdown-options .palm-ui-selectbox-option{font-size:var(--audit-font);line-height:1.5;padding-top:4px;padding-bottom:4px;border:0}
+</style>
+<body><main id="app"></main><script type="module">
+import '@palmui/tokens/palm.css'
+import '@palmui/styles/index.css'
+import '@palmui/select/styles.css'
+import {createApp,h,shallowRef,nextTick} from 'vue'
+import {Select} from '@palmui/vue-select'
+const params=new URLSearchParams(location.search)
+const nullable=params.get('nullable')==='true'
+const root=document.querySelector('#app')
+root.style.setProperty('--audit-top',Number(params.get('top'))+'px')
+root.style.setProperty('--audit-bottom',Number(params.get('bottom'))+'px')
+root.style.setProperty('--audit-font','14px')
+const items=Array.from({length:10000},(_,value)=>({value,label:'Row '+value}))
+const selected=shallowRef(nullable?null:0),height=shallowRef(32)
+const app=createApp({render:()=>h(Select,{
+  label:'Virtual height',placeholder:'No selection',options:items,variant:'typeahead',
+  virtual:true,virtualBuffer:0,virtualItemHeight:height.value,nullable,alignItemWithTrigger:false,
+  modelValue:selected.value,'onUpdate:modelValue':value=>selected.value=value,
+})})
+app.mount(root)
+window.heightAudit={change:(size,font)=>{height.value=size;root.style.setProperty('--audit-font',font+'px')},selected:()=>selected.value,destroy:()=>app.unmount()}
+await nextTick()
+document.body.dataset.ready='true'
+</script></body></html>

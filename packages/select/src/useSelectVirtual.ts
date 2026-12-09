@@ -18,6 +18,8 @@ export function useSelectVirtual<T extends Record<string, unknown>>(
   let observedRow: HTMLElement | null = null
   let observedLabel: HTMLElement | null = null
   let geometryRevision = 0
+  let geometryList: HTMLElement | null = null
+  let pending: { element: HTMLElement; top: number; target: number; options: NormalizedOption<T>[] } | undefined
   const itemHeight = computed(() => {
     const requested = props.virtualItemHeight ?? 44
     return Math.max(Number.isFinite(requested) && requested > 0 ? requested : 44, measuredMinimum.value)
@@ -49,21 +51,28 @@ export function useSelectVirtual<T extends Record<string, unknown>>(
     const style = view.getComputedStyle(row)
     const pixels = (value: string) => Number.parseFloat(value) || 0
     const lineHeight = pixels(style.lineHeight) || pixels(style.fontSize) * 1.5
-    const previous = itemHeight.value
     measuredMinimum.value = Math.ceil(lineHeight + pixels(style.paddingTop) + pixels(style.paddingBottom) + pixels(style.borderTopWidth) + pixels(style.borderBottomWidth))
-    const height = itemHeight.value
-    if (height === previous) return
-
-    const top = element.scrollTop
-    const padding = viewportPaddingTop.value
-    const offset = top - padding
-    const target = offset > 0 ? padding + offset / previous * height : top
-    const ticket = ++geometryRevision
+  }
+  // The effective grid height can change because of a prop update or a
+  // measurement. Capture the old scroll anchor before Vue patches the rows.
+  watch(itemHeight, (height, previous) => {
+    const element = list.value
+    if (disposed || !element || geometryList !== element || !virtualEnabled.value) return
     const currentOptions = options.value
+    const top = element.scrollTop
+    const prior = pending?.element === element && pending.options === currentOptions && scrollTop.value === pending.target
+      ? pending.target : top
+    const padding = viewportPaddingTop.value
+    const offset = prior - padding
+    const target = offset > 0 ? padding + offset / previous * height : prior
+    const ticket = ++geometryRevision
+    const request = { element, top, target, options: currentOptions }
+    pending = request
     scrollTop.value = target
     // Update the virtual window first, then scroll its real DOM. A newer
     // user scroll, query, popup alignment or teardown supersedes this work.
     void nextTick(() => {
+      if (pending === request) pending = undefined
       if (disposed || geometryRevision !== ticket || list.value !== element || !virtualEnabled.value ||
         options.value !== currentOptions || scrollTop.value !== target) return
       const clampedTop = Math.min(top, Math.max(0, element.scrollHeight - element.clientHeight))
@@ -74,7 +83,7 @@ export function useSelectVirtual<T extends Record<string, unknown>>(
       element.scrollTop = target
       scrollTop.value = element.scrollTop
     })
-  }
+  })
   const virtualScrollData = computed(() => {
     const all = options.value
     if (!virtualEnabled.value) return { visibleOptions: all, offsetY: 0, totalHeight: 0, startIndex: 0, endIndex: all.length }
@@ -84,10 +93,13 @@ export function useSelectVirtual<T extends Record<string, unknown>>(
   })
   watch([list, virtualEnabled], ([element, enabled], _, onCleanup) => {
     geometryRevision++
+    geometryList = null
+    pending = undefined
     measuredMinimum.value = 0
     viewportHeight.value = 400
     viewportPaddingTop.value = 0
     if (!element || !enabled) return
+    geometryList = element
     const Observer = element.ownerDocument.defaultView?.ResizeObserver
     const current = Observer ? new Observer(() => { if (observer === current) measure() }) : undefined
     observer = current
@@ -96,6 +108,8 @@ export function useSelectVirtual<T extends Record<string, unknown>>(
     measure()
     onCleanup(() => {
       geometryRevision++
+      geometryList = null
+      pending = undefined
       current?.disconnect()
       if (observer === current) observer = undefined
       observedRow = observedLabel = null
