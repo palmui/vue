@@ -134,13 +134,28 @@ test('Drawer shares the same controller and keeps content mounted when configure
 });
 
 test('nested dialogs wait for their parent and release scroll locks on ancestor close', async ({ page }) => {
+  // Preserve caller-owned inline declarations and their priority, not
+  // merely the default empty body style after releasing the native lock.
+  const snapshot=()=>page.evaluate(()=>[document.documentElement,document.body].map(el=>['overflow-x','overflow-y'].map(name=>[el.style.getPropertyValue(name),el.style.getPropertyPriority(name)])));
+  await page.evaluate(()=>{
+    document.documentElement.style.setProperty('overflow-x','auto');
+    document.body.style.setProperty('overflow-y','scroll','important');
+  });
+  const baseline=await snapshot();
   await page.evaluate(() => window.mount({ nested: true }));
-  await page.getByRole('button', { name: 'Open' }).click();
-  await expect(page.getByRole('dialog', { name: 'Nested' })).toBeVisible();
+  const opener=page.getByRole('button',{name:'Open',exact:true});
+  await opener.click();
+  const child=page.getByRole('dialog',{name:'Nested',exact:true});
+  await expect(child).toBeVisible();
+  await expect(page.locator('dialog:modal')).toHaveCount(2);
   await expect(page.getByRole('textbox', { name: 'Nested field' })).toBeFocused();
+  await expect.poll(snapshot).toEqual([[['hidden','important'],['hidden','important']],[['hidden','important'],['hidden','important']]]);
   await page.evaluate(() => window.api.close());
   await expect(page.locator('dialog[open]')).toHaveCount(0);
-  expect(await page.evaluate(() => document.body.style.getPropertyValue('overflow-y'))).toBe('');
+  await expect(page.locator('dialog:modal')).toHaveCount(0);
+  await expect.poll(snapshot).toEqual(baseline);
+  await expect(opener).toBeFocused();
+  expect(await page.evaluate(()=>window.api.counts())).toEqual({mounts:1,unmounts:1});
 });
 
 test('programmatic service shares typed content result and unmount settles remaining handles', async ({ page }) => {
