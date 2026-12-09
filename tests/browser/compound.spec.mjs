@@ -4,38 +4,55 @@ test('compound forms use shared email suggestions and OTP normalization',async({
  const email=page.locator('.palm-ui-email-input__text');await email.fill('Case@ex');
  await page.getByRole('option',{name:'Case@example.com',exact:true}).click();
  await expect(email).toHaveValue('Case@example.com');
- const code=page.locator('.palm-ui-otp-input input[data-index]').first();
+ expect(await email.evaluate(el=>el.checkValidity())).toBe(true);
+ expect(await page.evaluate(()=>({model:window.api.values().email,form:new FormData(document.getElementById('form')).get('email'),updates:window.api.emailUpdates}))).toEqual({model:'Case@example.com',form:'Case@example.com',updates:['Case@ex','Case@example.com']});
+ const inputs=page.locator('.palm-ui-otp-input input[data-index]'),code=inputs.first();
  await code.fill('１２٣۴');
  await expect.poll(()=>page.evaluate(()=>window.api.values().otp)).toBe('1234');
- expect(await page.evaluate(()=>window.api.completed)).toEqual(['1234']);
+ expect(await inputs.evaluateAll(nodes=>nodes.map(el=>el.value))).toEqual(['1','2','3','4']);
+ expect(await code.evaluate(el=>el.checkValidity())).toBe(true);
+ expect(await page.evaluate(()=>({completed:window.api.completed,updates:window.api.otpUpdates,form:new FormData(document.getElementById('form')).get('otp')}))).toEqual({completed:['1234'],updates:['1234'],form:'1234'});
 });
 test('default password estimator runs in a packaged worker and publishes only a ready score',async({page})=>{
- const workerUrls=[];
- page.on('worker',worker=>workerUrls.push(worker.url()));
+ const workers=[];
+ page.on('worker',worker=>workers.push(worker));
  await page.locator('.palm-ui-password-input input[type=password]').fill('a-long-example-password-2026');
  await expect.poll(()=>page.evaluate(()=>window.api.scores.at(-1)?.status),{timeout:10000}).toBe('ready');
- expect(await page.evaluate(()=>window.api.scores.at(-1).score)).toBeGreaterThanOrEqual(0);
- expect(workerUrls.some(url=>url.startsWith('blob:')||url.startsWith('data:'))).toBe(true);
+ const states=await page.evaluate(()=>window.api.scores);
+ expect(states.some(state=>state.status==='pending')).toBe(true);
+ const ready=states.filter(state=>state.status==='ready');
+ expect(ready).toHaveLength(1);
+ expect(Number.isInteger(ready[0].score)).toBe(true);
+ expect(ready[0].score).toBeGreaterThanOrEqual(0);
+ expect(ready[0].score).toBeLessThanOrEqual(4);
+ expect(workers).toHaveLength(1);
+ expect(workers[0].url()).toMatch(/^(blob:|data:)/);
+ const closed=new Promise(resolve=>workers[0].once('close',resolve));
  await page.evaluate(()=>window.api.destroy());
+ await closed;
+ expect(page.workers()).not.toContain(workers[0]);
+ expect(await page.evaluate(()=>window.api.scores)).toEqual(states);
 });
 
 test('TagInput uses canonical suggestions, reports rejections, edits and submits repeated form values',async({page})=>{
  const box=page.locator('.palm-ui-tag-input'), input=box.getByRole('combobox',{name:'Tags'});
  await input.fill('cafe'); await input.press('Enter');
- await expect.poll(()=>page.evaluate(()=>window.api.rejections.at(-1)?.[1])).toBe('duplicate');
+ await expect.poll(()=>page.evaluate(()=>window.api.rejections)).toEqual([['cafe','duplicate']]);
+ expect(await page.evaluate(()=>({values:window.api.values().tags,updates:window.api.tagUpdates,form:new FormData(document.getElementById('form')).getAll('tags')}))).toEqual({values:['Café'],updates:[],form:['Café']});
  await input.fill('Type'); await input.press('ArrowDown'); await input.press('Enter');
  await expect.poll(()=>page.evaluate(()=>window.api.values().tags)).toEqual(['Café','TypeScript']);
  await input.fill('blocked'); await input.press('Enter');
- await expect.poll(()=>page.evaluate(()=>window.api.rejections.at(-1)?.[1])).toBe('notInList');
+ await expect.poll(()=>page.evaluate(()=>window.api.rejections)).toEqual([['cafe','duplicate'],['blocked','notInList']]);
+ expect(await page.evaluate(()=>({values:window.api.values().tags,updates:window.api.tagUpdates}))).toEqual({values:['Café','TypeScript'],updates:[['Café','TypeScript']]});
  await input.fill(''); await input.press('ArrowLeft');
  await page.keyboard.press('F2');
  const editor=box.locator('input.palm-ui-tag-input__editor:not(.palm-ui-tag-input__draft)');
  await expect(editor).toBeFocused();
  await editor.fill('JS'); await editor.press('Enter');
  await expect.poll(()=>page.evaluate(()=>window.api.values().tags)).toEqual(['Café','JS']);
- expect(await page.evaluate(()=>new FormData(document.getElementById('form')).getAll('tags'))).toEqual(['Café','JS']);
+ expect(await page.evaluate(()=>({form:new FormData(document.getElementById('form')).getAll('tags'),updates:window.api.tagUpdates}))).toEqual({form:['Café','JS'],updates:[['Café','TypeScript'],['Café','JS']]});
  await page.evaluate(()=>document.getElementById('form').reset());
- await expect.poll(()=>page.evaluate(()=>window.api.values().tags)).toEqual(['Café']);
+ await expect.poll(()=>page.evaluate(()=>({model:window.api.values().tags,form:new FormData(document.getElementById('form')).getAll('tags'),updates:window.api.tagUpdates}))).toEqual({model:['Café'],form:['Café'],updates:[['Café','TypeScript'],['Café','JS'],['Café']]});
 });
 
 
@@ -48,9 +65,12 @@ test('OTP accepts keyboard input after an external value replaces a completed co
  await page.evaluate(()=>window.api.setOtp('123'));
  await expect(inputs.last()).toHaveValue('');
  await expect(inputs.last()).toBeFocused();
+ expect(await inputs.first().evaluate(el=>({valid:el.checkValidity(),customError:el.validity.customError}))).toEqual({valid:false,customError:true});
+ expect(await page.evaluate(()=>new FormData(document.getElementById('form')).get('otp'))).toBe('123');
  await page.keyboard.type('5');
  await expect.poll(()=>page.evaluate(()=>window.api.values().otp)).toBe('1235');
- expect(await page.evaluate(()=>window.api.completed)).toEqual(['1234','1235']);
+ expect(await page.evaluate(()=>({completed:window.api.completed,form:new FormData(document.getElementById('form')).get('otp'),updates:window.api.otpUpdates}))).toEqual({completed:['1234','1235'],form:'1235',updates:['1','12','123','1234','1235']});
+ expect(await inputs.first().evaluate(el=>el.checkValidity())).toBe(true);
 });
 
 
@@ -72,8 +92,13 @@ test('OTP discards a retired IME composition after an external reset',async({pag
  });
  await expect(first).toHaveValue('3');
  await expect(inputs.nth(1)).toHaveValue('');
- expect(await page.evaluate(()=>window.api.values().otp)).toBe('3');
- expect(await page.evaluate(()=>window.api.completed)).toEqual([]);
+ expect(await page.evaluate(()=>({model:window.api.values().otp,completed:window.api.completed,updates:window.api.otpUpdates,form:new FormData(document.getElementById('form')).get('otp')}))).toEqual({model:'3',completed:[],updates:[],form:'3'});
+ await first.evaluate(el=>{
+  el.dispatchEvent(new CompositionEvent('compositionstart',{bubbles:true}));
+  el.value='５６７８';
+  el.dispatchEvent(new CompositionEvent('compositionend',{bubbles:true,data:'５６７８'}));
+ });
+ await expect.poll(()=>page.evaluate(()=>({model:window.api.values().otp,completed:window.api.completed,updates:window.api.otpUpdates,form:new FormData(document.getElementById('form')).get('otp')}))).toEqual({model:'5678',completed:['5678'],updates:['5678'],form:'5678'});
 });
 
 
@@ -88,8 +113,7 @@ test('OTP handles Gecko terminal IME input without duplicate model updates or fo
  });
  await expect(inputs.last()).toBeFocused();
  expect(await inputs.evaluateAll(nodes=>nodes.map(el=>el.value).join(''))).toBe('1234');
- expect(await page.evaluate(()=>window.api.completed)).toEqual(['1234']);
- expect(await page.evaluate(()=>window.api.values().otp)).toBe('1234');
+ expect(await page.evaluate(()=>({completed:window.api.completed,updates:window.api.otpUpdates,model:window.api.values().otp,form:new FormData(document.getElementById('form')).get('otp')}))).toEqual({completed:['1234'],updates:['1234'],model:'1234',form:'1234'});
  await inputs.first().evaluate(el=>{
    const event=new ClipboardEvent('paste',{bubbles:true,cancelable:true});
    Object.defineProperty(event,'clipboardData',{value:{getData:()=>''}});
