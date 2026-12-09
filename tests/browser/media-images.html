@@ -2,7 +2,7 @@
 import '@palmui/tokens/palm.css';import '@palmui/styles/index.css';import '@palmui/media/styles.css';
 import {createApp,h,shallowRef} from 'vue';import {ImageColorReveal,ExpandingGallery} from '@palmui/vue-media';
 const src='data:image/svg+xml,'+encodeURIComponent('<svg xmlns="http://www.w3.org/2000/svg" width="100" height="100"><rect width="100" height="100" fill="red"/></svg>'),source=shallowRef(src),selected=shallowRef('a'),allow=shallowRef(true);
-const items=[{id:'a',title:'Alpha',description:'First panel',image:src},{id:'b',title:'Beta',description:'Second panel',image:src}];
-const app=createApp({setup:()=>()=>h('div',{style:'max-width:640px'},[h('div',{style:'width:160px'},[h(ImageColorReveal,{src:source.value,title:'Color',subtitle:'Image',animate:false})]),h(ExpandingGallery,{items,modelValue:selected.value,animate:false,'onUpdate:modelValue':v=>{if(allow.value)selected.value=v}})])});
-app.mount('#app');window.api={source:v=>source.value=v,allow:v=>allow.value=v,src};document.body.dataset.ready='true';
+const items=shallowRef([{id:'a',title:'Alpha',description:'First panel',image:src},{id:'b',title:'Beta',description:'Second panel',image:src}]),events=[];
+const app=createApp({setup:()=>()=>h('div',{style:'max-width:640px'},[h('div',{style:'width:160px'},[h(ImageColorReveal,{src:source.value,title:'Color',subtitle:'Image',animate:false})]),h(ExpandingGallery,{items:items.value,modelValue:selected.value,animate:false,'onUpdate:modelValue':v=>{events.push(v);if(allow.value)selected.value=v}})])});
+app.mount('#app');window.api={source:v=>source.value=v,allow:v=>allow.value=v,src,selected,events,reorder:()=>items.value=[...items.value].reverse(),setItems:v=>items.value=v,items,unmount:()=>app.unmount()};document.body.dataset.ready='true';
 </script></body></html>
