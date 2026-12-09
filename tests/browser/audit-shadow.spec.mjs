@@ -4,6 +4,36 @@ test.afterEach(async({page})=>{await page.evaluate(()=>window.destroyProbe?.());
 
 const expanded=(page,selector)=>page.evaluate(selector=>window.probe.find(selector)?.getAttribute('aria-expanded'),selector);
 const inside=async(page,selector)=>page.evaluate(async selector=>{const p=window.probe;p.pointer(p.find(selector));await p.settle()},selector);
+
+async function searchGeometry(page){
+ return page.evaluate(()=>{
+  const p=window.probe,input=p.find('input'),panel=p.find('.palm-ui-search-input__dropdown');
+  if(!input||!panel?.matches(':popover-open'))return null;
+  const anchor=input.getBoundingClientRect(),popup=panel.getBoundingClientRect();
+  if(!anchor.height||!popup.height||!popup.width)return null;
+  return {anchorBottom:anchor.bottom,popupTop:popup.top,scroll:p.scroll.scrollTop};
+ });
+}
+async function scrollSearchAndVerifyAlignment(page){
+ // Observe real painted geometry, not the value assigned to an inline style.
+ // The fixture leaves enough space below the input for the popup to stay below it.
+ await expect.poll(async()=>{
+  const geometry=await searchGeometry(page);
+  return geometry!==null&&geometry.popupTop>=geometry.anchorBottom-1&&geometry.popupTop-geometry.anchorBottom<=24;
+ }).toBe(true);
+ const before=await searchGeometry(page);
+ const target=before.scroll===0?30:0;
+ const delta=target-before.scroll;
+ expect(Math.abs(delta)).toBeGreaterThan(10);
+ await page.evaluate(target=>{window.probe.scroll.scrollTop=target},target);
+ await expect.poll(async()=>{
+  const after=await searchGeometry(page);
+  return after!==null&&Math.abs(after.scroll-target)<=1
+   &&Math.abs(after.anchorBottom-before.anchorBottom+delta)<=1
+   &&Math.abs(after.popupTop-before.popupTop+delta)<=1;
+ }).toBe(true);
+}
+
 for(const mode of ['open','closed']){
  const mount=(page,kind)=>page.evaluate(([kind,mode])=>window.mountProbe(kind,mode),[kind,mode]);
  test('Vue search popup retains internal pointer and focus interactions in '+mode+' nested shadow roots',async({page})=>{
@@ -104,10 +134,7 @@ test('Vue search popup follows closed-root scrolling and releases all shadow scr
    await page.evaluate(()=>{window.probe.focus('input');window.probe.click('input')});
    const opened=()=>page.evaluate(()=>Boolean(window.probe.find('.palm-ui-search-input__dropdown')?.matches(':popover-open')));
    await expect.poll(opened).toBe(true);
-   const position=()=>page.evaluate(()=>Number.parseFloat(window.probe.find('.palm-ui-search-input__dropdown').style.top));
-   const initial=await position();
-   await page.evaluate(()=>{window.probe.scroll.scrollTop=window.probe.scroll.scrollTop===0?30:0});
-   await expect.poll(async()=>Math.abs(await position()-initial)).toBeGreaterThan(10);
+   await scrollSearchAndVerifyAlignment(page);
    expect((await rootCounts())[0].scroll).toBeGreaterThan(baseline[0].scroll);
    await page.evaluate(()=>window.probe.pointerSibling());await expect.poll(opened).toBe(false);
    await expect.poll(rootCounts).toEqual(baseline);
@@ -182,14 +209,10 @@ for (const mode of ['open','closed']) {
 test('Vue search popup tracks scrolling and closes repeatedly in a nested closed root',async({page})=>{
  await page.evaluate(()=>window.mountProbe('search','closed',true));
  const opened=()=>page.evaluate(()=>Boolean(window.probe.find('.palm-ui-search-input__dropdown')?.matches(':popover-open')));
- const position=()=>page.evaluate(()=>Number.parseFloat(window.probe.find('.palm-ui-search-input__dropdown').style.top));
  for(let i=0;i<3;i++){
   await page.evaluate(()=>{window.probe.focus('input');window.probe.click('input')});
   await expect.poll(opened).toBe(true);
-  await expect.poll(position).not.toBeNaN();
-  const initial=await position();
-  await page.evaluate(()=>{const s=window.probe.scroll;s.scrollTop=s.scrollTop===0?30:0});
-  await expect.poll(async()=>Math.abs(await position()-initial)).toBeGreaterThan(10);
+  await scrollSearchAndVerifyAlignment(page);
   await page.evaluate(()=>window.probe.pointerSibling());await expect.poll(opened).toBe(false);
  }
  await page.evaluate(()=>window.destroyProbe());
