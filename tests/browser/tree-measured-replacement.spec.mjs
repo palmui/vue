@@ -7,12 +7,14 @@ async function sample(tree){
       const rect=row.getBoundingClientRect()
       return {id:Number(row.getAttribute('aria-posinset'))-1,top:rect.top-bounds.top,bottom:rect.bottom-bounds.top}
     })
-    const anchor=rows.find(row=>row.top<=0&&row.bottom>0)
+    const viewport=root.clientHeight;
+    const visible=rows.filter(row=>row.bottom>0&&row.top<viewport);
+    const anchor=visible.find(row=>row.top<=0&&row.bottom>0);
     return {
       extent:root.scrollHeight,scroll:root.scrollTop,
       anchor:anchor?.id,delta:anchor?-anchor.top:null,
-      covered:rows.filter(row=>row.bottom>0&&row.top<root.clientHeight)
-        .every((row,i,visible)=>!i||row.id===visible[i-1].id+1&&Math.abs(row.top-visible[i-1].bottom)<0.1),
+      covered:viewport>0&&visible.length>0&&visible[0].top<=0.1&&visible.at(-1).bottom>=viewport-0.1
+        &&visible.every((row,i)=>row.bottom>row.top&&(!i||row.id===visible[i-1].id+1&&Math.abs(row.top-visible[i-1].bottom)<0.1)),
       rows:rows.map(row=>({id:row.id,offset:row.top+root.scrollTop,height:row.bottom-row.top})),
     }
   })
@@ -36,12 +38,25 @@ for(const keepTall of [false,true]){
     const scroll=keepTall?5480:5416
     await expect.poll(()=>sample(tree)).toMatchObject({extent,scroll,anchor:96,delta:40,covered:true})
     const after=await sample(tree)
+    expect(after.rows.length).toBeGreaterThan(0)
+    expect(after.rows.length).toBeLessThan(30)
     for(const row of after.rows){
       // Independent geometry: 300 fixed-height rows, with at most row 5 taller by 64 pixels.
       expect(row.offset).toBe(row.id*56+(keepTall&&row.id>5?64:0))
       expect(row.height).toBe(keepTall&&row.id===5?120:56)
     }
-    await page.evaluate(()=>window.measurementAudit.destroy())
-    await expect(tree).toHaveCount(0)
+    // Return to the previously measured, offscreen row and verify actual
+    // rendered height. A correct total extent alone does not prove its layout.
+    await tree.evaluate(root=>root.scrollTop=5*56)
+    await expect.poll(()=>sample(tree)).toMatchObject({extent,anchor:5,delta:0,covered:true})
+    const fifth=tree.getByRole('treeitem',{name:'Row 5',exact:true});
+    await expect(fifth).toBeVisible()
+    expect(await fifth.evaluate(row=>row.closest('.palm-ui-tree__item').getBoundingClientRect().height)).toBe(keepTall?120:56)
+    const retained=await fifth.elementHandle()
+    try{
+      await page.evaluate(()=>window.measurementAudit.destroy())
+      await expect(tree).toHaveCount(0)
+      expect(await retained.evaluate(node=>node.isConnected)).toBe(false)
+    }finally{await retained.dispose()}
   })
 }
