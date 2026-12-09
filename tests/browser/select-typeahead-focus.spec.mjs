@@ -46,9 +46,21 @@ for(const mode of ['document','open','closed']){
             &&state.oldDetached===(scenario==='end'?true:null)
             &&(handoff!=='none'||state.activeLabel===focus)
         }
-        await expect.poll(contract).toBe(true)
-        await page.evaluate(()=>new Promise(resolve=>requestAnimationFrame(()=>requestAnimationFrame(resolve))))
-        expect(await contract()).toBe(true)
+        if(scenario==='end'&&destroyed){
+          // Preserve the teardown contract and report individual differences
+          // instead of hiding the failing field behind a boolean predicate.
+          const expected={focus:'other',open:false,opens:1,closes:0,calls:1,
+            updates:[],changes:[],value:selected,mounted:false,destroyed:true,
+            oldDetached:true,activeLabel:null,errors:[]}
+          const teardown=async()=>({...await read(page),errors:[...errors]})
+          await expect.poll(teardown).toEqual(expected)
+          await page.evaluate(()=>new Promise(resolve=>requestAnimationFrame(()=>requestAnimationFrame(resolve))))
+          expect(await teardown()).toEqual(expected)
+        }else{
+          await expect.poll(contract).toBe(true)
+          await page.evaluate(()=>new Promise(resolve=>requestAnimationFrame(()=>requestAnimationFrame(resolve))))
+          expect(await contract()).toBe(true)
+        }
         expect(errors).toEqual([])
       }finally{await page.evaluate(()=>window.typeaheadFocusAudit?.destroy())}
     })
