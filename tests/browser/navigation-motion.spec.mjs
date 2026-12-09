@@ -35,18 +35,40 @@ test('Vue tabs animate selected content and settle when reduced motion changes',
  await expect(general).toHaveAttribute('aria-selected','true')
  await expect.poll(motion).toEqual(settled)
 })
-test('Vue pagination shares rolling counter lifecycle and preserves the live region',async({page})=>{
+test('Vue pagination rolls the displayed digits without replacing the live region',async({page})=>{
  await page.emulateMedia({reducedMotion:'no-preference'})
- const nav=page.locator('.palm-ui-pagination'),status=nav.getByRole('status')
- await status.evaluate(el=>el.dataset.identity='status')
- await nav.getByRole('button',{name:'Next',exact:true}).click()
- await expect(status).toHaveText('Page 5 of 12');await expect(status).toHaveAttribute('data-identity','status')
- await expect.poll(()=>nav.evaluate(el=>el.getAnimations({subtree:true}).some(a=>a.id==='palm-ui-pagination-digit'))).toBe(true)
- await page.evaluate(()=>{api.setPage(12);api.setAnimated(false)})
- await expect(status).toHaveText('Page 12 of 12')
- await expect(nav.locator('[data-pagination-digit]')).toHaveCount(2)
- await expect(nav.locator('.palm-ui-pagination__digits')).toHaveText('12')
- await expect.poll(()=>nav.evaluate(el=>el.getAnimations({subtree:true}).some(a=>a.id==='palm-ui-pagination-digit'))).toBe(false)
+ const nav=page.locator('.palm-ui-pagination'),status=nav.getByRole('status'),digits=nav.locator('.palm-ui-pagination__digits')
+ const sample=()=>digits.evaluate(root=>{
+  const rows=[...root.querySelectorAll('[data-pagination-digit]')];
+  return {current:rows.map(row=>row.textContent).join(''),text:root.textContent,
+   running:root.getAnimations({subtree:true}).some(a=>a.playState==='running'||a.pending),
+   offset:Math.max(0,...rows.map(row=>Math.abs(row.getBoundingClientRect().top-row.parentElement.getBoundingClientRect().top)))};
+ })
+ await expect(status).toHaveText('Page 4 of 12')
+ await expect.poll(sample).toMatchObject({current:'4',text:'4',running:false})
+ const original=await status.elementHandle()
+ try{
+  await nav.getByRole('button',{name:'Next',exact:true}).click()
+  await expect(status).toHaveText('Page 5 of 12')
+  await expect(nav.getByRole('button',{name:'Page 5',exact:true})).toHaveAttribute('aria-current','page')
+  expect(await status.evaluate((node,initial)=>node===initial,original)).toBe(true)
+  await expect.poll(async()=>{
+   const state=await sample()
+   return state.current==='5'&&state.running&&state.offset>0.5
+  }).toBe(true)
+  await page.evaluate(()=>{api.setPage(12);api.setAnimated(false)})
+  await expect(status).toHaveText('Page 12 of 12')
+  await expect(nav.getByRole('button',{name:'Next',exact:true})).toBeDisabled()
+  await expect(nav.getByRole('button',{name:'Page 12',exact:true})).toHaveAttribute('aria-current','page')
+  await expect(nav.locator('[data-pagination-digit]')).toHaveCount(2)
+  await expect.poll(sample).toMatchObject({current:'12',text:'12',running:false})
+  await expect.poll(async()=>(await sample()).offset).toBeLessThan(0.5)
+  await page.evaluate(()=>api.setPage(9))
+  await expect(status).toHaveText('Page 9 of 12')
+  await expect(nav.locator('[data-pagination-digit]')).toHaveCount(1)
+  await expect.poll(sample).toMatchObject({current:'9',text:'9',running:false})
+  expect(await status.evaluate((node,initial)=>node===initial,original)).toBe(true)
+ }finally{await original.dispose()}
 })
 
 test('Vue tabs reveal the selected control after viewport resize and model changes in LTR and RTL',async({page})=>{
