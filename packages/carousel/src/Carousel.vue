@@ -148,7 +148,10 @@ async ([element, items, expand, arrows, nav, thumbPosition, autoplay, mode, dela
     if (!isCurrent() || pendingFocus !== recovery) return
     pendingFocus = undefined
     if (canRestoreFocus(element,recovery.previous))
-      element.querySelector<HTMLElement>('button:not(:disabled), [tabindex="0"]')?.focus({ preventScroll: true })
+      [...element.querySelectorAll<HTMLElement>('button:not(:disabled), [tabindex="0"]')]
+        .find(candidate => candidate.getClientRects().length && !candidate.closest('[inert]') &&
+          candidate.ownerDocument.defaultView?.getComputedStyle(candidate).visibility === 'visible')
+        ?.focus({ preventScroll: true })
   }
 }, { flush: 'post' })
 
