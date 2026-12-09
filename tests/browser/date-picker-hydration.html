@@ -8,12 +8,20 @@ const host=document.querySelector('#host'),form=document.querySelector('#externa
 const model=ref('09:31');
 window.hydrateTime=async markup=>{
  host.innerHTML=markup;
- const before={values:new FormData(form).getAll('time'),fields:host.querySelectorAll('input[type="hidden"]').length};
- const app=createSSRApp({render:()=>h(TimePicker,{name:'time',form:'external',label:'Time',modelValue:model.value,options:{minuteStep:15},'onUpdate:modelValue':v=>model.value=v})});
+ const original=[...host.querySelectorAll('input')],initial=original.find(el=>el.type==='text');
+ const read=()=>({values:new FormData(form).getAll('time'),fields:host.querySelectorAll('input[type="hidden"]').length});
+ const before=read();
+ const fallback={count:original.length,readonly:initial?.readOnly,display:initial?.value,owners:original.every(input=>input.form===form)};
+ const sentinel=document.createElement('input');sentinel.name='sentinel';sentinel.value='caller';form.append(sentinel);
+ const submissions=[],changes=[];
+ const submit=event=>{event.preventDefault();submissions.push(new FormData(form).getAll('time'))};
+ form.addEventListener('submit',submit);
+ const app=createSSRApp({render:()=>h(TimePicker,{name:'time',form:'external',label:'Time',modelValue:model.value,options:{minuteStep:15},'onUpdate:modelValue':v=>{changes.push(v);model.value=v}})});
  const warnings=[];app.config.warnHandler=message=>warnings.push(message);
  app.mount(host);await nextTick();
- window.hydrated={app,model,warnings};
- return {before,after:{values:new FormData(form).getAll('time'),fields:host.querySelectorAll('input[type="hidden"]').length},warnings};
+ const mounted=[...host.querySelectorAll('input')];
+ window.hydrated={app,model,warnings,changes,submissions,original,mounted,sentinel,form,host};
+ return {before,after:read(),fallback,retired:original.every(node=>!node.isConnected),owned:mounted.length===2&&mounted.every(node=>node.form===form),warnings,changes};
 };
 document.body.dataset.ready='true';
 </script></body></html>
