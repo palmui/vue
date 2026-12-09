@@ -10,9 +10,21 @@ export const keepFlagAssets = path => /[/\\]flags[/\\][a-z]{2}\.svg$/i.test(path
 const coveragePackages = process.env.PALMUI_BROWSER_COVERAGE === '1'
   ? readdirSync(new URL('./packages/', import.meta.url), { withFileTypes: true })
       .filter(entry => entry.isDirectory())
-      .map(entry => JSON.parse(readFileSync(new URL('./packages/' + entry.name + '/package.json', import.meta.url), 'utf8')).name)
+      .flatMap(entry => {
+        const manifest = JSON.parse(readFileSync(new URL('./packages/' + entry.name + '/package.json', import.meta.url), 'utf8'));
+        const subpaths = Object.keys(manifest.exports ?? {})
+          .filter(key => key.startsWith('./') && !key.includes('*') && !key.endsWith('.json') && !key.endsWith('.css'))
+          .map(key => manifest.name + key.slice(1));
+        return [manifest.name, ...subpaths];
+      })
   : [];
 export default defineConfig({
   build:{assetsInlineLimit:keepFlagAssets},
-  optimizeDeps:{exclude:[...new Set(['@palmui/vue-select', ...coveragePackages])]},
+  ...(coveragePackages.length ? { cacheDir: 'node_modules/.vite-coverage' } : {}),
+  optimizeDeps:{
+    exclude:[...new Set(['@palmui/vue-select', ...coveragePackages])],
+    // Discover the complete diagnostic fixture import graph on startup.
+    // Avoid successive lazy dependency discoveries invalidating an open page.
+    ...(coveragePackages.length ? { entries: ['tests/browser/*.html'], holdUntilCrawlEnd: true } : {}),
+  },
 });

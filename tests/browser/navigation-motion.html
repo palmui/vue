@@ -3,7 +3,8 @@ import '@palmui/tokens/palm.css'
 import '@palmui/styles/index.css'
 import '@palmui/navigation/styles.css'
 import {createApp,h,shallowRef} from 'vue'
-import {Tabs,Pagination,NavMenu} from '@palmui/vue-navigation'
+import {Tabs,Pagination} from '@palmui/vue-navigation'
+import {NavMenu} from '@palmui/vue-navigation/nav-menu'
 const selected=shallowRef('a'),page=shallowRef(4),animated=shallowRef(true)
 const menuItems=shallowRef([{value:'first',label:'First',href:'#first'},{value:'second',label:'Second section',href:'#second'},{value:'third',label:'Third',href:'#third'}]),menuValue=shallowRef(null),menuBreakpoint=shallowRef(0)
 const app=createApp({setup:()=>()=>h('div',{style:'display:grid;gap:24px;width:650px;--palm-tabs-motion-duration:2s;--palm-motion-duration-emphasis:2s'},[

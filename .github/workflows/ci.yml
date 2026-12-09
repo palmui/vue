@@ -187,6 +187,17 @@ jobs:
           path: coverage/browser/
           if-no-files-found: ignore
           retention-days: 7
+      - name: Retain coverage failure diagnostics
+        if: failure()
+        uses: actions/upload-artifact@v4
+        with:
+          name: vue-browser-coverage-failures
+          path: |
+            test-results/browser-coverage/**/coverage-diagnostics.json
+            test-results/browser-coverage/**/trace.zip
+            test-results/browser-coverage/**/error-context.md
+          if-no-files-found: ignore
+          retention-days: 7
       - name: Verify nested shadow interactions in Firefox and WebKit
         run: npx playwright test --config playwright.shadow.config.mjs
       - name: Retain shadow regression traces
