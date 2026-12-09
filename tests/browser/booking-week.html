@@ -6,9 +6,9 @@ import '@palmui/booking/styles.css';
 import {createApp,h,shallowRef} from 'vue';
 import {AppointmentBooking} from '@palmui/vue-booking';
 const days=['2011-12-23','2011-12-29','2011-12-31','2012-01-06'].map(date=>({date,slots:[{id:'slot',label:'09:00'}]}));
-const selection=shallowRef({date:'2011-12-23',slotId:null}),start=shallowRef(5),requests=[];
-const app=createApp({render:()=>h(AppointmentBooking,{days,locale:'en',timeZone:'Pacific/Apia',weekStartsOn:start.value,modelValue:selection.value,'onUpdate:modelValue':value=>selection.value=value,onConfirm:request=>requests.push(request)})});
+const selection=shallowRef({date:'2011-12-23',slotId:null}),start=shallowRef(5),requests=[],proposals=[];
+const app=createApp({render:()=>h(AppointmentBooking,{days,locale:'en',timeZone:'Pacific/Apia',weekStartsOn:start.value,modelValue:selection.value,'onUpdate:modelValue':value=>{proposals.push({...value});selection.value=value;},onConfirm:request=>requests.push(request)})});
 app.mount('#app');
-window.api={requests,update(date,weekStart){selection.value={date,slotId:null};start.value=weekStart;},destroy(){app.unmount();}};
+window.api={requests,proposals,selected:()=>selection.value,update(date,weekStart){selection.value={date,slotId:null};start.value=weekStart;},destroy(){app.unmount();}};
 document.body.dataset.ready='true';
 </script></body></html>
