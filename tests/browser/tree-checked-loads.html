@@ -1,0 +1,32 @@
+<!doctype html>
+<html lang="en" data-palm-theme="midnight">
+<meta charset="utf-8">
+<title>TreeView concurrent checked branches</title>
+<body><main id="app"></main><script type="module">
+import '@palmui/tokens/palm.css'
+import '@palmui/styles/index.css'
+import '@palmui/navigation/styles.css'
+import {createApp,h,shallowRef,nextTick} from 'vue'
+import {TreeView} from '@palmui/vue-navigation'
+const mode=new URLSearchParams(location.search).get('mode')
+const nested=mode==='nested'
+const items=[{id:'a',label:'Branch A',hasChildren:true},...(nested?[]:[{id:'b',label:'Branch B',hasChildren:true}])]
+const initial=nested?['a']:['a','b']
+const checked=shallowRef(initial),requests=new Map()
+const loadChildren=(node,{signal})=>new Promise(resolve=>requests.set(node.id,{resolve,signal}))
+createApp({render:()=>h(TreeView,{
+  items,label:'Cascade tree',selectionMode:'check',
+  defaultExpandedKeys:nested?['a','nested']:['a','b'],
+  defaultCheckedKeys:initial,
+  ...(mode==='uncontrolled'?{}:{checkedKeys:checked.value}),
+  'onUpdate:checkedKeys':value=>checked.value=value,
+  loadChildren,
+})}).mount('#app')
+window.cascade={
+  checked:()=>checked.value,
+  resolve:(key,children)=>requests.get(key).resolve(children),
+  resolveBoth:order=>{for(const key of order)requests.get(key).resolve([{id:key+'-child',label:'Child '+key.toUpperCase()}])},
+}
+await nextTick()
+document.body.dataset.ready='true'
+</script></body></html>

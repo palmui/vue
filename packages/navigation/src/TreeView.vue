@@ -40,6 +40,7 @@ const opened = computed(() => new Set(expandedModel.value ?? localExpanded.value
 const selected = computed(() => new Set(selectedModel.value ?? localSelected.value))
 const checked = computed(() => new Set(checkedModel.value ?? localChecked.value))
 const loadRevision = shallowRef(0)
+const loadedForCheck = new Set<TreeNode>()
 function createLoader() {
   return createTreeLoader<TreeNode>({
     nodes: items,
@@ -48,14 +49,8 @@ function createLoader() {
     onChange(node, state) {
       // The loader commits its cache before notifying the adapter. Increment
       // the revision so computed rows, leaves and loading state see it.
-      const wasChecked = state === 'loaded' && selectionMode === 'check' && checked.value.has(node.id)
+      if (state === 'loaded' && selectionMode === 'check') loadedForCheck.add(node)
       loadRevision.value++
-      if (wasChecked && childrenFor(node)?.length) {
-        const next = new Set(checked.value)
-        next.delete(node.id)
-        for (const key of checkIndex.value?.getLeaves(node.id) ?? []) next.add(key)
-        updateChecked(next)
-      }
     },
     onError(node, error) { emit('load-error', node, error) },
   })
@@ -99,6 +94,23 @@ function updateChecked(next: Set<string>) {
   localChecked.value = [...next]
   checkedModel.value = localChecked.value
 }
+// Concurrent loads may finish before a controlled parent's prop update reaches
+// this component. Reconcile all loaded branches against one current selection.
+watch(loadRevision, () => {
+  if (!loadedForCheck.size) return
+  const branches = [...loadedForCheck]
+  loadedForCheck.clear()
+  if (selectionMode !== 'check') return
+  const next = new Set(checked.value)
+  let changed = false
+  for (const node of branches) {
+    if (!next.has(node.id) || !childrenFor(node)?.length) continue
+    next.delete(node.id)
+    for (const key of checkIndex.value?.getLeaves(node.id) ?? []) next.add(key)
+    changed = true
+  }
+  if (changed) updateChecked(next)
+})
 function fetchChildren(node: TreeNode) {
   return loader.load(node)
 }
@@ -107,10 +119,11 @@ watch([() => items, () => loadChildren], () => {
   // data cannot partially mutate the existing cache.
   const next = createLoader()
   loader.destroy()
+  loadedForCheck.clear()
   loader = next
   loadRevision.value++
 }, { flush: 'sync' })
-onScopeDispose(() => loader.destroy())
+onScopeDispose(() => { loadedForCheck.clear(); loader.destroy() })
 onMounted(() => {
   watch(rows, visible => {
     if (filter.value) return
