@@ -277,8 +277,10 @@ export function useSelect<T extends Record<string, unknown> = Record<string, unk
     const host = selectRef.value
     const previous = host ? activeElementInTree(host) : null
     return (revision: number, target: HTMLElement | null | undefined) => {
-      if (host && selectRef.value === host && !props.disabled && revision === focusRevision &&
-        canRestoreFocus(host, previous ?? undefined)) target?.focus({ preventScroll: true })
+      if (!host || selectRef.value !== host || props.disabled || revision !== focusRevision ||
+        !canRestoreFocus(host, previous ?? undefined)) return false
+      target?.focus({ preventScroll: true })
+      return true
     }
   }
 

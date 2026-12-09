@@ -159,36 +159,53 @@ function onKeyDown(event: KeyboardEvent): void {
 }
 function emptySelection(): void { clearValue(undefined, true) }
 let alignOnOpen = false
+let openingFocus: ReturnType<typeof state.captureFocus> | undefined
 watch(state.highlightedIndex, async (index, _, onCleanup) => {
   if (!typeaheadMode.value || !state.isOpen.value) return
+  const revision = state.getFocusRevision()
+  const restoreFocus = openingFocus ?? state.captureFocus()
   let cancelled = false
   let stop: (() => void) | undefined
   onCleanup(() => { cancelled = true; stop?.() })
+  const isCurrent = () => !cancelled && typeaheadMode.value && state.isOpen.value &&
+    state.getFocusRevision() === revision && state.highlightedIndex.value === index && !props.disabled
   const focus = () => {
-    if (cancelled || !state.isOpen.value) return true
-    const element = selectEl.value?.querySelector<HTMLElement>(index < 0 && props.nullable ? '[data-empty-option]' : `[data-option-index="${index}"]`)
-    element?.focus({ preventScroll: true })
-    if (element && alignOnOpen) { alignOnOpen = false; popup.update() }
+    if (!isCurrent()) return true
+    const host = selectEl.value
+    if (!host) return true
+    const element = host.querySelector<HTMLElement>(index < 0 && props.nullable ? '[data-empty-option]' : `[data-option-index="${index}"]`)
+    if ((!element || activeElementInTree(host) !== element) && !restoreFocus(revision, element)) return true
+    if (element && alignOnOpen && isCurrent()) { alignOnOpen = false; popup.update() }
     return !!element
   }
+  await nextTick()
+  if (!isCurrent()) return
   await state.scrollToHighlighted()
   await nextTick()
   if (!focus()) stop = watch(state.virtualScrollData, () => { if (focus()) stop?.() }, { flush: 'post' })
-})
-watch(state.isOpen, async visible => {
+}, { flush: 'sync' })
+watch(state.isOpen, async (visible, _, onCleanup) => {
   alignOnOpen = visible && typeaheadMode.value && props.alignItemWithTrigger
   if (!visible || !typeaheadMode.value) return
+  const revision = state.getFocusRevision()
+  const restoreFocus = state.captureFocus()
+  openingFocus = restoreFocus
+  let cancelled = false
+  onCleanup(() => { cancelled = true; if (openingFocus === restoreFocus) openingFocus = undefined })
   await nextTick()
+  if (cancelled || !typeaheadMode.value || !state.isOpen.value || state.getFocusRevision() !== revision || props.disabled) return
   const selected = state.filteredOptions.value.findIndex(state.isSelected)
   state.highlightedIndex.value = selected >= 0 ? selected : props.nullable ? -1 : state.filteredOptions.value.findIndex(option => !option.disabled)
-  if (state.highlightedIndex.value < 0) selectEl.value?.querySelector<HTMLElement>('[data-empty-option]')?.focus({ preventScroll: true })
-})
+  if (state.highlightedIndex.value < 0) restoreFocus(revision, selectEl.value?.querySelector<HTMLElement>('[data-empty-option]'))
+  if (openingFocus === restoreFocus) openingFocus = undefined
+}, { flush: 'sync' })
 // A virtual row can disappear during scrolling. Keep keyboard input in the stable listbox
 // until navigation brings the highlighted row back into the rendered window.
 watch(() => state.virtualScrollData.value.visibleOptions, async () => {
   if (!typeaheadMode.value || !state.isOpen.value || !state.virtualEnabled.value) return
+  const revision = state.getFocusRevision()
   await nextTick()
-  if (!state.isOpen.value) return
+  if (!typeaheadMode.value || !state.isOpen.value || state.getFocusRevision() !== revision || props.disabled) return
   const host = selectEl.value
   if (!host) return
   const active = activeElementInTree(host)
