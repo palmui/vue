@@ -26,9 +26,30 @@ test('Vue uses normalized native values, synchronous form commit and reset',asyn
  await expect(input).toHaveValue('09:30');
  await expect.poll(read).toEqual({model:'09:30',form:['09:30'],proposals:[['time','09:45'],['time','09:30']],events:[['time','09:45','input'],['time','09:30','reset']]});
 });
-test('Vue calendar time preserves the later DST fold',async({page})=>{
- const minute=page.locator('.palm-ui-date-picker__calendar-time-wheels').getByRole('listbox',{name:'Minutes',exact:true});await minute.press('ArrowDown');
- await expect.poll(()=>page.evaluate(()=>window.api.date.value.toISOString())).toBe('2024-11-03T06:31:00.000Z');
+test('Vue calendar time preserves the later DST fold in both model and native form data',async({page})=>{
+ const minute=page.locator('.palm-ui-date-picker__calendar-time-wheels').getByRole('listbox',{name:'Minutes',exact:true});
+ const read=()=>page.evaluate(()=>{
+   const date=api.date.value;
+   return {instant:date.toISOString(),local:[date.getFullYear(),date.getMonth()+1,date.getDate(),date.getHours(),date.getMinutes()],offset:date.getTimezoneOffset(),form:new FormData(document.querySelector('#form')).getAll('date'),proposals:api.proposals.filter(e=>e[0]==='date'),events:api.events.filter(e=>e[0]==='date')};
+ });
+ const initial=await read();
+ expect(initial).toMatchObject({instant:'2024-11-03T06:30:00.000Z',local:[2024,11,3,1,30],offset:300,proposals:[],events:[]});
+ expect(initial.form).toHaveLength(1);
+ expect(initial.form[0]).toContain('2024-11-03');
+ expect(initial.form[0]).toContain('01:30');
+ await minute.press('ArrowDown');
+ await expect.poll(async()=>(await read()).instant).toBe('2024-11-03T06:31:00.000Z');
+ const changed=await read();
+ expect(changed).toMatchObject({local:[2024,11,3,1,31],offset:300,proposals:[['date','2024-11-03T06:31:00.000Z']]});
+ expect(changed.form).toEqual([initial.form[0].replace('01:30','01:31')]);
+ expect(changed.events).toHaveLength(1);
+ expect(changed.events[0].slice(0,2)).toEqual(['date','2024-11-03T06:31:00.000Z']);
+ await minute.press('ArrowUp');
+ await expect.poll(async()=>(await read()).instant).toBe(initial.instant);
+ const recovered=await read();
+ expect(recovered).toMatchObject({local:initial.local,offset:300,form:initial.form,proposals:[['date','2024-11-03T06:31:00.000Z'],['date',initial.instant]]});
+ expect(recovered.events).toHaveLength(2);
+ expect(recovered.events[1]).toEqual(['date',initial.instant,changed.events[0][2]]);
 });
 test('Vue range confirmation discards canceled drafts and commits the exact range once',async({page})=>{
  const errors=[];page.on('pageerror',error=>errors.push(error.message));
