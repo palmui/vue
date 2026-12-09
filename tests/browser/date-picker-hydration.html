@@ -12,7 +12,7 @@ window.hydrateTime=async markup=>{
  const read=()=>({values:new FormData(form).getAll('time'),fields:host.querySelectorAll('input[type="hidden"]').length});
  const before=read();
  const fallback={count:original.length,readonly:initial?.readOnly,display:initial?.value,owners:original.every(input=>input.form===form)};
- const sentinel=document.createElement('input');sentinel.name='sentinel';sentinel.value='caller';form.append(sentinel);
+ const sentinel=document.createElement('input');sentinel.name='sentinel';sentinel.defaultValue='caller';sentinel.value='caller';form.append(sentinel);
  const submissions=[],changes=[];
  const submit=event=>{event.preventDefault();submissions.push(new FormData(form).getAll('time'))};
  form.addEventListener('submit',submit);
