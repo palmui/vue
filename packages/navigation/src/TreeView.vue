@@ -87,7 +87,12 @@ const virtualHeight = computed(() => virtual && Number.isFinite(virtual.height) 
 const activeRow = shallowRef<string>()
 const { rendered, totalHeight, observeRow, readViewport, reveal } = useVirtualTreeRows(tree, rows, virtualHeight, tabStop, activeRow)
 
-const rowId = (key: string) => `${id}-tree-${encodeURIComponent(key)}`
+// Escape UTF-16 code units, including hyphens and percent signs, so row keys
+// cannot collide with label/description suffixes or lose lone surrogates.
+function rowId(key: string) {
+  const encoded = key.replace(/\W/g, unit => '%' + unit.charCodeAt(0).toString(16).padStart(4, '0'))
+  return `${id}-tree-${encoded}`
+}
 const labelId = (key: string) => `${rowId(key)}-label`
 const descriptionId = (key: string) => `${rowId(key)}-description`
 function updateChecked(next: Set<string>) {
