@@ -33,7 +33,7 @@ test('Vue owns engine views, keeps raw identities and cleans up on unmount or ta
   const firstPlayer = { destroy() { assert.fail('caller owns player'); } };
   const secondPlayer = { destroy() { assert.fail('caller owns replacement player'); } };
   const player = shallowRef(firstPlayer);
-  const mentionOptions = shallowRef(Object.freeze({ label: 'initial' }));
+  const mentionOptions = shallowRef(Object.freeze({ dropdownClass: 'initial' }));
   const audioOptions = shallowRef(Object.freeze({ layout: 'playlist' }));
   const mentions = [], views = [], events = [];
   let mentionRef, audioRef, notifyRef, mounted = false;
@@ -58,13 +58,13 @@ test('Vue owns engine views, keeps raw identities and cleans up on unmount or ta
     await nextTick();
     assert.equal(mentions.length, 1); assert.equal(views.length, 1);
     assert.equal(mentionRef.value, mentions[0]); assert.equal(mentions[0].element, targetA);
-    assert.equal(mentions[0].options, mentionOptions.value);
+    assert.deepEqual(mentions[0].options, {dropdownClass:'palm-ui-mention-dropdown initial',emitInputOnProgrammaticChange:true});
     assert.equal(audioRef.value, views[0]); assert.equal(views[0].element, a);
     assert.equal(views[0].source, firstPlayer); assert.equal(views[0].options, audioOptions.value);
     assert.equal(notifyRef.value.instance, notifier);
 
     // Mention options are mount-time configuration; audio options are reactive.
-    mentionOptions.value = Object.freeze({ label: 'replacement' });
+    mentionOptions.value = Object.freeze({ dropdownClass:'replacement',emitInputOnProgrammaticChange:false });
     audioOptions.value = Object.freeze({ layout: 'compact' });
     await nextTick();
     assert.equal(mentions.length, 1); assert.equal(mentionRef.value, mentions[0]);
@@ -76,7 +76,7 @@ test('Vue owns engine views, keeps raw identities and cleans up on unmount or ta
     target.value = targetB; player.value = secondPlayer;
     await nextTick();
     assert.equal(mentions.length, 2); assert.equal(mentions[0].destroys, 1);
-    assert.equal(mentions[1].element, targetB); assert.equal(mentions[1].options, mentionOptions.value);
+    assert.equal(mentions[1].element, targetB); assert.deepEqual(mentions[1].options,{dropdownClass:'palm-ui-mention-dropdown replacement',emitInputOnProgrammaticChange:false});
     assert.equal(mentionRef.value, mentions[1]);
     assert.equal(views.length, 3); assert.equal(views[1].destroys, 1);
     assert.equal(views[2].source, secondPlayer); assert.equal(audioRef.value, views[2]);
