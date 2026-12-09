@@ -54,11 +54,36 @@ test('Vue category picker reveals the actual selected category at both scroll bo
  await expect(last).toHaveAttribute('aria-checked','false')
  await expect.poll(()=>position(first)).toMatchObject({fullyVisible:true,scroll:0})
 })
-test('Vue accordion restores focused content after external update',async({page})=>{
- const input=page.getByRole('textbox',{name:'General input'}),general=page.getByRole('button',{name:'General'})
- await input.focus();await page.evaluate(()=>api.setOpen(['b']))
- await expect(general).toBeFocused();await expect(general).toHaveAttribute('aria-expanded','false')
- await expect(page.getByRole('button',{name:'Security'})).toHaveAttribute('aria-expanded','true')
+test('Vue accordion restores focus and excludes collapsed fields from keyboard navigation',async({page})=>{
+ const general=page.getByRole('button',{name:'General'}),security=page.getByRole('button',{name:'Security'})
+ const input=page.getByRole('textbox',{name:'General input'})
+ const securityInput=page.getByRole('textbox',{name:'Security input'})
+ const state=trigger=>trigger.evaluate(button=>{
+  const id=button.getAttribute('aria-controls'),panel=id&&button.getRootNode().getElementById(id)
+  return panel?{expanded:button.getAttribute('aria-expanded'),inert:panel.inert,hidden:panel.getAttribute('aria-hidden')==='true',
+    field:panel.querySelector('input')?.getAttribute('aria-label')}:null
+ })
+ await expect.poll(()=>state(general)).toEqual({expanded:'true',inert:false,hidden:false,field:'General input'})
+ await expect.poll(()=>state(security)).toEqual({expanded:'false',inert:true,hidden:true,field:'Security input'})
+ await input.focus()
+ await expect(input).toBeFocused()
+ await page.evaluate(()=>api.setOpen(['b']))
+ await expect(general).toBeFocused()
+ await expect.poll(()=>state(general)).toEqual({expanded:'false',inert:true,hidden:true,field:'General input'})
+ await expect.poll(()=>state(security)).toEqual({expanded:'true',inert:false,hidden:false,field:'Security input'})
+ await expect(input).toHaveCount(0)
+ // A collapsed field must be skipped by the browser itself, not just
+ // reported as collapsed by its trigger.
+ await page.keyboard.press('Tab')
+ await expect(security).toBeFocused()
+ await page.keyboard.press('Tab')
+ await expect(securityInput).toBeFocused()
+ await general.click()
+ await expect.poll(()=>state(general)).toEqual({expanded:'true',inert:false,hidden:false,field:'General input'})
+ await expect.poll(()=>state(security)).toEqual({expanded:'false',inert:true,hidden:true,field:'Security input'})
+ await expect(securityInput).toHaveCount(0)
+ await page.keyboard.press('Tab')
+ await expect(input).toBeFocused()
 })
 test('Vue elastic slider emits commit and respects disabled fieldset',async({page})=>{
  const input=page.getByRole('slider',{name:'Volume'}),root=page.locator('.palm-ui-slider')
