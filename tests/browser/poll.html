@@ -3,7 +3,7 @@ import {createApp,h,shallowRef} from 'vue';
 import {Poll} from '@palmui/vue-feedback';
 import '@palmui/tokens/palm.css';import '@palmui/styles/index.css';import '@palmui/feedback/poll.css';
 const selected=shallowRef(null),pending=shallowRef(false),events=[];
-const options=[{id:'one',label:'One',votes:1},{id:'two',label:'Two',votes:1},{id:'three',label:'Three',votes:1,disabled:true}];
-createApp({setup(){return()=>h(Poll,{question:'Choose one',options,modelValue:selected.value,pending:pending.value,locale:'en',labels:{results:'Results'},'onUpdate:modelValue':id=>events.push(['change',id]),onVote:id=>events.push(['vote',id])})}}).mount('#app');
-window.api={selected,pending,events};document.body.dataset.ready='true';
+const options=shallowRef([{id:'one',label:'One',votes:1},{id:'two',label:'Two',votes:1},{id:'three',label:'Three',votes:1,disabled:true}]);
+createApp({setup(){return()=>h(Poll,{question:'Choose one',options:options.value,modelValue:selected.value,pending:pending.value,locale:'en',labels:{results:'Results'},'onUpdate:modelValue':id=>events.push(['change',id]),onVote:(id,option)=>events.push(['vote',id,{...option}])})}}).mount('#app');
+window.api={selected,pending,events,setVotes:counts=>{options.value=options.value.map((option,i)=>({...option,votes:counts[i]}))}};document.body.dataset.ready='true';
 </script></body></html>
