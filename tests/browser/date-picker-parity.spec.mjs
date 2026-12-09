@@ -38,6 +38,28 @@ test.beforeEach(async({page})=>{
  await expect(page.locator('body')).toHaveAttribute('data-ready','true');
 });
 
+test('pixel comparison detects isolated channels, alpha and unequal image dimensions',async({page})=>{
+ // Use explicit RGBA sample data and independently stated expected differences.
+ // Opaque RGB pixels avoid premultiplied-alpha rounding in canvas decoding.
+ const png=async(width,height,pixels)=>Buffer.from(await page.evaluate(({width,height,pixels})=>{
+  const canvas=document.createElement('canvas');canvas.width=width;canvas.height=height;
+  const context=canvas.getContext('2d');
+  if(!context)throw Error('Canvas 2D context unavailable');
+  context.putImageData(new ImageData(Uint8ClampedArray.from(pixels),width,height),0,0);
+  return canvas.toDataURL('image/png').split(',')[1];
+ },{width,height,pixels}),'base64');
+ const base=await png(2,1,[0,0,0,255,255,255,255,255]);
+ const red=await png(2,1,[1,0,0,255,255,255,255,255]);
+ const channels=await png(2,1,[0,2,7,255,255,254,255,255]);
+ const alpha=await png(2,1,[0,0,0,0,255,255,255,255]);
+ const short=await png(1,1,[0,0,0,255]);
+ expect(await comparePixels(page,base,base)).toEqual({sameSize:true,differentPixels:0,ratio:0,maxChannelDifference:0});
+ expect(await comparePixels(page,base,red)).toEqual({sameSize:true,differentPixels:1,ratio:.5,maxChannelDifference:1});
+ expect(await comparePixels(page,base,channels)).toEqual({sameSize:true,differentPixels:2,ratio:1,maxChannelDifference:7});
+ expect(await comparePixels(page,base,alpha)).toEqual({sameSize:true,differentPixels:1,ratio:.5,maxChannelDifference:255});
+ expect(await comparePixels(page,base,short)).toEqual({sameSize:false,differentPixels:0,ratio:1,maxChannelDifference:255});
+});
+
 for(const kind of ['date','calendar','time','period','datetime-wheel','datetime-calendar']){
  for(const state of ['field','inline','popup','invalid']){
   if(state==='invalid'&&kind==='calendar')continue;
@@ -64,7 +86,10 @@ for(const kind of ['date','calendar','time','period','datetime-wheel','datetime-
        const surface=state==='popup'?root.getByRole('dialog'):root;
        const box=await surface.boundingBox();
        expect(box).not.toBeNull();
+       expect(box.width).toBeGreaterThan(0);expect(box.height).toBeGreaterThan(0);
+       await expect(surface).toBeVisible();
        const png=await surface.screenshot({animations:'disabled',caret:'hide'});
+       expect(png.length).toBeGreaterThan(0);
        const presentation=await surface.evaluate(element=>{
          const properties=['display','position','box-sizing','font-family','font-size','font-weight','line-height','color','background-color','border-top-color','border-top-width','border-radius','padding-top','padding-left','opacity','outline-style','outline-color','box-shadow','transform'];
          const root=element.getBoundingClientRect();
