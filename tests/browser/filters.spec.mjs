@@ -1,5 +1,6 @@
 import {test,expect} from './coverage-fixture.mjs';
 test.beforeEach(async({page})=>{await page.goto('/tests/browser/filters.html');await expect(page.locator('body')).toHaveAttribute('data-ready','true');});
+const read=page=>page.evaluate(()=>({model:window.api.model(),events:window.api.events,proposals:window.api.proposals}));
 test('Vue filter calendar retains a partial range until the second date and commits ISO keys',async({page})=>{
  await page.clock.setFixedTime(new Date('2026-07-14T12:00:00Z'));
  const add=page.getByRole('button',{name:'Add',exact:true});
@@ -11,14 +12,16 @@ test('Vue filter calendar retains a partial range until the second date and comm
  await expect(start).toBeEnabled();await expect(end).toBeEnabled();
  const done=popup.getByRole('button',{name:'Done',exact:true});
  await start.click();await expect(done).toBeDisabled();
- expect(await page.evaluate(()=>({model:window.api.model(),events:window.api.events}))).toEqual({model:{combinator:'and',rules:[]},events:[]});
+ expect(await read(page)).toEqual({model:{combinator:'and',rules:[]},events:[],proposals:[]});
  await end.click();await expect(done).toBeEnabled();
- expect(await page.evaluate(()=>window.api.events)).toEqual([]);
+ expect(await read(page)).toEqual({model:{combinator:'and',rules:[]},events:[],proposals:[]});
  await done.click();
  await expect.poll(()=>page.evaluate(()=>window.api.model().rules.length)).toBe(1);
  const committed=await page.evaluate(()=>window.api.model());
- expect(committed.rules[0]).toMatchObject({kind:'rule',field:'date',operator:'between',value:['2026-07-08','2026-07-12']});
- expect(await page.evaluate(()=>window.api.events)).toEqual([committed]);
+ const id=committed.rules[0].id;
+ expect(typeof id).toBe('string');expect(id.length).toBeGreaterThan(0);
+ const expected={combinator:'and',rules:[{kind:'rule',id,field:'date',operator:'between',value:['2026-07-08','2026-07-12']}]};
+ await expect.poll(()=>read(page)).toEqual({model:expected,events:[expected],proposals:[expected]});
  await expect(page.locator('.palm-ui-filter-calendar-host')).toHaveCount(0);
  await expect(popup).toHaveCount(0);
 });
@@ -26,10 +29,10 @@ test('apply mode keeps reset changes in draft until explicit confirmation',async
  const model={combinator:'and',rules:[{kind:'rule',id:'published',field:'status',operator:'eq',value:'published'}]};
  await page.evaluate(model=>{window.api.setMode('apply');window.api.setModel(model)},model);
  await expect(page.locator('.palm-ui-data-filters__chip-edit')).toHaveCount(1);
- const read=()=>page.evaluate(()=>({model:window.api.model(),events:window.api.events}));
+ const state=()=>read(page);
  const clear=page.getByRole('button',{name:'Clear',exact:true}),popup=page.locator('.palm-ui-data-filters__popup');
  await clear.click();await expect(popup).toBeVisible();
- expect(await read()).toEqual({model,events:[]});
+ expect(await state()).toEqual({model,events:[],proposals:[]});
  // Establish focus inside the actual top-layer surface before sending Escape.
  // Visibility can precede the positioner's deferred initial focus handoff.
  const cancel=popup.getByRole('button',{name:'Cancel',exact:true});
@@ -37,11 +40,11 @@ test('apply mode keeps reset changes in draft until explicit confirmation',async
  await page.keyboard.press('Escape');
  await expect(popup).toHaveCount(0);
  await expect(page.locator('.palm-ui-data-filters__chip-edit')).toHaveCount(1);
- expect(await read()).toEqual({model,events:[]});
+ expect(await state()).toEqual({model,events:[],proposals:[]});
  await clear.click();await expect(popup).toBeVisible();
  await popup.getByRole('button',{name:'Apply',exact:true}).click();
  const empty={combinator:'and',rules:[]};
- await expect.poll(read).toEqual({model:empty,events:[empty]});
+ await expect.poll(state).toEqual({model:empty,events:[empty],proposals:[empty]});
  await expect(page.locator('.palm-ui-data-filters__chip-edit')).toHaveCount(0);
  await expect(popup).toHaveCount(0);
 });
@@ -52,19 +55,22 @@ test('controlled rejection reconciles the transaction before another edit',async
  await expect(page.locator('.palm-ui-data-filters__chip-edit')).toHaveCount(1);
  await page.getByRole('button',{name:'Clear',exact:true}).click();
  const empty={combinator:'and',rules:[]};
- await expect.poll(()=>page.evaluate(()=>window.api.events)).toEqual([empty]);
- expect(await page.evaluate(()=>window.api.model())).toEqual(model);
+ await expect.poll(()=>read(page)).toEqual({model,events:[empty],proposals:[empty]});
  await expect(page.locator('.palm-ui-data-filters__chip-edit')).toHaveCount(1);
  await page.getByRole('button',{name:'Add',exact:true}).click();
  await page.getByRole('button',{name:'Title',exact:true}).click();
  await page.getByRole('textbox',{name:'Value'}).fill('example');
+ expect(await read(page)).toEqual({model,events:[empty],proposals:[empty]});
  await page.evaluate(()=>window.api.setAccept(true));
  await page.getByRole('button',{name:'Done',exact:true}).click();
  await expect.poll(()=>page.evaluate(()=>window.api.model().rules.length)).toBe(2);
  const committed=await page.evaluate(()=>window.api.model());
- expect(committed.rules[0]).toEqual(model.rules[0]);
- expect(committed.rules[1]).toMatchObject({kind:'rule',field:'title',value:'example'});
- expect(await page.evaluate(()=>window.api.events)).toEqual([empty,committed]);
+ const id=committed.rules[1].id;
+ expect(typeof id).toBe('string');expect(id.length).toBeGreaterThan(0);expect(id).not.toBe('published');
+ const expected={combinator:'and',rules:[model.rules[0],{kind:'rule',id,field:'title',operator:'contains',value:'example'}]};
+ await expect.poll(()=>read(page)).toEqual({model:expected,events:[empty,expected],proposals:[empty,expected]});
+ await expect(page.getByRole('button',{name:/^Edit Status.*Published/})).toBeVisible();
+ await expect(page.getByRole('button',{name:/^Edit Title.*example/})).toBeVisible();
  await expect(page.locator('.palm-ui-data-filters__chip-edit')).toHaveCount(2);
  await expect(page.locator('.palm-ui-data-filters__popup')).toHaveCount(0);
 });
