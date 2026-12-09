@@ -1,14 +1,58 @@
 import {test,expect} from './coverage-fixture.mjs'
 test.beforeEach(async({page})=>{await page.goto('/tests/browser/families.html');await expect(page.locator('body')).toHaveAttribute('data-ready','true')})
-test('Vue chips share motion and categories reveal programmatic selection',async({page})=>{
+test('Vue choice chips animate selection and remain keyboard-operable with reduced motion',async({page})=>{
  await page.emulateMedia({reducedMotion:'no-preference'})
- const beta=page.getByRole('radio',{name:'Beta'})
- await beta.click();await expect(beta).toHaveAttribute('aria-checked','true')
- await expect.poll(()=>beta.evaluate(el=>el.getAnimations().some(a=>a.id==='palm-ui-choice-chip-pop'))).toBe(true)
+ const group=page.getByRole('radiogroup',{name:'Choices'})
+ const alpha=group.getByRole('radio',{name:'Alpha'}),beta=group.getByRole('radio',{name:'Beta'})
+ await expect(alpha).toHaveAttribute('aria-checked','true')
+ await expect(beta).toHaveAttribute('aria-checked','false')
+ await expect(alpha).toHaveAttribute('tabindex','0')
+ await expect(beta).toHaveAttribute('tabindex','-1')
+ await beta.click()
+ await expect(beta).toHaveAttribute('aria-checked','true')
+ await expect(alpha).toHaveAttribute('aria-checked','false')
+ await expect(beta).toBeFocused()
+ const visualScale=()=>beta.evaluate(el=>Number.parseFloat(getComputedStyle(el).scale)||1)
+ // A named animation is not evidence that the visual selection changes.
+ await expect.poll(visualScale).toBeGreaterThan(1.02)
  await page.emulateMedia({reducedMotion:'reduce'})
- await expect.poll(()=>beta.evaluate(el=>el.getAnimations().some(a=>a.id==='palm-ui-choice-chip-pop'))).toBe(false)
+ await expect.poll(visualScale).toBe(1)
+ await expect.poll(()=>beta.evaluate(el=>el.getAnimations().filter(a=>a.playState==='running'||a.pending).length)).toBe(0)
+ await page.keyboard.press('ArrowLeft')
+ await expect(alpha).toBeFocused()
+ await expect(alpha).toHaveAttribute('aria-checked','true')
+ await expect(alpha).toHaveAttribute('tabindex','0')
+ await expect(beta).toHaveAttribute('aria-checked','false')
+ await expect(beta).toHaveAttribute('tabindex','-1')
+ expect(await alpha.evaluate(el=>Number.parseFloat(getComputedStyle(el).scale)||1)).toBe(1)
+})
+
+test('Vue category picker reveals the actual selected category at both scroll boundaries',async({page})=>{
+ await page.emulateMedia({reducedMotion:'reduce'})
+ const group=page.getByRole('radiogroup',{name:'Categories'})
+ const first=group.getByRole('radio',{name:'Category 0',exact:true})
+ const last=group.getByRole('radio',{name:'Category 19',exact:true})
+ const viewport=page.locator('.palm-ui-category-picker__viewport')
+ const position=option=>option.evaluate(el=>{
+  const viewport=el.closest('.palm-ui-category-picker__viewport'),r=el.getBoundingClientRect(),v=viewport.getBoundingClientRect()
+  const left=v.left+viewport.clientLeft,right=left+viewport.clientWidth
+  return {fullyVisible:r.left>=left-1&&r.right<=right+1,scroll:viewport.scrollLeft,maxScroll:viewport.scrollWidth-viewport.clientWidth}
+ })
+ await expect(first).toHaveAttribute('aria-checked','true')
+ await expect.poll(()=>position(first)).toMatchObject({fullyVisible:true,scroll:0})
+ expect((await position(last)).fullyVisible).toBe(false)
  await page.evaluate(()=>api.setCategory('19'))
- await expect.poll(()=>page.locator('.palm-ui-category-picker__viewport').evaluate(el=>el.scrollLeft)).toBeGreaterThan(300)
+ await expect(last).toHaveAttribute('aria-checked','true')
+ await expect(first).toHaveAttribute('aria-checked','false')
+ await expect(last).toHaveAttribute('tabindex','0')
+ await expect.poll(async()=>{
+  const state=await position(last)
+  return state.fullyVisible&&state.maxScroll>0&&Math.abs(state.scroll-state.maxScroll)<=1
+ }).toBe(true)
+ await page.evaluate(()=>api.setCategory('0'))
+ await expect(first).toHaveAttribute('aria-checked','true')
+ await expect(last).toHaveAttribute('aria-checked','false')
+ await expect.poll(()=>position(first)).toMatchObject({fullyVisible:true,scroll:0})
 })
 test('Vue accordion restores focused content after external update',async({page})=>{
  const input=page.getByRole('textbox',{name:'General input'}),general=page.getByRole('button',{name:'General'})
