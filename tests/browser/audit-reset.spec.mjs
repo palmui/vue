@@ -59,17 +59,39 @@ test('Vue selection primitives, sliders, booking and select preserve newer value
    await verify(baseline);
  }finally{await retained.dispose();}
 });
-test('Vue color picker distinguishes internal interaction and outside events in a closed shadow root',async({page})=>{
- await page.evaluate(()=>{window.destroyShadowColor=window.mountShadowColor();window.colorProbe.open()});
+test('Vue color picker distinguishes trusted internal and outside interaction in a closed shadow root',async({page})=>{
+ await page.evaluate(()=>{window.destroyShadowColor=window.mountShadowColor()});
  const snapshot=()=>page.evaluate(()=>window.colorProbe.state());
- await expect.poll(snapshot).toMatchObject({open:true,focused:true});
- await page.evaluate(()=>window.colorProbe.inside());
- await expect.poll(snapshot).toMatchObject({open:true});
- await page.keyboard.press('Escape');
- await expect.poll(snapshot).toMatchObject({open:false,restored:true});
- await page.evaluate(()=>window.colorProbe.open());
- await expect.poll(snapshot).toMatchObject({open:true});
- await page.evaluate(()=>window.colorProbe.outside());
- await expect.poll(snapshot).toMatchObject({open:false});
- await page.evaluate(()=>window.destroyShadowColor());
+ const pointers=[];
+ const click=async name=>{
+   const point=await page.evaluate(name=>window.colorProbe.point(name),name);
+   expect(point?.width).toBeGreaterThan(0);
+   expect(point?.height).toBeGreaterThan(0);
+   const viewport=page.viewportSize();
+   expect(point.x).toBeGreaterThan(0);expect(point.x).toBeLessThan(viewport.width);
+   expect(point.y).toBeGreaterThan(0);expect(point.y).toBeLessThan(viewport.height);
+   await page.mouse.click(point.x,point.y);
+   pointers.push({name,trusted:true});
+ };
+ const opened={open:true,nativeOpen:true,associated:true,focused:true,value:'#ff0000',updates:[]};
+ const closed={open:false,nativeOpen:false,associated:false,value:'#ff0000',updates:[]};
+ try{
+   await click('trigger');
+   await expect.poll(snapshot).toMatchObject({...opened,pointers:[...pointers]});
+   await click('inside');
+   await expect.poll(snapshot).toMatchObject({open:true,nativeOpen:true,value:'#ff0000',updates:[],pointers:[...pointers]});
+   await page.keyboard.press('Escape');
+   await expect.poll(snapshot).toMatchObject({...closed,restored:true,pointers:[...pointers]});
+   await click('trigger');
+   await expect.poll(snapshot).toMatchObject({...opened,pointers:[...pointers]});
+   await click('outside');
+   await expect.poll(snapshot).toMatchObject({...closed,outsideFocused:true,pointers:[...pointers]});
+   await click('trigger');
+   await expect.poll(snapshot).toMatchObject({...opened,pointers:[...pointers]});
+   // Unlike merely staying closed, this positive control proves that the
+   // same live picker can still commit an intentional user action.
+   await click('clear');
+   await expect.poll(snapshot).toMatchObject({open:false,nativeOpen:false,associated:false,restored:true,value:null,updates:[null],label:'Color No color',pointers:[...pointers]});
+ }finally{await page.evaluate(()=>window.destroyShadowColor())}
+ await expect(page.locator('#shadow-color-host')).toHaveCount(0);
 });

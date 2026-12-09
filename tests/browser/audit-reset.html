@@ -26,13 +26,32 @@ const app=createApp({render:()=>h('form',{id:'form',style:'display:grid;gap:12px
 ])});app.mount('#app');
 window.api={setAll(){checked.value=true;radio.value='b';sw.value=true;elastic.value=60;track.value=[3,9];slot.value='b';choice.value='b'},values:()=>({checked:checked.value,radio:radio.value,sw:sw.value,elastic:elastic.value,track:track.value,slot:slot.value,choice:choice.value})};
 window.mountShadowColor=()=>{
- const outer=document.createElement('div');outer.style.cssText='position:fixed;top:24px;left:24px;z-index:10';document.body.append(outer);
+ const outer=document.createElement('div');outer.id='shadow-color-host';outer.style.cssText='position:fixed;top:24px;left:24px;width:240px;z-index:10';document.body.append(outer);
  const tree=outer.attachShadow({mode:'closed'}),host=document.createElement('div'),sibling=document.createElement('button'),style=document.createElement('style');
- style.textContent='.palm-ui-color-picker__popup{position:fixed;margin:0}.palm-ui-color-picker__content{width:280px;min-height:120px}';tree.append(style,host,sibling);
- const app=createApp({render:()=>h(ColorPicker,{label:'Color',modelValue:'#ff0000'})});app.mount(host);
- const trigger=()=>host.querySelector('button'),down=target=>target?.dispatchEvent(new PointerEvent('pointerdown',{bubbles:true,composed:true}));
- window.colorProbe={open:()=>trigger()?.click(),inside:()=>down(host.querySelector('.oe-color-sv')),outside:()=>down(sibling),
- state:()=>({open:trigger()?.getAttribute('aria-expanded')==='true',focused:tree.activeElement===host.querySelector('.oe-color-sv'),restored:tree.activeElement===trigger()})};
+ for(const sheet of document.head.querySelectorAll('style'))tree.append(sheet.cloneNode(true));
+ style.textContent='.palm-ui-color-picker__popup{position:fixed;margin:0}.palm-ui-color-picker__content{width:280px;min-height:120px}';
+ sibling.textContent='Other control';sibling.style.cssText='position:fixed;right:24px;bottom:24px';tree.append(style,host,sibling);
+ const model=shallowRef('#ff0000'),updates=[],pointers=[];
+ const app=createApp({render:()=>h(ColorPicker,{label:'Color',clearable:true,modelValue:model.value,'onUpdate:modelValue':value=>{updates.push(value);model.value=value}})});app.mount(host);
+ const trigger=()=>host.querySelector('.palm-ui-color-picker__trigger'),panel=()=>host.querySelector('[role=dialog]');
+ const targets={trigger,inside:()=>panel()?.querySelector('.oe-color-sv'),outside:()=>sibling,clear:()=>panel()?.querySelector('.oe-color-btn--remove')};
+ tree.addEventListener('pointerdown',event=>{
+  const target=event.composedPath()[0];
+  const name=Object.entries(targets).find(([,get])=>get()?.contains(target))?.[0]??'other';
+  pointers.push({name,trusted:event.isTrusted});
+ },true);
+ window.colorProbe={
+  point:name=>{
+   const rect=targets[name]()?.getBoundingClientRect();
+   return rect?{x:rect.left+rect.width/2,y:rect.top+rect.height/2,width:rect.width,height:rect.height}:null;
+  },
+  state:()=>{
+   const control=trigger(),popup=panel(),id=control?.getAttribute('aria-controls');
+   return {open:control?.getAttribute('aria-expanded')==='true',nativeOpen:!!popup?.matches(':popover-open'),associated:!!id&&tree.getElementById(id)===popup,
+    focused:!!targets.inside()&&tree.activeElement===targets.inside(),restored:tree.activeElement===control,outsideFocused:tree.activeElement===sibling,
+    value:model.value,updates:[...updates],label:control?.getAttribute('aria-label'),pointers:[...pointers]};
+  }
+ };
  return ()=>{app.unmount();outer.remove();delete window.colorProbe};
 };
 document.body.dataset.ready='true';
