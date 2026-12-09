@@ -7,14 +7,28 @@ test('Vue upload uses controlled selection, rejects file type, cancels and retri
  await expect(field.getByRole('alert')).toContainText('bad.exe');
  await field.getByRole('button',{name:'Загрузить',exact:true}).click();
  await expect.poll(()=>page.evaluate(()=>window.api.tasks.length)).toBe(1);
+ expect(await page.evaluate(()=>({name:window.api.tasks[0].file.name,aborted:window.api.tasks[0].ctx.signal.aborted}))).toEqual({name:'ok.txt',aborted:false});
+ const row=field.locator('[data-upload-id]'),original=await row.elementHandle();
+ try{
  await page.evaluate(()=>window.api.tasks[0].ctx.onProgress(42));await expect(field.getByRole('progressbar')).toHaveAttribute('aria-valuenow','42');
+ expect(await row.evaluate((node,initial)=>node===initial,original)).toBe(true);
  await field.getByRole('button',{name:'Отменить загрузку ok.txt'}).click();
  expect(await page.evaluate(()=>window.api.tasks[0].ctx.signal.aborted)).toBe(true);
  await field.getByRole('button',{name:'Повторить загрузку ok.txt'}).click();
  await expect.poll(()=>page.evaluate(()=>window.api.tasks.length)).toBe(2);
- await page.evaluate(()=>{window.api.tasks[0].resolve('stale');window.api.tasks[1].resolve('fresh')});
- await expect.poll(()=>page.evaluate(()=>window.api.events.filter(e=>e[0]==='success'))).toEqual([['success','ok.txt','fresh']]);
+ expect(await page.evaluate(()=>({name:window.api.tasks[1].file.name,aborted:window.api.tasks[1].ctx.signal.aborted}))).toEqual({name:'ok.txt',aborted:false});
+ await page.evaluate(async()=>{window.api.tasks[0].ctx.onProgress(77);window.api.tasks[0].resolve('stale');await new Promise(resolve=>setTimeout(resolve,0));});
+ expect(await page.evaluate(()=>window.api.events)).toEqual([['reject','type']]);
+ await expect(field.getByRole('progressbar')).toBeVisible();
+ await expect(field.getByRole('progressbar')).not.toHaveAttribute('aria-valuenow');
+ expect(await row.evaluate((node,initial)=>node===initial,original)).toBe(true);
+ await page.evaluate(()=>window.api.tasks[1].ctx.onProgress(35));
+ await expect(field.getByRole('progressbar')).toHaveAttribute('aria-valuenow','35');
+ await page.evaluate(()=>window.api.tasks[1].resolve('fresh'));
+ await expect.poll(()=>page.evaluate(()=>window.api.events)).toEqual([['reject','type'],['success','ok.txt','fresh']]);
  await field.getByRole('button',{name:'Удалить файл ok.txt'}).click();await expect.poll(()=>page.evaluate(()=>window.api.files())).toEqual([]);
+ await expect(row).toHaveCount(0);expect(await original.evaluate(node=>node.isConnected)).toBe(false);
+ }finally{await original.dispose();}
 });
 test('dropzone auto-uploads and images reject non-image content even with a file picker',async({page})=>{
  const drop=page.getByRole('group',{name:'Drop files'});
@@ -32,7 +46,7 @@ test('image preview releases broken URLs immediately and valid URLs on removal o
  await page.evaluate(()=>{
    const create=URL.createObjectURL.bind(URL),revoke=URL.revokeObjectURL.bind(URL);
    const created=[],revoked=[];
-   window.previewAudit={created,revoked};
+   window.previewAudit={created,revoked,restore(){URL.createObjectURL=create;URL.revokeObjectURL=revoke;}};
    URL.createObjectURL=file=>{const url=create(file);created.push({name:file.name,url});return url};
    URL.revokeObjectURL=url=>{revoked.push(url);revoke(url)};
  });
@@ -47,8 +61,12 @@ test('image preview releases broken URLs immediately and valid URLs on removal o
      await page.evaluate(png=>window.api.setPictures([new File([Uint8Array.from(atob(png),c=>c.charCodeAt(0))],'valid.png',{type:'image/png'})]),png);
      const img=images.locator('.palm-ui-image-upload__media img');
      await expect(img).toBeVisible();
-     await expect.poll(()=>img.evaluateAll(nodes=>nodes.length===1&&nodes[0].complete&&nodes[0].naturalWidth===2)).toBe(true);
-     expect(await page.evaluate(()=>window.previewAudit.revoked.length)).toBe(1);
+     await expect.poll(()=>img.evaluateAll(nodes=>nodes.map(el=>[el.complete,el.naturalWidth,el.naturalHeight]))).toEqual([[true,2,2]]);
+     expect(await img.evaluate(async el=>{await el.decode();return [el.naturalWidth,el.naturalHeight]})).toEqual([2,2]);
+     const audit=await page.evaluate(()=>({created:window.previewAudit.created,revoked:window.previewAudit.revoked}));
+     expect(audit.created.map(item=>item.name)).toEqual(['broken.png','valid.png']);
+     expect(audit.revoked).toEqual([audit.created[0].url]);
+     await expect(img).toHaveAttribute('src',audit.created[1].url);
    });
    await test.step('remove valid file and verify exactly-once revocation',async()=>{
      await page.evaluate(()=>window.api.setPictures([]));
@@ -57,12 +75,18 @@ test('image preview releases broken URLs immediately and valid URLs on removal o
    });
    await test.step('unmount another live preview',async()=>{
      await page.evaluate(png=>window.api.setPictures([new File([Uint8Array.from(atob(png),c=>c.charCodeAt(0))],'unmount.png',{type:'image/png'})]),png);
-     await expect.poll(()=>images.locator('img').evaluateAll(nodes=>nodes.length===1&&nodes[0].complete&&nodes[0].naturalWidth===2)).toBe(true);
+     const img=images.locator('img');
+     await expect.poll(()=>img.evaluateAll(nodes=>nodes.map(el=>[el.complete,el.naturalWidth,el.naturalHeight]))).toEqual([[true,2,2]]);
+     const before=await page.evaluate(()=>({created:window.previewAudit.created,revoked:window.previewAudit.revoked}));
+     expect(before.created.map(item=>item.name)).toEqual(['broken.png','valid.png','unmount.png']);
+     expect(before.revoked).toEqual(before.created.slice(0,2).map(item=>item.url));
+     await expect(img).toHaveAttribute('src',before.created[2].url);
      await page.evaluate(()=>window.api.destroy());
-     expect(await page.evaluate(()=>window.previewAudit.revoked)).toEqual(await page.evaluate(()=>window.previewAudit.created.map(item=>item.url)));
+     await expect(images).toHaveCount(0);
+     expect(await page.evaluate(()=>window.previewAudit.revoked)).toEqual(before.created.map(item=>item.url));
    });
  }finally{
-   console.log('IMAGE_PREVIEW_LIFETIME '+JSON.stringify(await page.evaluate(()=>({audit:window.previewAudit,tiles:[...document.querySelectorAll('.palm-ui-image-upload__tile')].map(el=>({title:el.title,images:[...el.querySelectorAll('img')].map(img=>({src:img.getAttribute('src'),complete:img.complete,width:img.naturalWidth}))}))}))));
+   await page.evaluate(()=>window.previewAudit.restore());
  }
 });
 
