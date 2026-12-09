@@ -9,9 +9,10 @@ import { Field,Input,NumberInput,CurrencyInput } from '@palmui/vue-forms';
 import { Popover,DropdownMenu,Tooltip } from '@palmui/vue-popover';
 import { Select,CountrySelect,TimeZoneSelect } from '@palmui/vue-select';
 const number=shallowRef(0),text=shallowRef(''),currency=shallowRef(12),selection=shallowRef(null),remote=shallowRef(null),country=shallowRef('US'),zone=shallowRef('Asia/Calcutta');
+const textUpdates=[],numberUpdates=[],zoneUpdates=[];
 const app=createApp({setup:()=>()=>h('div',{style:'display:grid;gap:24px;padding:24px;max-width:400px'},[
- h(Field,{label:'Name'},{default:scope=>h(Input,{id:scope.id,modelValue:text.value,'onUpdate:modelValue':v=>text.value=v})}),
- h(NumberInput,{modelValue:number.value,'onUpdate:modelValue':v=>number.value=v,step:.1,'aria-label':'Number'}),
+ h(Field,{label:'Name'},{default:scope=>h(Input,{id:scope.id,modelValue:text.value,'onUpdate:modelValue':v=>{textUpdates.push(v);text.value=v}})}),
+ h(NumberInput,{modelValue:number.value,'onUpdate:modelValue':v=>{numberUpdates.push(v);number.value=v},step:.1,'aria-label':'Number'}),
  h(CurrencyInput,{modelValue:currency.value,'onUpdate:modelValue':v=>currency.value=v,label:'Currency',currency:'USD',locale:'en-US'}),
  h(Popover,{label:'Open panel',title:'Settings',initialFocus:'input'},{default:()=>h('input',{'aria-label':'Panel field'})}),
  h(DropdownMenu,{label:'Actions',groups:[{id:'one',items:[{id:'edit',label:'Edit'}]}]}),
@@ -19,10 +20,10 @@ const app=createApp({setup:()=>()=>h('div',{style:'display:grid;gap:24px;padding
  h(Select,{label:'Choice',modelValue:selection.value,'onUpdate:modelValue':v=>selection.value=v,options:[{label:'One',value:1},{label:'Two',value:2}]}),
  h(Select,{label:'Typeahead',variant:'typeahead',modelValue:2,alignItemWithTrigger:true,options:[{label:'First',value:1},{label:'Selected',value:2},{label:'Last',value:3}]}),
  h(CountrySelect,{label:'Country',locale:'en',countries:['US','GB','CA'],modelValue:country.value,'onUpdate:modelValue':v=>country.value=v}),
- h(TimeZoneSelect,{label:'Time zone',locale:'en',timeZones:['Asia/Kolkata','Europe/London','Asia/Kathmandu'],date:new Date('2026-07-15T12:00:00Z'),detect:false,modelValue:zone.value,'onUpdate:modelValue':v=>zone.value=v}),
+ h(TimeZoneSelect,{label:'Time zone',locale:'en',timeZones:['Asia/Kolkata','Europe/London','Asia/Kathmandu'],date:new Date('2026-07-15T12:00:00Z'),detect:false,modelValue:zone.value,'onUpdate:modelValue':v=>{zoneUpdates.push(v);zone.value=v}}),
  h(Select,{label:'Remote',modelValue:remote.value,'onUpdate:modelValue':v=>remote.value=v,options:async()=>({data:[{label:'Loaded',value:3}]})}),
 ])});
-app.mount('#app');window.api={number:()=>number.value,selection:()=>selection.value,remote:()=>remote.value,country:()=>country.value,zone:()=>zone.value,destroy:()=>app.unmount()};
+app.mount('#app');window.api={text:()=>text.value,textUpdates,numberUpdates,zoneUpdates,setText:v=>text.value=v,setNumber:v=>number.value=v,number:()=>number.value,selection:()=>selection.value,remote:()=>remote.value,country:()=>country.value,zone:()=>zone.value,destroy:()=>app.unmount()};
 window.mountShadowPopover=(mode='open')=>{
  const host=document.createElement('div');host.id='vue-shadow-host';host.style.cssText='position:fixed;top:20px;right:20px;z-index:10';
  document.body.append(host);

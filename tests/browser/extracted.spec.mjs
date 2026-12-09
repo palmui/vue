@@ -1,11 +1,33 @@
 import {test,expect} from './coverage-fixture.mjs';
 test.beforeEach(async({page})=>{await page.goto('/tests/browser/extracted.html');await expect(page.locator('body')).toHaveAttribute('data-ready','true');});
-test('form adapters retain native input and exact decimal steps',async({page})=>{
- await page.getByRole('textbox',{name:'Name',exact:true}).fill('Palm');
+test('form adapters preserve controlled text and exact decimal values in both directions',async({page})=>{
+ const name=page.getByRole('textbox',{name:'Name',exact:true});
  const input=page.getByRole('spinbutton',{name:'Number',exact:true});
- await input.focus();await page.keyboard.press('ArrowUp');await page.keyboard.press('ArrowUp');await page.keyboard.press('ArrowUp');
- expect(await page.evaluate(()=>window.api.number())).toBe(.3);
- await expect(input).toHaveValue('0.3');
+ const read=()=>page.evaluate(()=>({text:window.api.text(),number:window.api.number(),textUpdates:window.api.textUpdates,numberUpdates:window.api.numberUpdates}));
+ await expect(name).toHaveValue('');
+ await expect(input).toHaveValue('0');
+ await name.fill('Palm');
+ await expect.poll(read).toEqual({text:'Palm',number:0,textUpdates:['Palm'],numberUpdates:[]});
+ await page.evaluate(()=>window.api.setText('External'));
+ await expect(name).toHaveValue('External');
+ await name.fill('');
+ await expect.poll(read).toEqual({text:'',number:0,textUpdates:['Palm',''],numberUpdates:[]});
+ await input.focus();
+ await expect(input).toBeFocused();
+ const values=[];
+ for(const value of [.1,.2,.3]){
+   await page.keyboard.press('ArrowUp');
+   values.push(value);
+   await expect(input).toHaveValue(String(value));
+   await expect(input).toHaveAttribute('aria-valuenow',String(value));
+   await expect.poll(read).toEqual({text:'',number:value,textUpdates:['Palm',''],numberUpdates:[...values]});
+ }
+ await page.evaluate(()=>window.api.setNumber(.5));
+ await expect(input).toHaveValue('0.5');
+ await expect(input).toHaveAttribute('aria-valuenow','0.5');
+ await page.keyboard.press('ArrowDown');
+ await expect(input).toHaveValue('0.4');
+ await expect.poll(read).toEqual({text:'',number:.4,textUpdates:['Palm',''],numberUpdates:[.1,.2,.3,.4]});
 });
 test('Vue popover and tooltip consume independent DOM bindings',async({page})=>{
  const trigger=page.getByRole('button',{name:'Open panel',exact:true});
@@ -39,13 +61,40 @@ test('country and time-zone adapters retain ISO IDs, alias search and fractional
  await page.getByPlaceholder('Search countries').fill('+44');
  await page.getByRole('option',{name:/United Kingdom/}).click();
  await expect.poll(()=>page.evaluate(()=>window.api.country())).toBe('GB');
- const zone=page.getByRole('combobox',{name:'Time zone',exact:true});await zone.click();
- await page.getByPlaceholder('Search time zones').fill('Asia/Kolkata');
- await expect(page.getByRole('option')).toHaveCount(1);
+ const zone=page.getByRole('combobox',{name:'Time zone',exact:true});
+ const readZone=()=>page.evaluate(()=>({model:window.api.zone(),updates:window.api.zoneUpdates}));
+ await expect(zone).toContainText('Calcutta');
+ await expect(zone).toContainText('UTC+05:30');
+ expect(await readZone()).toEqual({model:'Asia/Calcutta',updates:[]});
+ await zone.click();
+ const search=page.getByPlaceholder('Search time zones');
+ await search.fill('Asia/Kolkata');
+ const options=page.getByRole('listbox').getByRole('option');
+ await expect(options).toHaveCount(1);
+ await expect(options).toContainText('Asia/Calcutta');
+ await expect(options).toContainText('UTC+05:30');
+ await expect(options).toHaveAttribute('aria-selected','true');
+ expect(await readZone()).toEqual({model:'Asia/Calcutta',updates:[]});
  await page.keyboard.press('Escape');
- await zone.click();await page.getByPlaceholder('Search time zones').fill('+05:45');
- await page.getByRole('option',{name:/Kathmandu/}).click();
- await expect.poll(()=>page.evaluate(()=>window.api.zone())).toBe('Asia/Kathmandu');
+ await expect(zone).toBeFocused();
+ await zone.click();
+ await search.fill('+05:45');
+ await expect(options).toHaveCount(1);
+ await expect(options).toContainText('Asia/Kathmandu');
+ await expect(options).toContainText('UTC+05:45');
+ await options.click();
+ await expect.poll(readZone).toEqual({model:'Asia/Kathmandu',updates:['Asia/Kathmandu']});
+ await expect(zone).toContainText('Kathmandu');
+ await expect(zone).toContainText('UTC+05:45');
+ await zone.click();
+ await search.fill('Asia/Calcutta');
+ await expect(options).toHaveCount(1);
+ await expect(options).toContainText('Asia/Kolkata');
+ await expect(options).toContainText('UTC+05:30');
+ await options.click();
+ await expect.poll(readZone).toEqual({model:'Asia/Kolkata',updates:['Asia/Kathmandu','Asia/Kolkata']});
+ await expect(zone).toContainText('Kolkata');
+ await expect(zone).toContainText('UTC+05:30');
 });
 
 test('country selection switches to the chosen option’s decoded flag and restores the original flag',async({page})=>{
