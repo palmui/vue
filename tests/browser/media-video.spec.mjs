@@ -8,38 +8,78 @@ test.beforeEach(async({page})=>{
   await expect(page.locator('body')).toHaveAttribute('data-ready','true')
 })
 
+async function mediaRequests(page){
+  const paths=[];
+  page.on('request',request=>{
+    const url=new URL(request.url());
+    if(url.pathname.endsWith('.mp4'))paths.push(url.pathname);
+  });
+  return paths;
+}
+async function expectReleased(video){
+  await expect.poll(()=>video.evaluate(el=>({connected:el.isConnected,source:el.getAttribute('src'),paused:el.paused}))).toEqual({connected:false,source:null,paused:true});
+}
 test('Vue embed uses the shared native player, retains it on presentation updates and unloads on stop',async({page})=>{
+  const requests=await mediaRequests(page);
   await page.evaluate(()=>mountVideo('embed',{src:'/preview.mp4',title:'Preview',active:false,duration:62,showTitle:true}))
   await expect(page.locator('.palm-ui-video-embed__duration')).toHaveText('1:02')
   await expect(page.locator('video')).toHaveCount(0)
+  expect(requests).toEqual([]);
   await page.getByRole('button',{name:'Play video: Preview'}).press('Enter')
   await expect(page.locator('video')).toHaveAttribute('src','/preview.mp4')
   await expect(page.locator('.palm-ui-video-embed__player')).toHaveCount(1)
+  await expect.poll(()=>requests.includes('/preview.mp4')).toBe(true);
   await page.evaluate(()=>{window.original=document.querySelector('video');api.update({title:'Updated',ratio:'4:3'})})
   await expect(page.locator('video')).toHaveAttribute('aria-label','Updated')
   expect(await page.evaluate(()=>original===document.querySelector('video'))).toBe(true)
   expect(await page.evaluate(()=>api.events)).toEqual([['active',true],['play','file']])
   await page.evaluate(()=>api.update({active:false}))
   await expect(page.locator('video')).toHaveCount(0)
+  const retired=await page.evaluateHandle(()=>window.original);
+  try{await expectReleased(retired)}finally{await retired.dispose()}
   await expect(page.getByRole('button',{name:'Play video: Updated'})).toBeVisible()
+  expect(await page.evaluate(()=>api.events)).toEqual([['active',true],['play','file']]);
   await page.evaluate(()=>api.destroy())
   await expect(page.locator('figure')).toHaveCount(0)
 })
 
 test('controlled playlist proposes selection and tears down playback only after adoption',async({page})=>{
+  const requests=await mediaRequests(page);
   await page.evaluate(()=>mountVideo('playlist',{items:[{id:'a',title:'Alpha',src:'/a.mp4'},{id:'b',title:'Beta',src:'/b.mp4'}],modelValue:'a'},false))
-  await page.getByRole('button',{name:'Play video: Alpha'}).click()
-  await expect(page.locator('video')).toHaveAttribute('src','/a.mp4')
-  await page.locator('.palm-ui-video-playlist__row').filter({hasText:'Beta'}).click()
-  await expect(page.locator('[aria-current="true"]')).toHaveText('Alpha')
-  expect(await page.evaluate(()=>api.events)).toEqual([['selection','b']])
-  await page.evaluate(()=>api.update({modelValue:'b'}))
-  await expect(page.locator('video')).toHaveCount(0)
-  await expect(page.getByRole('button',{name:'Play video: Beta'})).toBeVisible()
-  await expect(page.locator('[aria-current="true"]')).toHaveText('Beta')
-  await page.evaluate(()=>api.update({items:[],labels:{empty:'Nothing'}}))
-  await expect(page.locator('.palm-ui-video-playlist__empty')).toHaveText('Nothing')
-  await expect(page.locator('figure')).toHaveCount(0)
+  const playAlpha=page.getByRole('button',{name:'Play video: Alpha'});
+  await expect(playAlpha).toBeVisible();
+  expect(requests).toEqual([]);
+  await playAlpha.click()
+  const video=page.locator('video');
+  await expect(video).toHaveAttribute('src','/a.mp4')
+  await expect.poll(()=>requests.includes('/a.mp4')).toBe(true);
+  const original=await video.elementHandle();
+  try{
+    await page.locator('.palm-ui-video-playlist__row').filter({hasText:'Beta'}).click()
+    await expect(page.locator('[aria-current="true"]')).toHaveText('Alpha')
+    expect(await page.evaluate(()=>api.events)).toEqual([['selection','b']])
+    await expect(video).toHaveAttribute('src','/a.mp4');
+    expect(await video.evaluate((el,node)=>el===node,original)).toBe(true);
+    expect(requests).not.toContain('/b.mp4');
+    await page.evaluate(()=>api.update({modelValue:'b'}))
+    await expect(video).toHaveCount(0)
+    await expectReleased(original);
+    const playBeta=page.getByRole('button',{name:'Play video: Beta'});
+    await expect(playBeta).toBeVisible()
+    await expect(page.locator('[aria-current="true"]')).toHaveText('Beta')
+    expect(requests).not.toContain('/b.mp4');
+    await playBeta.click();
+    await expect(video).toHaveAttribute('src','/b.mp4');
+    await expect.poll(()=>requests.includes('/b.mp4')).toBe(true);
+    const beta=await video.elementHandle();
+    try{
+      await page.evaluate(()=>api.update({items:[],labels:{empty:'Nothing'}}))
+      await expect(page.locator('.palm-ui-video-playlist__empty')).toHaveText('Nothing')
+      await expect(page.locator('figure')).toHaveCount(0)
+      await expectReleased(beta);
+    }finally{await beta.dispose();}
+    expect(await page.evaluate(()=>api.events)).toEqual([['selection','b']]);
+  }finally{await original.dispose();}
 })
 
 for(const variant of ['feature','embed','publication']){
