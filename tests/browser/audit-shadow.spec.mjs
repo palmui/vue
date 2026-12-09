@@ -175,8 +175,13 @@ test.describe('touch link preview',()=>{
   await page.evaluate(()=>window.mountProbe('link','closed'));
   const trigger='.palm-ui-link-preview__trigger',copy='.palm-ui-link-preview__copy';
   const expanded=()=>page.evaluate(()=>window.probe.find('.palm-ui-link-preview__trigger')?.getAttribute('aria-expanded'));
-  expect(await page.evaluate(selector=>window.probe.find(selector).getClientRects().length,trigger)).toBeGreaterThan(0);
-  await page.evaluate(selector=>window.probe.click(selector),trigger);
+  const target=await page.evaluate(selector=>{
+   const element=window.probe.find(selector),rect=element.getBoundingClientRect();
+   return {x:rect.left+rect.width/2,y:rect.top+rect.height/2,width:rect.width,height:rect.height};
+  },trigger);
+  expect(target.width).toBeGreaterThan(0);expect(target.height).toBeGreaterThan(0);
+  // A DOM click is not a touch interaction: it omits touch/pointer events and hit testing.
+  await page.touchscreen.tap(target.x,target.y);
   await expect.poll(expanded).toBe('true');
   await page.evaluate(selector=>window.probe.focus(selector),copy);
   await expect.poll(()=>page.evaluate(selector=>window.probe.root.activeElement===window.probe.find(selector),copy)).toBe(true);
