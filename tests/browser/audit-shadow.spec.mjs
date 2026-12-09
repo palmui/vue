@@ -177,12 +177,24 @@ test.describe('touch link preview',()=>{
   const expanded=()=>page.evaluate(()=>window.probe.find('.palm-ui-link-preview__trigger')?.getAttribute('aria-expanded'));
   const target=await page.evaluate(selector=>{
    const element=window.probe.find(selector),rect=element.getBoundingClientRect();
-   return {x:rect.left+rect.width/2,y:rect.top+rect.height/2,width:rect.width,height:rect.height};
+   const viewport=window.visualViewport;
+   window.touchEvidence=[];
+   for(const type of ['pointerdown','pointerup','touchstart','touchend','click']){
+    element.addEventListener(type,event=>window.touchEvidence.push({type:event.type,trusted:event.isTrusted}),{passive:true});
+   }
+   return {x:rect.left+rect.width/2,y:rect.top+rect.height/2,width:rect.width,height:rect.height,
+    viewportWidth:viewport?.width??innerWidth,viewportHeight:viewport?.height??innerHeight,scale:viewport?.scale??1};
   },trigger);
   expect(target.width).toBeGreaterThan(0);expect(target.height).toBeGreaterThan(0);
+  expect(target.scale).toBeCloseTo(1,3);
+  expect(target.x).toBeGreaterThan(0);expect(target.x).toBeLessThan(target.viewportWidth);
+  expect(target.y).toBeGreaterThan(0);expect(target.y).toBeLessThan(target.viewportHeight);
   // A DOM click is not a touch interaction: it omits touch/pointer events and hit testing.
   await page.touchscreen.tap(target.x,target.y);
-  await expect.poll(expanded).toBe('true');
+  // Distinguish an input-delivery failure from a component that receives a
+  // trusted click but does not open. Keep the actual touch path on all browsers.
+  const touchState=()=>page.evaluate(selector=>({expanded:window.probe.find(selector)?.getAttribute('aria-expanded'),clicks:window.touchEvidence.filter(e=>e.type==='click'&&e.trusted).length,events:window.touchEvidence}),trigger);
+  await expect.poll(touchState).toMatchObject({expanded:'true',clicks:1});
   await page.evaluate(selector=>window.probe.focus(selector),copy);
   await expect.poll(()=>page.evaluate(selector=>window.probe.root.activeElement===window.probe.find(selector),copy)).toBe(true);
   await page.keyboard.press('Escape');await expect.poll(expanded).toBe('false');
