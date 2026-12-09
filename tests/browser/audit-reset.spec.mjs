@@ -3,16 +3,26 @@ test.beforeEach(async({page})=>{await page.goto('/tests/browser/audit-reset.html
 test('Vue selection primitives, sliders, booking and select preserve newer values after native reset',async({page})=>{
  const result=await page.evaluate(async()=>{
    const form=document.querySelector('#form'),tick=()=>new Promise(resolve=>setTimeout(resolve,40));
+   const controls=[...form.querySelectorAll('input[type=checkbox],input[type=radio]')];
    const read=()=>{const d=new FormData(form);return {model:window.api.values(),checks:[...form.querySelectorAll('input[type=checkbox]')].map(e=>e.checked),radio:d.get('radio'),volume:d.get('volume'),price:d.getAll('price[]'),slot:d.get('slot'),choice:d.get('choice')}};
+   const initial=read();
    form.reset();window.api.setAll();await tick();const afterUpdate=read();
    form.reset();await tick();const baseline=read();
    form.addEventListener('reset',()=>window.api.setAll(),{once:true});form.reset();await tick();const duringReset=read();
-   form.addEventListener('reset',e=>e.preventDefault(),{once:true});form.reset();await tick();const canceled=read();
-   return {afterUpdate,baseline,duringReset,canceled};
+   let canceledCount=0;
+   form.addEventListener('reset',e=>{canceledCount++;e.preventDefault()},{once:true});form.reset();await tick();const canceled=read();
+   const current=[...form.querySelectorAll('input[type=checkbox],input[type=radio]')];
+   const retained=controls.length===6&&current.length===controls.length&&current.every((el,i)=>el===controls[i]&&el.isConnected&&el.form===form);
+   form.reset();await tick();const recovered=read();
+   return {initial,afterUpdate,baseline,duringReset,canceled,recovered,canceledCount,retained};
  });
  const expected={model:{checked:true,radio:'b',sw:true,elastic:60,track:[3,9],slot:'b',choice:'b'},checks:[true,true],radio:'b',volume:'60',price:['3','9'],slot:'b',choice:'b'};
  expect(result.afterUpdate).toEqual(expected);expect(result.duringReset).toEqual(expected);expect(result.canceled).toEqual(expected);
- expect(result.baseline).toEqual({model:{checked:false,radio:'a',sw:false,elastic:25,track:[0,10],slot:'a',choice:'a'},checks:[false,false],radio:'a',volume:'25',price:['0','10'],slot:'a',choice:'a'});
+ const baseline={model:{checked:false,radio:'a',sw:false,elastic:25,track:[0,10],slot:'a',choice:'a'},checks:[false,false],radio:'a',volume:'25',price:['0','10'],slot:'a',choice:'a'};
+ expect(result.initial).toEqual(baseline);
+ expect(result.baseline).toEqual(baseline);
+ expect(result.recovered).toEqual(baseline);
+ expect(result.canceledCount).toBe(1);expect(result.retained).toBe(true);
 });
 test('Vue color picker distinguishes internal interaction and outside events in a closed shadow root',async({page})=>{
  await page.evaluate(()=>{window.destroyShadowColor=window.mountShadowColor();window.colorProbe.open()});
