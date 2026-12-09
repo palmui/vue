@@ -3,22 +3,53 @@ test.beforeEach(async({page})=>{
  await page.goto('/tests/browser/carousel-lifecycle.html');
  await expect(page.locator('body')).toHaveAttribute('data-ready','true');
 });
+async function slidePosition(page){
+ return page.evaluate(()=>{
+  const image=api.host.querySelector('.carousel__slide img[alt="A"]');
+  const viewport=api.host.querySelector('.carousel__viewport');
+  if(!image||!viewport)throw new Error('Missing carousel slide or viewport');
+  return image.getBoundingClientRect().left-viewport.getBoundingClientRect().left;
+ });
+}
+async function expectStationary(page){
+ // Sample actual layout on consecutive frames; a single coordinate cannot
+ // distinguish a stopped player from one that has not painted its next frame.
+ const positions=await page.evaluate(async()=>{
+  const image=api.host.querySelector('.carousel__slide img[alt="A"]');
+  const viewport=api.host.querySelector('.carousel__viewport');
+  if(!image||!viewport)throw new Error('Missing carousel slide or viewport');
+  const positions=[];
+  for(let i=0;i<12;i++){
+   await new Promise(resolve=>requestAnimationFrame(resolve));
+   positions.push(image.getBoundingClientRect().left-viewport.getBoundingClientRect().left);
+  }
+  return positions;
+ });
+ expect(Math.max(...positions)-Math.min(...positions)).toBeLessThanOrEqual(1);
+}
 test('equivalent slide updates preserve a manually paused carousel and its focused control',async({page})=>{
  await page.emulateMedia({reducedMotion:'no-preference'});
- await page.evaluate(()=>mountCarousel('document',{autoplay:true,autoplayMode:'continuous',counter:true,scrollSpeed:1}));
+ await page.evaluate(()=>mountCarousel('document',{autoplay:true,autoplayMode:'continuous',counter:true,scrollSpeed:120,pauseOnHover:false,pauseOnFocus:false,pauseOnInteraction:false}));
  let destroyed=false;
  const button=page.getByRole('button',{name:'Pause continuous scrolling'});
  try{
+  await expect(button).toBeVisible();
+  const movingFrom=await slidePosition(page);
+  await expect.poll(async()=>Math.abs(await slidePosition(page)-movingFrom)).toBeGreaterThan(4);
   await button.click();
   const play=page.getByRole('button',{name:'Play continuous scrolling'});
   await expect(play).toBeFocused();
+  await expectStationary(page);
   await page.evaluate(()=>{window.original=api.host.querySelector('.carousel__play-pause');if(!window.original)throw Error('Missing live playback control');});
-  await page.evaluate(()=>api.update({items:api.items.map(item=>({...item})),arrowPosition:'outside',scrollSpeed:2}));
+  await page.evaluate(()=>api.update({items:api.items.map(item=>({...item})),arrowPosition:'outside',scrollSpeed:180}));
   await expect(play).toBeFocused();
   await expect.poll(()=>page.evaluate(()=>api.host.querySelector('.carousel__play-pause')===window.original)).toBe(true);
   await expect(page.locator('.palm-ui-carousel')).toHaveAttribute('data-arrow-position','outside');
+  await expectStationary(page);
+  const pausedAt=await slidePosition(page);
   await play.click();
   await expect(button).toBeFocused();
+  await expect.poll(async()=>Math.abs(await slidePosition(page)-pausedAt)).toBeGreaterThan(4);
   expect(await page.evaluate(()=>api.host.querySelector('.carousel__play-pause')===window.original)).toBe(true);
   await page.evaluate(()=>api.destroy());destroyed=true;
   await expect(page.locator('.palm-ui-carousel')).toHaveCount(0);
