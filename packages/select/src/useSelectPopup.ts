@@ -14,7 +14,7 @@ export function useSelectPopup(anchor: MaybeRefOrGetter<HTMLElement | null>, ope
   function update(): void {
     const element = toValue(anchor)
     const view = element?.ownerDocument.defaultView
-    if (!element || !view || !toValue(open)) return
+    if (disposed || !element || !view || !toValue(open)) return
     const rect = element.getBoundingClientRect()
     const { width, height, top: viewportTop, left: viewportLeft } = viewportBounds(view)
     const config = toValue(options)
@@ -66,8 +66,13 @@ export function useSelectPopup(anchor: MaybeRefOrGetter<HTMLElement | null>, ope
     const view = element?.ownerDocument.defaultView
     if (!element || !view) return
     await nextTick()
-    if (cancelled || disposed || !toValue(open)) return
+    const isCurrent = () => !cancelled && !disposed && toValue(open) &&
+      toValue(anchor) === element && toValue(popupElement) === popup
+    if (!isCurrent()) return
     update()
+    // Positioning can close the popup and synchronously unmount its owner.
+    // Do not install resources after the watcher cleanup has already run.
+    if (!isCurrent()) return
     const onScroll = (event: Event) => {
       if (popup && event.composedPath().includes(popup)) return
       update()
