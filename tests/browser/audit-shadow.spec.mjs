@@ -76,7 +76,7 @@ test('Vue search popup follows closed-root scrolling and releases all shadow scr
  const session=await context.newCDPSession(page);
  const rootCounts=async()=>{
   const counts=[];
-  for(const expression of ['window.probe.root','window.probe.enclosing','document','window']){
+  for(const expression of ['window.probe.root','window.probe.enclosing','window.probe.root.host','window.probe.enclosing.host','document','window']){
    const {result}=await session.send('Runtime.evaluate',{expression,objectGroup:'shadow-lifecycle'});
    try {
     const {listeners}=await session.send('DOMDebugger.getEventListeners',{objectId:result.objectId});
@@ -234,5 +234,18 @@ for (const mode of ['open','closed']) {
   await page.evaluate(items=>{const p=window.probe;p.setGalleryItems(items);p.focusSibling()},items);
   await expect.poll(()=>page.evaluate(()=>window.probe.root.activeElement===window.probe.sibling)).toBe(true);
   await page.evaluate(()=>delete window.galleryPanel);
+ });
+}
+
+for (const mode of ['open','closed']) {
+ test('Vue search closes on direct host interactions but preserves internal events in '+mode+' roots',async({page})=>{
+  await page.evaluate(mode=>window.mountProbe('search',mode),mode);
+  const opened=()=>page.evaluate(()=>Boolean(window.probe.find('.palm-ui-search-input__dropdown')?.matches(':popover-open')));
+  const show=()=>page.evaluate(()=>{window.probe.focus('input');window.probe.click('input')});
+  await show();await expect.poll(opened).toBe(true);
+  await inside(page,'#result');await expect.poll(opened).toBe(true);
+  await page.evaluate(()=>window.probe.pointer(window.probe.root.host));await expect.poll(opened).toBe(false);
+  await show();await expect.poll(opened).toBe(true);
+  await page.evaluate(()=>window.probe.pointer(window.probe.enclosing.host));await expect.poll(opened).toBe(false);
  });
 }
