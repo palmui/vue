@@ -35,7 +35,7 @@ This example selects files; it does not transmit them. Supply the upload transpo
 - FileUpload exposes pick() and uploadAll().
 - fileUploadLabels and fileLabel provide presentation labels; transport, context, item, status and rejection types are exported.
 
-A controlled parent must accept model changes before the queue uploads accepted files. Client validation is a convenience; enforce file validation and authorization on the server.
+A controlled parent must accept model changes before the queue uploads accepted files. Automatic uploads are limited to files from actual selection proposals adopted by the parent during the next Vue update. Independently supplied files and superseded validation results are not uploaded automatically. Client validation is a convenience; enforce file validation and authorization on the server.
 
 **Reference:** [file-upload](https://github.com/palmui/palmui.github.io/blob/main/docs/components/file-upload.md) · [Native API](https://github.com/palmui/upload)
 

@@ -16,8 +16,15 @@ export function useFileUploadQueue(source: MaybeRefOrGetter<FileUploadProps>, ev
     const { modelValue, accept, multiple, maxFiles, maxFileSize, upload, autoUpload, concurrency, disabled } = config()
     return { controlled:modelValue!==undefined, accept, multiple, maxFiles, maxFileSize, upload, autoUpload, concurrency, disabled, allow }
   }
+  // add() may be re-entered by a synchronous rejection or update handler.
+  // Validation success alone is not evidence that the queue emitted a proposal.
+  let addition: { proposal?: readonly File[] } | undefined
   const queue=createFileUploadQueue({ ...options(), files:config().modelValue??config().defaultValue??[] }, {
-    onChange:events.update, onReject:events.reject, onSuccess:events.success, onError:events.error,
+    onChange(files) {
+      if(addition) addition.proposal=files
+      events.update(files)
+    },
+    onReject:events.reject, onSuccess:events.success, onError:events.error,
   })
   const snapshot=useStoreSnapshot(queue)
   const items=computed(()=>snapshot.value.items)
@@ -29,10 +36,30 @@ export function useFileUploadQueue(source: MaybeRefOrGetter<FileUploadProps>, ev
   function add(batch:readonly File[]) {
     const controlled=config().modelValue!==undefined
     const auto=config().autoUpload
-    const result=queue.add(batch)
-    if(controlled&&auto&&result.accepted.length)void nextTick(()=>{if(!disposed&&config().autoUpload)queue.enqueue(result.accepted)})
+    const previous=addition,attempt: { proposal?: readonly File[] }={}
+    addition=attempt
+    try {
+      const result=queue.add(batch)
+      if(controlled&&auto&&attempt.proposal&&result.accepted.length){
+        const proposed=new Set(attempt.proposal)
+        const accepted=result.accepted.filter(file=>proposed.has(file))
+        if(accepted.length)void nextTick(()=>{
+          const current=config()
+          if(!disposed&&current.modelValue!==undefined&&current.autoUpload){
+            // Only adopted files from this actual proposal may be sent.
+            const adopted=new Set(current.modelValue)
+            queue.enqueue(accepted.filter(file=>adopted.has(file)))
+          }
+        })
+      }
+    }finally{addition=previous}
+  }
+  function remove(item:FileUploadItem){
+    const previous=addition
+    addition=undefined
+    try{queue.remove(item.id)}finally{addition=previous}
   }
   onScopeDispose(()=>{disposed=true;queue.destroy()})
-  return { add, remove:(item:FileUploadItem)=>queue.remove(item.id), cancel:(item:FileUploadItem)=>queue.cancel(item.id),
+  return { add, remove, cancel:(item:FileUploadItem)=>queue.cancel(item.id),
     retry:(item:FileUploadItem)=>queue.retry(item.id), uploadAll:queue.uploadAll, canUpload, rejections, items }
 }

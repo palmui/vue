@@ -1,0 +1,56 @@
+<!doctype html>
+<html lang="en" data-palm-theme="midnight"><head><meta charset="utf-8"><title>Controlled upload proposals</title></head>
+<body><main id="host"></main><script type="module">
+import {createApp,h,shallowRef,nextTick} from 'vue';
+import {FileUpload} from '@palmui/vue-upload';
+import '@palmui/tokens/palm.css';
+import '@palmui/styles/index.css';
+import '@palmui/forms/styles.css';
+import '@palmui/upload/styles.css';
+let app;
+window.mountUpload=(policy)=>{
+ app?.unmount();
+ const host=document.querySelector('#host'),model=shallowRef([]),proposals=[],requests=[],errors=[];
+ let original,entered=false,disposed=false;
+ function pick(files){
+  const input=host.querySelector('input[type=file]'),transfer=new DataTransfer();
+  for(const file of files)transfer.items.add(file);
+  input.files=transfer.files;
+  const adopted=Array.from(input.files);
+  input.dispatchEvent(new Event('change',{bubbles:true}));
+  return adopted;
+ }
+ const stop=()=>{if(!disposed){disposed=true;app.unmount();}};
+ app=createApp({render:()=>h(FileUpload,{
+  modelValue:model.value,label:'Controlled',multiple:true,accept:'.txt',autoUpload:true,
+  upload:async file=>{requests.push(file.name);},
+  'onUpdate:modelValue':files=>{
+   proposals.push(files.map(file=>file.name));
+   if(policy==='reject')return;
+   if(policy==='unmount'){stop();return;}
+   if(policy==='uncontrolled'){model.value=undefined;return;}
+   if(policy==='partial'){model.value=files.slice(1);return;}
+   model.value=policy==='nested'?[original,...files]:files;
+  },
+  onReject:rejections=>{
+   errors.push(...rejections.map(item=>item.file.name));
+   if(policy==='nested'&&!entered){
+    entered=true;
+    original=host.querySelector('input[type=file]').files[0];
+    pick([new File(['b'],'nested.txt',{type:'text/plain'})]);
+   }
+  },
+ })});
+ app.mount(host);
+ window.api={
+  async run(){
+   const files=[new File(['a'],'outer.txt',{type:'text/plain'}),new File(['b'],policy==='partial'?'second.txt':'bad.png',{type:policy==='partial'?'text/plain':'image/png'})];
+   pick(files);
+   await nextTick();await nextTick();
+   return {proposals,requests,errors,model:model.value?.map(file=>file.name)??null};
+  },
+  stop
+ };
+};
+document.body.dataset.ready='true';
+</script></body></html>
