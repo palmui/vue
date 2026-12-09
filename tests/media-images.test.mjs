@@ -21,7 +21,7 @@ test('image reveal SSR renders both lazy decorative layers with the same source 
  assert.doesNotMatch(button,/data-fallback|data-preview/);
  const images=html.match(/<img\b[^>]*>/g)??[];
  assert.equal(images.length,2);
- for(const image of images){assert.match(image,/src="\/portrait\.svg"/);assert.match(image,/alt=""/);assert.match(image,/loading="lazy"/);}
+ for(const image of images){assert.match(image,/src="\/portrait\.svg"/);assert.match(image,/\salt(?:=""|=\'\'|(?=\s|\/?>))/);assert.match(image,/loading="lazy"/);}
  assert.match(images[0],/image--base/);assert.match(images[1],/image--color/);
  assert.doesNotMatch(html,/palm-ui-image-color-reveal__fallback/);
 });

@@ -25,7 +25,7 @@ test('color SSR normalizes the model without emitting and labels the actual clos
 test('profile SSR distinguishes a caller-supplied empty alt from fallback and preserves saved state',async()=>{
  const html=await render(ProfileCard,{name:'<Profile>',imageSrc:' /a.svg ',imageAlt:'',saved:true,saveLabel:'Save',verified:false});
  const photo=html.match(/<img\b[^>]*>/)?.[0];
- assert.ok(photo);assert.match(photo,/src="\/a\.svg"/);assert.match(photo,/alt=""/);
+ assert.ok(photo);assert.match(photo,/src="\/a\.svg"/);assert.match(photo,/\salt(?:=""|=\'\'|(?=\s|\/?>))/);
  assert.doesNotMatch(html,/palm-ui-profile-card__placeholder|palm-ui-profile-card__verified/);
  assert.match(html,/&lt;Profile&gt;/);
  const heading=html.match(/<h2\b[^>]*\bid="([^"]+)"/)?.[1];
