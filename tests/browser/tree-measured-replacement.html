@@ -1,0 +1,39 @@
+<!doctype html>
+<html lang="en" data-palm-theme="midnight">
+<meta charset="utf-8">
+<title>TreeView measured row replacement</title>
+<style>
+#app .palm-ui-tree__list[data-virtual] .palm-ui-tree__item {
+  box-sizing: border-box; height: 56px; padding: 0; gap: 0;
+  grid-template-rows: 56px;
+}
+#app .palm-ui-tree__list[data-virtual] .palm-ui-tree__item:has(.palm-ui-tree__description) {
+  height: 120px; grid-template-rows: 120px;
+}
+#app .palm-ui-tree__row {
+  height: 100%; box-sizing: border-box; min-block-size: 0;
+}
+#app .palm-ui-tree__expander-placeholder { min-block-size: 0; }
+</style>
+<body><main id="app"></main><script type="module">
+import '@palmui/tokens/palm.css'
+import '@palmui/styles/index.css'
+import '@palmui/navigation/styles.css'
+import {createApp,h,shallowRef,nextTick} from 'vue'
+import {TreeView} from '@palmui/vue-navigation'
+const items=shallowRef(Array.from({length:300},(_,i)=>({
+  id:String(i),label:'Row '+i,...(i<12?{description:'Expanded content'}:{})
+})))
+const virtual={height:240}
+const app=createApp({render:()=>h(TreeView,{items:items.value,label:'Measured tree',virtual})})
+app.mount('#app')
+window.measurementAudit={
+  replace:keepTall=>{
+    items.value=items.value.map((row,i)=>i<12&&!(keepTall&&i===5)
+      ?{id:row.id,label:row.label}:row)
+  },
+  destroy:()=>app.unmount(),
+}
+await nextTick()
+document.body.dataset.ready='true'
+</script></body></html>

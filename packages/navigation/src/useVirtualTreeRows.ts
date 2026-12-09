@@ -41,15 +41,49 @@ export function useVirtualTreeRows(
     viewportHeight.value = viewport.value.clientHeight
   }
 
-  watch(rows, current => {
+  watch(rows, (current, previousRows) => {
     const previous = sizeById.value
     if (!previous.size) return
-    const retained = new Map<string, number>()
-    for (const { node } of current) {
-      const size = previous.get(node.id)
-      if (size !== undefined) retained.set(node.id, size)
+    const prior = new Map<string, TreeRow>()
+    for (const row of previousRows) {
+      const key = row.node.id
+      if (previous.has(key) && !elements.has(key)) prior.set(key, row)
     }
-    if (retained.size !== previous.size) sizeById.value = retained
+    const retained = new Map<string, number>()
+    let invalidated = false
+    for (const row of current) {
+      const key = row.node.id
+      const size = previous.get(key)
+      if (size === undefined) continue
+      const old = prior.get(key)
+      // A mounted row will be measured by the observer. Offscreen rows may
+      // have changed height since their last measurement, even with the same ID.
+      if (!elements.has(key) && (!old || old.node !== row.node || old.level !== row.level
+        || old.branch !== row.branch || old.expanded !== row.expanded)) {
+        invalidated = true
+        continue
+      }
+      retained.set(key, size)
+    }
+    if (retained.size === previous.size) return
+    const host = viewport.value
+    const preserve = invalidated && host && current.length === previousRows.length
+      && current.every((row, i) => row.node.id === previousRows[i]?.node.id)
+    const top = host?.scrollTop ?? 0
+    const oldOffsets = preserve ? treeOffsets(previousRows.map(row => row.node.id), previous, estimatedHeight) : undefined
+    const index = oldOffsets ? treeIndexAt(oldOffsets, top) : undefined
+    const revision = scrollRevision
+    sizeById.value = retained
+    if (host && index !== undefined && oldOffsets) {
+      const delta = top - oldOffsets[index]!
+      void nextTick(() => {
+        if (viewport.value !== host || !height.value || rows.value !== current
+          || scrollRevision !== revision || host.scrollTop !== top) return
+        const size = offsets.value[index + 1]! - offsets.value[index]!
+        host.scrollTop = offsets.value[index]! + Math.max(0, Math.min(delta, size - 1))
+        readViewport()
+      })
+    }
   })
 
   function reveal(key: string) {
