@@ -1,0 +1,78 @@
+<!doctype html>
+<html lang="en" data-palm-theme="midnight">
+<meta charset="utf-8">
+<title>Select action focus ownership</title>
+<body><main id="root"></main><script type="module">
+import '@palmui/tokens/palm.css'
+import '@palmui/styles/index.css'
+import '@palmui/select/styles.css'
+import {createApp,h,shallowRef,nextTick} from 'vue'
+import {Select} from '@palmui/vue-select'
+
+window.mountActionFocus=async({mode,scenario,handoff})=>{
+  const outer=document.createElement('section'),outside=document.createElement('button')
+  outside.textContent='External application target';document.querySelector('#root').append(outer,outside)
+  let tree=outer
+  if(mode!=='document'){
+    const inner=document.createElement('section')
+    outer.attachShadow({mode:'closed'}).append(inner)
+    tree=inner.attachShadow({mode})
+    for(const style of document.head.querySelectorAll('style'))tree.append(style.cloneNode(true))
+  }
+  const host=document.createElement('div'),local=document.createElement('button')
+  host.style.cssText='position:fixed;top:80px;left:40px;width:280px'
+  local.textContent='Local application target';tree.append(host,local)
+  const value=shallowRef(0),select=shallowRef(null)
+  const options=[{value:0,label:'Zero'},{value:1,label:'One'},{value:2,label:'Two'}]
+  let armed=false,calls=0,opens=0,closes=0,reopened=false
+  const updates=[],changes=[]
+  const trigger=()=>host.querySelector('button[role=combobox]')
+  const search=()=>host.querySelector('.search-input')
+  const inside=()=>host.querySelector('.clear-btn')
+  const transfer=event=>{
+    if(!armed)return
+    if(scenario.endsWith('reopen')&&event==='close'&&!reopened){
+      reopened=true
+      void select.value.open()
+      return
+    }
+    const relevant=scenario==='open'?'open':scenario==='choose-update'?'update:modelValue':scenario==='choose-change'?'change':'close'
+    if(event!==relevant||handoff==='none'||calls)return
+    const target=handoff==='inside'?inside():handoff==='local'?local:outside
+    if(!target||target.matches(':disabled')||!target.getClientRects().length)throw Error('Missing focus handoff target')
+    target.focus({preventScroll:true})
+    if(target===outside?document.activeElement!==target:host.getRootNode().activeElement!==target)
+      throw Error('Application focus handoff failed')
+    calls++
+  }
+  const app=createApp({render:()=>h(Select,{
+    ref:select,label:'Focus audit',options,modelValue:value.value,
+    variant:'default',searchable:true,clearable:true,nullable:true,toggleSelect:false,
+    'onUpdate:modelValue':next=>{updates.push(next);value.value=next;transfer('update:modelValue')},
+    onChange:next=>{changes.push(next);transfer('change')},
+    onOpen:()=>{opens++;transfer('open')},
+    onClose:()=>{closes++;transfer('close')},
+  })})
+  app.mount(host)
+  await nextTick()
+  trigger().focus()
+  if(host.getRootNode().activeElement!==trigger())throw Error('Missing initial trigger focus')
+  window.actionFocusAudit={
+    arm:()=>{armed=true},
+    read(){
+      const active=host.getRootNode().activeElement
+      const focus=document.activeElement===outside?'outer':active===local?'local':
+        active===inside()&&active!==null?'inside':active===trigger()?'trigger':
+        active===search()&&active!==null?'search':'other'
+      const input=search()
+      const activeOption=input?.getAttribute('aria-activedescendant')
+      const row=activeOption?host.getRootNode().getElementById(activeOption):null
+      return {focus,open:trigger().getAttribute('aria-expanded')==='true',
+        opens,closes,calls,updates:[...updates],changes:[...changes],value:value.value,
+        activeLabel:row?.textContent?.trim()??null}
+    },
+    destroy(){armed=false;app.unmount();outer.remove();outside.remove();delete window.actionFocusAudit},
+  }
+}
+document.body.dataset.ready='true'
+</script></body></html>

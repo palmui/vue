@@ -1,5 +1,6 @@
 import { getNestedValue, sameSelectValue, normalizeSelection, toggleSelection, toggleAllSelection, findNextEnabledIndex as nextEnabledIndex } from '@palmui/select'
 import { computed, nextTick, onBeforeUnmount, shallowReactive, shallowRef, useId, watch, type Ref } from 'vue'
+import { activeElementInTree, canRestoreFocus } from '@palmui/core'
 import { useSelectData } from './useSelectData.js'
 import { useSelectVirtual } from './useSelectVirtual.js'
 import { useSelectScroll } from './useSelectScroll.js'
@@ -269,15 +270,30 @@ export function useSelect<T extends Record<string, unknown> = Record<string, unk
   // Dropdown toggle
   // ============================================
 
+  // Focus recovery belongs to the popup lifetime that requested it.
+  let focusRevision = 0
+  watch(isOpen, () => { focusRevision++ }, { flush: 'sync' })
+  const captureFocus = () => {
+    const host = selectRef.value
+    const previous = host ? activeElementInTree(host) : null
+    return (revision: number, target: HTMLElement | null | undefined) => {
+      if (host && selectRef.value === host && !props.disabled && revision === focusRevision &&
+        canRestoreFocus(host, previous ?? undefined)) target?.focus({ preventScroll: true })
+    }
+  }
+
   const toggleDropdown = async () => {
     if (props.disabled) return
 
+    const restoreFocus = captureFocus()
     const willOpen = !isOpen.value
     if (willOpen) searchQuery.value = ''
     isOpen.value = willOpen
+    const revision = focusRevision
 
     if (willOpen) {
       emit('open')
+      if (revision !== focusRevision) return
       searchQuery.value = ''
       highlightedIndex.value = -1
       scrollTop.value = 0
@@ -285,9 +301,7 @@ export function useSelect<T extends Record<string, unknown> = Record<string, unk
       await nextTick()
 
       // #1: scroll listener managed by watcher — only focus here
-      if (props.searchable && searchInputRef.value) {
-        searchInputRef.value.focus()
-      }
+      if (props.searchable && isOpen.value) restoreFocus(revision, searchInputRef.value)
     } else {
       emit('close')
     }
@@ -300,6 +314,8 @@ export function useSelect<T extends Record<string, unknown> = Record<string, unk
   const selectOption = (option: SelectOptionItem<T>) => {
     if (props.disabled || option.disabled) return
 
+    const restoreFocus = captureFocus()
+    const revision = focusRevision
     const optionValue = getOptionValue(option)
 
     if (props.multiple) {
@@ -316,10 +332,11 @@ export function useSelect<T extends Record<string, unknown> = Record<string, unk
     }
 
     // Single: close by default, stay open only if explicitly prevented
-    if (props.closeOnSelect !== false) {
+    if (props.closeOnSelect !== false && isOpen.value && revision === focusRevision) {
       isOpen.value = false
+      const closedRevision = focusRevision
       emit('close')
-      void nextTick(() => selectRef.value?.querySelector<HTMLElement>('.palm-ui-selectbox-hitbox')?.focus())
+      void nextTick(() => restoreFocus(closedRevision, selectRef.value?.querySelector<HTMLElement>('.palm-ui-selectbox-hitbox')))
     }
   }
 
@@ -374,12 +391,15 @@ export function useSelect<T extends Record<string, unknown> = Record<string, unk
     }
 
     switch (event.key) {
-      case 'Escape':
+      case 'Escape': {
         event.preventDefault()
+        const restoreFocus = captureFocus()
         isOpen.value = false
+        const revision = focusRevision
         emit('close')
-        selectRef.value?.querySelector<HTMLElement>('.palm-ui-selectbox-hitbox')?.focus()
+        restoreFocus(revision, selectRef.value?.querySelector<HTMLElement>('.palm-ui-selectbox-hitbox'))
         break
+      }
 
       case 'ArrowDown': {
         event.preventDefault()
