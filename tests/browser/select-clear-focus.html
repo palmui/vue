@@ -1,0 +1,78 @@
+<!doctype html>
+<html lang="en" data-palm-theme="midnight">
+<meta charset="utf-8">
+<title>Select clear focus ownership</title>
+<body><main id="root"></main><script type="module">
+import '@palmui/tokens/palm.css'
+import '@palmui/styles/index.css'
+import '@palmui/select/styles.css'
+import {createApp,h,shallowRef,nextTick} from 'vue'
+import {Select} from '@palmui/vue-select'
+window.mountClearFocus=async({mode,scenario,handoff})=>{
+  const outer=document.createElement('section'),outside=document.createElement('button')
+  outside.textContent='External application target';document.querySelector('#root').append(outer,outside)
+  let tree=outer
+  if(mode!=='document'){
+    const inner=document.createElement('section')
+    outer.attachShadow({mode:'closed'}).append(inner)
+    tree=inner.attachShadow({mode})
+    for(const style of document.head.querySelectorAll('style'))tree.append(style.cloneNode(true))
+  }
+  const host=document.createElement('div'),local=document.createElement('button')
+  host.style.cssText='position:fixed;top:80px;left:40px;width:280px'
+  local.textContent='Local application target';tree.append(host,local)
+  const value=shallowRef(0),select=shallowRef(null)
+  const options=[{value:0,label:'Zero'},{value:1,label:'One'}]
+  let armed=false,calls=0,opens=0,closes=0,destroyed=false
+  const updates=[],changes=[]
+  const trigger=()=>host.querySelector('button[role=combobox]')
+  const destroy=()=>{if(!destroyed){destroyed=true;app.unmount()}}
+  const transfer=()=>{
+    if(!armed||handoff==='none'||calls)return
+    calls++
+    if(handoff==='destroy'){destroy();return}
+    if(handoff==='reopen'){select.value.close();void select.value.open();return}
+    const target=handoff==='inside'?host.querySelector('.audit-inside'):handoff==='local'?local:outside
+    if(!target||target.matches(':disabled')||!target.getClientRects().length)throw Error('Missing focus handoff target')
+    target.focus({preventScroll:true})
+    if(target===outside?document.activeElement!==target:host.getRootNode().activeElement!==target)
+      throw Error('Application focus handoff failed')
+  }
+  const app=createApp({render:()=>h(Select,{
+    ref:select,label:'Clear focus audit',options,modelValue:value.value,
+    variant:scenario==='empty'?'typeahead':'default',searchable:false,
+    cascade:scenario==='cascade-clear',cascadeOptions:options,clearable:true,nullable:true,
+    alignItemWithTrigger:false,placeholder:'No selection',
+    'onUpdate:modelValue':next=>{updates.push(next);value.value=next},
+    onChange:next=>{changes.push(next);transfer()},
+    onOpen:()=>{opens++},onClose:()=>{closes++},
+  },{'prefix-icon':()=>h('button',{type:'button',class:'audit-inside'},'Inside target')})})
+  app.mount(host)
+  await nextTick()
+  const prepare=async()=>{
+    if(scenario==='empty'){
+      trigger().focus();void select.value.open()
+      return
+    }
+    const clear=host.querySelector('.clear-btn')
+    if(!clear||!clear.getClientRects().length)throw Error('Missing clear control')
+    clear.focus()
+    if(host.getRootNode().activeElement!==clear)throw Error('Initial clear focus was not established')
+  }
+  window.clearFocusAudit={
+    prepare,
+    arm:()=>{armed=true},
+    read(){
+      const active=host.getRootNode().activeElement
+      const focus=document.activeElement===outside?'outer':active===local?'local':
+        active===host.querySelector('.audit-inside')&&active!==null?'inside':active===trigger()&&active!==null?'trigger':
+        active?.matches('[data-empty-option]')?'empty':active?.matches('.clear-btn')?'clear':'other'
+      return {focus,open:trigger()?.getAttribute('aria-expanded')==='true',
+        opens,closes,calls,updates:[...updates],changes:[...changes],value:value.value,
+        mounted:!!trigger(),destroyed,clearVisible:!!host.querySelector('.clear-btn')}
+    },
+    destroy(){armed=false;destroy();outer.remove();outside.remove();delete window.clearFocusAudit},
+  }
+}
+document.body.dataset.ready='true'
+</script></body></html>

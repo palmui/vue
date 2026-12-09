@@ -571,6 +571,8 @@ export function useSelect<T extends Record<string, unknown> = Record<string, unk
     listboxId,
     activeOptionId,
 
+    captureFocus,
+    getFocusRevision: () => focusRevision,
     toggleDropdown,
     selectOption,
     selectAll,

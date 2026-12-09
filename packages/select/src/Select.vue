@@ -108,13 +108,21 @@ useFormReset(() => triggerEl.value ?? selectEl.value, () => {
     else native.selectedIndex = state.hasSelection.value ? native.options.length - 1 : 0
   },
 })
-function clear(event?: Event): void {
+function clearValue(event: Event | undefined, closeAfter: boolean): void {
   if (props.disabled) return
+  const host = selectEl.value
+  const restoreFocus = state.captureFocus()
+  const revision = state.getFocusRevision()
   const action = event ?? new Event('click')
   if (props.cascade) cascade.clearSelection(action)
   else state.clearSelection(action)
-  triggerEl.value?.focus()
+  if (!host?.isConnected || selectEl.value !== host || state.getFocusRevision() !== revision) return
+  if (closeAfter && state.isOpen.value) {
+    close()
+    restoreFocus(revision + 1, triggerEl.value)
+  } else restoreFocus(revision, triggerEl.value)
 }
+function clear(event?: Event): void { clearValue(event, false) }
 function onFocusOut(event: FocusEvent): void {
   if (event.relatedTarget instanceof Node && !selectEl.value?.contains(event.relatedTarget)) close()
 }
@@ -148,7 +156,7 @@ function onKeyDown(event: KeyboardEvent): void {
   }
   state.handleKeyDown(event)
 }
-function emptySelection(): void { clear(); close() }
+function emptySelection(): void { clearValue(undefined, true) }
 let alignOnOpen = false
 watch(state.highlightedIndex, async (index, _, onCleanup) => {
   if (!typeaheadMode.value || !state.isOpen.value) return
