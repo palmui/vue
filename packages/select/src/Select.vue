@@ -72,6 +72,7 @@ const optionSections = computed(() => {
 const cascade = useSelectCascade(
   toRef(() => props.cascadeOptions), toRef(() => props.modelValue), toRef(() => props.cascadeConfig),
   toRef(() => props.clearable && !props.disabled), emit, state.isOpen, triggerEl as Ref<HTMLElement | null>,
+  state.getFocusRevision,
 )
 const popup = useSelectPopup(() => frameEl.value ?? selectEl.value, state.isOpen, popupEl, () => ({ alignSelected: typeaheadMode.value && props.alignItemWithTrigger, fitContent: typeaheadMode.value, onAnchorHidden: close }))
 const visibleActiveOptionId = computed(() => {
@@ -197,9 +198,11 @@ watch(() => state.virtualScrollData.value.visibleOptions, async () => {
   }
 }, { flush: 'post' })
 function selectCascade(option: CascadeOptionDef, depth: number): void {
-  if (props.disabled) return
+  if (props.disabled || !state.isOpen.value) return
+  const restoreFocus = state.captureFocus()
+  const revision = state.getFocusRevision()
   cascade.toggleOption(option, depth)
-  if (!state.isOpen.value) void nextTick(() => triggerEl.value?.focus())
+  if (!state.isOpen.value) void nextTick(() => restoreFocus(revision + 1, triggerEl.value))
 }
 useClickOutside(selectEl, close)
 watch(() => props.disabled, disabled => { if (disabled) close() })

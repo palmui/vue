@@ -21,8 +21,10 @@ export function useSelectCascade(
   },
   isOpen: Ref<boolean>,
   triggerRef: Ref<HTMLElement | null>,
+  getFocusRevision: () => number,
 ) {
   const expandedPath = ref<SelectValue[]>([])
+  let disposed = false
 
   // #11: O(1) lookup for expanded state
   const expandedSet = computed(() => new Set(expandedPath.value))
@@ -177,7 +179,8 @@ export function useSelectCascade(
   }
 
   const performSelect = (option: CascadeOptionDef) => {
-    if (option.disabled) return
+    if (disposed || option.disabled || !isOpen.value) return
+    const revision = getFocusRevision()
 
     if (isSelected(option.value) && clearable.value) {
       emit('update:modelValue', null)
@@ -187,9 +190,11 @@ export function useSelectCascade(
       emit('change', option.value)
     }
 
-    // Always close after selection (leaf or parent with selectAnyLevel)
-    isOpen.value = false
-    emit('close')
+    // The consumer may already have closed, reopened or unmounted the popup.
+    if (!disposed && isOpen.value && getFocusRevision() === revision) {
+      isOpen.value = false
+      emit('close')
+    }
   }
 
   const clearSelection = (event: Event) => {
@@ -255,6 +260,7 @@ export function useSelectCascade(
 
   // Cleanup reusable measure span
   onBeforeUnmount(() => {
+    disposed = true
     if (measureSpan?.parentNode) {
       measureSpan.parentNode.removeChild(measureSpan)
     }
