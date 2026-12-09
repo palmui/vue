@@ -41,6 +41,11 @@ const rowEntries = computed<{ key: TableRowKey; row: Row }[]>(previous => {
 const contextMenu = useTemplateRef<DropdownMenuControls>('contextMenu')
 const triggerKey = tableRowIdentity
 const menuRows = computed(() => new Map(rowEntries.value.map(entry => [triggerKey(entry.key), entry])))
+// A changed row set, order or menu policy invalidates the previously displayed
+// actions, even when a replacement row retains the same key. Closing also
+// invalidates a selection waiting for the current Vue patch to finish.
+watch([rowEntries, () => rowMenu, () => sort.value?.key, () => sort.value?.direction, () => sortMode, () => locale],
+  () => contextMenu.value?.close(false), { flush: 'pre' })
 
 function groupsForRow(trigger: HTMLElement) {
   const entry = menuRows.value.get(trigger.dataset.tableRowMenuKey ?? '')
@@ -49,7 +54,7 @@ function groupsForRow(trigger: HTMLElement) {
 
 function selectRowAction(item: DropdownMenuItem, trigger: HTMLElement) {
   const entry = menuRows.value.get(trigger.dataset.tableRowMenuKey ?? '')
-  if (entry) emit('row-action', { ...entry, item })
+  if (entry && region.value?.contains(trigger) && trigger.isConnected) emit('row-action', { ...entry, item })
 }
 
 const orderedRows = computed(() => sortTableRows(rowEntries.value, columns, sort.value, sortMode, collator.value))

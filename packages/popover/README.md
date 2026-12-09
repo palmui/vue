@@ -25,7 +25,7 @@ import { vTooltip } from '@palmui/vue-popover';
 ## API overview
 
 - Popover: anchored surface and trigger/content slots.
-- DropdownMenu: grouped actions and menu navigation; vDropdownMenu provides directive integration.
+- DropdownMenu: grouped actions and menu navigation; vDropdownMenu provides directive integration. The `select` event is delivered after closing, restoring owned focus and the pending Vue update. A superseding open/close, unavailable trigger, or changed action cancels it. Dynamic `groupsFor` providers may be called again to validate the selected action.
 - Tooltip and vTooltip: hover/focus descriptions. Directive values accept a string or native tooltip options.
 - Link: styled anchor with optional local preview; preview does not fetch remote page content.
 - useAnchoredPopover and disableLeavingControl: reusable positioning and interaction helpers. linkPreviewLabels provides localized labels.

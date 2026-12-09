@@ -1,8 +1,8 @@
 <script setup lang="ts">
-import { listenOutsideInteraction } from '@palmui/core'
-import { menuItems, focusMenuItem, type MenuNavigationKey } from '@palmui/popover'
+import { activeElementInTree, canRestoreFocus, listenOutsideInteraction } from '@palmui/core'
+import { menuItems, focusMenuItem, restorePopupFocus, type MenuNavigationKey } from '@palmui/popover'
 import { IconChevronDown } from '@tabler/icons-vue'
-import { computed, nextTick, shallowRef, useId, useTemplateRef, watch } from 'vue'
+import { computed, nextTick, onScopeDispose, shallowRef, useId, useTemplateRef, watch } from 'vue'
 import { useAnchoredPopover } from '../useAnchoredPopover.js'
 import { disableLeavingControl } from '../disableLeavingControl.js'
 import type { DropdownMenuControls, DropdownMenuItem, DropdownMenuProps } from './types.js'
@@ -24,6 +24,11 @@ function resolveGroups(element: HTMLElement | null) {
 }
 const visibleGroups = computed(() => resolveGroups(anchor.value))
 let pendingFocus: 'first' | 'last' | undefined
+let revision = 0
+let disposed = false
+const current = (ticket: number) => !disposed && ticket === revision
+const availableTrigger = (element: HTMLElement) => element.isConnected && !element.matches(':disabled, [aria-disabled="true"]')
+onScopeDispose(() => { disposed = true; revision++; pendingFocus = undefined })
 
 function focusableItems() {
   return content.value ? menuItems(content.value) : []
@@ -39,20 +44,34 @@ function focusInitial() {
 }
 
 function openMenu(element: HTMLElement, focus: 'first' | 'last', position: typeof point.value) {
-  if (disabled || element.matches(':disabled, [aria-disabled="true"]') || !element.isConnected || !resolveGroups(element).length) return false
+  if (disposed || disabled || !availableTrigger(element)) return false
+  const ticket = ++revision
+  const available = resolveGroups(element)
+  if (!current(ticket) || disabled || !availableTrigger(element) || !available.length) return false
+  const positioned = anchor.value === element && point.value === position && popup.value?.style.visibility === 'visible'
   pendingFocus = focus
-  if (anchor.value === element && point.value === position && popup.value?.style.visibility === 'visible') focusInitial()
   point.value = position
   anchor.value = element
-  return true
+  // Focus handlers may synchronously close or open another menu. Do not write
+  // the old anchor after moving focus.
+  if (positioned) focusInitial()
+  return !disposed && anchor.value === element
 }
 
 function close(restoreFocus = true) {
+  if (disposed) return
+  const ticket = ++revision
   const triggerElement = anchor.value
+  const panel = popup.value
+  const previous = panel && activeElementInTree(panel)
   pendingFocus = undefined
   anchor.value = null
   point.value = null
-  if (restoreFocus && triggerElement?.isConnected) triggerElement.focus({ preventScroll: true })
+  if (!restoreFocus || !triggerElement || !current(ticket) || !availableTrigger(triggerElement)) return
+  const safe = panel && previous && panel.contains(previous)
+    ? canRestoreFocus(panel, previous)
+    : canRestoreFocus(triggerElement, triggerElement)
+  if (safe) restorePopupFocus(triggerElement)
 }
 
 const controls: DropdownMenuControls = {
@@ -78,25 +97,27 @@ watch([anchor, popup], ([element, panel], _, onCleanup) => {
 }, { flush: 'post' })
 
 watch(() => disabled || !visibleGroups.value.length, unavailable => {
-  if (unavailable) close(false)
+  if (unavailable && anchor.value) close(false)
 })
 watch(() => activation, () => close())
 
 watch(
   () => popup.value && visibleGroups.value.map(group => [group.id, group.items.map(item => [item.id, item.disabled])]),
-  async () => {
+  async (_, __, onCleanup) => {
     const panel = popup.value
     const triggerElement = anchor.value
+    const ticket = revision
     if (!panel) return
-    const tree = panel.getRootNode() as Document | ShadowRoot
-    const previous = tree.activeElement
+    const previous = activeElementInTree(panel)
     if (!previous || !panel.contains(previous)) return
+    let cancelled = false
+    onCleanup(() => { cancelled = true })
 
     // Vue can remove or disable the focused button when it patches the list.
     await nextTick()
-    if (popup.value !== panel || anchor.value !== triggerElement) return
-    const active = tree.activeElement
-    if (active && active !== previous && active !== panel.ownerDocument.body) return
+    if (cancelled || !current(ticket) || popup.value !== panel || anchor.value !== triggerElement ||
+      !canRestoreFocus(panel, previous)) return
+    const active = activeElementInTree(panel)
     const items = focusableItems()
     const target = items.find(item => item === previous) ?? items[0] ?? panel
     if (target !== active) target.focus()
@@ -104,6 +125,7 @@ watch(
 )
 
 function handleMenuKey(event: KeyboardEvent) {
+  if (disposed || !anchor.value || event.defaultPrevented || event.isComposing || event.currentTarget !== popup.value) return
   if (event.key === 'Escape') {
     event.preventDefault()
     event.stopPropagation()
@@ -119,10 +141,27 @@ function handleMenuKey(event: KeyboardEvent) {
   if (content.value) focusMenuItem(content.value, event.key as MenuNavigationKey)
 }
 
-function select(item: DropdownMenuItem) {
+async function select(groupId: string, item: DropdownMenuItem, event: MouseEvent) {
   const triggerElement = anchor.value
-  if (!triggerElement || item.disabled) return
+  const panel = popup.value
+  const button = event.currentTarget as HTMLButtonElement | null
+  const ticket = revision
+  if (disposed || disabled || !triggerElement || !availableTrigger(triggerElement) || item.disabled ||
+    event.defaultPrevented || !panel || !button || !button.isConnected || button.disabled ||
+    !panel.contains(button) || button.closest('[hidden], [inert]')) return
+  if (!visibleGroups.value.some(group => group.id === groupId && group.items.includes(item)) || !current(ticket)) return
+  const descriptor = { ...item }
+  const closing = revision + 1
   close()
+  // Restoring focus can synchronously schedule parent state/prop changes.
+  // Validate the action after Vue has applied them, before emitting it.
+  await nextTick()
+  if (!current(closing) || anchor.value || disabled || !availableTrigger(triggerElement)) return
+  const candidate = resolveGroups(triggerElement).find(group => group.id === groupId)?.items.find(entry => entry.id === descriptor.id)
+  if (!current(closing) || anchor.value || disabled || !availableTrigger(triggerElement) || !candidate || candidate.disabled ||
+    candidate.label !== descriptor.label || candidate.shortcut !== descriptor.shortcut ||
+    candidate.checked !== descriptor.checked || Boolean(candidate.danger) !== Boolean(descriptor.danger) ||
+    candidate.icon !== descriptor.icon) return
   emit('select', item, triggerElement)
 }
 </script>
@@ -173,7 +212,7 @@ function select(item: DropdownMenuItem) {
               tabindex="-1"
               :disabled="item.disabled"
               :data-danger="item.danger || undefined"
-              @click="select(item)"
+              @click="select(group.id, item, $event)"
             >
               <span v-if="item.icon || $slots.icon" class="palm-ui-dropdown-menu__icon" aria-hidden="true">
                 <slot name="icon" :item="item"><component :is="item.icon" v-if="item.icon" :size="16" /></slot>

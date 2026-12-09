@@ -32,7 +32,7 @@ const selected = ref<readonly TableRowKey[]>([]);
 
 Required props: caption, columns, rows, rowKey. Columns define key, label and value, with optional sortValue, sortable, rowHeader and align. Other props configure striped/gridLines/hideCaption, selectable/modifierRowSelection, rowMenu, sortMode (local/manual), bulkActionsPending/bulkActionsOptions, labels, emptyText and locale.
 
-Models: v-model:sort (key and direction, or null) and v-model:selectedKeys (readonly row keys). Selection retains hidden-page keys. Event: row-action({ row, key, item }).
+Models: v-model:sort (key and direction, or null) and v-model:selectedKeys (readonly row keys). Selection retains hidden-page keys. Event: row-action({ row, key, item }). Row menus close when row data, sorting or their menu policy changes; a pending action invalidated by that update is not emitted (including same-key row replacements).
 
 Slots: cell-{key} ({ row, column, value }), header-{key} ({ column }), empty, bulk-actions ({ selectedKeys, visibleSelectedRows, count, pending, clearSelection }).
 

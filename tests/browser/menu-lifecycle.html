@@ -1,0 +1,78 @@
+<!doctype html><html lang="en" data-palm-theme="midnight"><meta charset="utf-8"><title>Vue menu lifecycle contracts</title><body><button id="outside">Outside document</button><script type="module">
+import '@palmui/tokens/palm.css';
+import '@palmui/styles/index.css';
+import '@palmui/popover/styles.css';
+import '@palmui/table/styles.css';
+import {createApp,h,shallowRef,nextTick} from 'vue';
+import {DropdownMenu} from '@palmui/vue-popover';
+import {Table} from '@palmui/vue-table';
+
+window.mountMenuProbe=async({kind,mode,stage,action})=>{
+ const outer=document.createElement('div');
+ outer.style.cssText='position:fixed;left:40px;top:80px;width:500px;display:block';
+ document.body.append(outer);
+ const root=mode==='document'?outer:outer.attachShadow({mode});
+ if(mode!=='document'){
+  for(const style of document.head.querySelectorAll('style'))root.append(style.cloneNode(true));
+ }
+ const layout=document.createElement('style');layout.textContent=':host{display:block;color:inherit}main{min-height:40px}';
+ const host=document.createElement('main');root.append(layout,host);
+ const initial=[{id:'one',items:[{id:'old',label:'Old action'},{id:'other',label:'Other action'}]}];
+ const newer=[{id:'new',items:[{id:'new',label:'New action'}]}];
+ const groups=shallowRef(initial),disabled=shallowRef(false),rows=shallowRef([{id:1,value:'old'},{id:2,value:'other'}]),sort=shallowRef(null),controls=shallowRef(null);
+ const columns=[{key:'value',label:'Value',sortable:true,value:row=>row.value}];
+ const defaultMenu=row=>[{id:'g',items:[{id:row.value,label:'Act '+row.value}]}];
+ const policy=shallowRef(defaultMenu);
+ let armed=false,entered=0,dead=false,app;
+ const events=[];
+ const a=document.createElement('button'),b=document.createElement('button');a.textContent='A';b.textContent='B';
+ if(kind==='menu')root.insertBefore(a,host),root.insertBefore(b,host);
+ function handoff(){
+  if(!armed)return;armed=false;entered++;
+  if(action==='normal')return;
+  if(action==='close')controls.value.close(false);
+  if(action==='switch')controls.value.open(b,'last');
+  if(action==='destroy'){dead=true;app.unmount();}
+  if(action==='remove'){
+   if(kind==='menu')a.remove();
+   else rows.value=[rows.value[1]];
+  }
+  if(action==='disable'){if(stage==='groups')a.disabled=true;else disabled.value=true;}
+  if(action==='replace'){
+   if(kind==='menu')groups.value=newer;
+   else rows.value=[{id:1,value:'new'},rows.value[1]];
+  }
+  if(action==='policy')policy.value=row=>[{id:'g',items:[{id:'updated',label:'Updated '+row.value}]}];
+  if(action==='sort')sort.value={key:'value',direction:'descending'};
+ }
+ const groupsFor=trigger=>{if(stage==='groups'&&trigger===a)handoff();return groups.value;};
+ app=createApp({render:()=>kind==='menu'
+  ?h(DropdownMenu,{ref:controls,trigger:false,groups:groups.value,groupsFor,disabled:disabled.value,onSelect:(item,trigger)=>events.push([item.id,trigger.textContent])})
+  :h(Table,{caption:'Records',rows:rows.value,columns,rowKey:row=>row.id,rowMenu:policy.value,sort:sort.value,'onUpdate:sort':v=>sort.value=v,onRowAction:({row,item})=>events.push([row.id,row.value,item.id])})
+ });
+ app.mount(host);await nextTick();
+ const row=()=>host.querySelector('tbody tr[data-table-row-key="number:1"]');
+ const panel=()=>host.querySelector('[role=menu]:not([inert])');
+ const active=()=>root.getRootNode().activeElement;
+ const focused=()=> (mode==='document'?document:root).activeElement;
+ const trigger=()=>kind==='menu'?a:row();
+ const open=()=>{
+  const el=trigger();
+  if(!el)return null;
+  if(kind==='menu')return controls.value.openAt(el,{x:80,y:120});
+  el.focus();el.dispatchEvent(new KeyboardEvent('keydown',{key:'F10',shiftKey:true,bubbles:true,cancelable:true}));
+  return null;
+ };
+ const read=()=>({entered,events:events.slice(),open:Boolean(panel()&&panel().matches(':popover-open')&&panel().style.visibility==='visible'),
+  items:panel()?[...panel().querySelectorAll('[role=menuitem]')].map(e=>e.textContent):[],
+  focus:focused()?.textContent??null,anchor:kind==='menu'&&!dead?(controls.value.isOpenFor(a)?'A':controls.value.isOpenFor(b)?'B':null):null,
+  rows:kind==='table'?[...host.querySelectorAll('tbody tr[data-table-row-key]')].map(e=>e.lastElementChild.textContent):null,
+  expanded:kind==='table'?row()?.getAttribute('aria-expanded')??null:null,dead});
+ window.probe={open,read,arm:()=>{armed=true;},
+  select:()=>{const el=trigger(),item=panel()?.querySelector('[role=menuitem]');if(!el||!item)throw Error('Missing open action');el.addEventListener('focus',handoff,{once:true});armed=true;item.click();},
+  stale:()=>{const item=panel()?.querySelector('[role=menuitem]');if(!item)throw Error('Missing open action');armed=true;handoff();item.click();},
+  destroy:()=>{if(!dead){dead=true;app.unmount();}outer.remove();delete window.probe;}
+ };
+};
+document.body.dataset.ready='true';
+</script></body></html>
