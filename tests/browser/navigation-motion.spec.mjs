@@ -1,15 +1,39 @@
 import {test,expect} from './coverage-fixture.mjs'
 test.beforeEach(async({page})=>{await page.goto('/tests/browser/navigation-motion.html');await expect(page.locator('body')).toHaveAttribute('data-ready','true')})
-test('Vue tabs use shared motion and restore focus after changing focused content',async({page})=>{
+test('Vue tabs animate selected content and settle when reduced motion changes',async({page})=>{
  await page.emulateMedia({reducedMotion:'no-preference'})
- const history=page.getByRole('tab',{name:'History'})
+ const general=page.getByRole('tab',{name:'General'}),history=page.getByRole('tab',{name:'History'})
+ const panel=page.getByRole('tabpanel'),content=panel.locator('.palm-ui-tabs__content')
+ const motion=()=>content.evaluate(el=>{
+  const style=getComputedStyle(el),matrix=new DOMMatrixReadOnly(style.transform==='none'?undefined:style.transform)
+  return {opacity:Number(style.opacity),offset:matrix.m41,active:el.getAnimations().some(animation=>animation.playState==='running'||animation.pending)}
+ })
+ const settled={opacity:1,offset:0,active:false}
+ await expect(general).toHaveAttribute('aria-selected','true')
+ await expect(panel).toHaveAccessibleName('General')
+ await expect.poll(motion).toEqual(settled)
  await page.getByRole('textbox',{name:'Field a'}).focus()
  await page.evaluate(()=>api.setTab('b'))
  await expect(history).toBeFocused()
- const panel=page.getByRole('tabpanel')
- await expect.poll(()=>panel.evaluate(el=>el.getAnimations({subtree:true}).some(a=>a.id==='palm-ui-tabs-content'))).toBe(true)
+ await expect(history).toHaveAttribute('aria-selected','true')
+ await expect(general).toHaveAttribute('aria-selected','false')
+ await expect(panel).toHaveAccessibleName('History')
+ await expect(panel.getByRole('textbox',{name:'Field b'})).toBeVisible()
+ await expect(panel.getByRole('textbox',{name:'Field a'})).toHaveCount(0)
+ // A named animation alone cannot prove that the rendered content moves or fades.
+ await expect.poll(async()=>{
+  const state=await motion()
+  return state.active&&state.opacity<0.99&&state.opacity>=0&&state.offset>0
+ }).toBe(true)
  await page.emulateMedia({reducedMotion:'reduce'})
+ await expect.poll(motion).toEqual(settled)
  await expect(panel).not.toHaveAttribute('data-animating')
+ await expect(history).toBeFocused()
+ await general.click()
+ await expect(panel).toHaveAccessibleName('General')
+ await expect(panel.getByRole('textbox',{name:'Field a'})).toBeVisible()
+ await expect(general).toHaveAttribute('aria-selected','true')
+ await expect.poll(motion).toEqual(settled)
 })
 test('Vue pagination shares rolling counter lifecycle and preserves the live region',async({page})=>{
  await page.emulateMedia({reducedMotion:'no-preference'})
