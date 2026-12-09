@@ -1,0 +1,27 @@
+import {test,expect} from '@playwright/test';
+test.use({timezoneId:'Pacific/Apia'});
+test('Vue booking navigates across an absent civil day and confirms the selected date',async({page})=>{
+  await page.goto('/tests/browser/booking-week.html');
+  await expect(page.locator('body')).toHaveAttribute('data-ready','true');
+  const previous=page.getByRole('button',{name:'Previous week'}),next=page.getByRole('button',{name:'Next week'});
+  const dates=page.locator('.palm-ui-appointment-booking__days');
+  await expect(previous).toBeDisabled();
+  await next.click();
+  await expect(dates.getByRole('button')).toHaveCount(6);
+  await expect(dates.getByRole('button',{name:/December 30, 2011/})).toHaveCount(0);
+  await expect(dates.getByRole('button',{name:/January 6, 2012/})).toHaveCount(0);
+  await expect(dates.getByRole('button',{name:/December 31, 2011/})).toBeEnabled();
+  await next.click();
+  await expect(next).toBeDisabled();
+  await expect(dates.getByRole('button',{name:/January 6, 2012/})).toBeEnabled();
+  await previous.click();
+  await dates.getByRole('button',{name:/December 31, 2011/}).click();
+  await page.getByRole('radio',{name:'09:00'}).check();
+  await page.getByRole('button',{name:'Confirm appointment'}).click();
+  expect(await page.evaluate(()=>window.api.requests)).toEqual([{date:'2011-12-31',slot:{id:'slot',label:'09:00'},timeZone:'Pacific/Apia'}]);
+  await previous.click();
+  await expect(previous).toBeDisabled();
+  await page.evaluate(()=>window.api.update('2011-12-29',6));
+  await expect(dates.getByRole('button')).toHaveCount(6);
+  await expect(dates.getByRole('button',{name:/December 29, 2011/})).toHaveAttribute('aria-pressed','true');
+});

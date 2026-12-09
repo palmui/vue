@@ -1,7 +1,7 @@
 <script setup lang="ts">
 import { computed, shallowRef, watch } from 'vue'
 import { IconChevronLeft, IconChevronRight } from '@tabler/icons-vue'
-import { createBookingIndex, bookingWeek, bookingWeekDates, parseCivilDate as parse, formatCivilDate as key, shiftCivilDate as addDays, startOfCivilWeek, normalizeWeekStart, selectedTimeSlot, bookingLabels, selectBookingDate, selectBookingTime, bookingRequest } from '@palmui/booking'
+import { createBookingIndex, bookingWeek, bookingWeekDates, bookingWeekBounds, shiftBookingWeek, parseCivilDate as parse, formatCivilDate as key, normalizeWeekStart, selectedTimeSlot, bookingLabels, selectBookingDate, selectBookingTime, bookingRequest } from '@palmui/booking'
 import { Button, IconButton } from '@palmui/vue-primitives'
 import { DatePicker, type DatePickerOptions } from '@palmui/vue-date-picker'
 import TimeSlotPicker from './TimeSlotPicker.vue'
@@ -23,14 +23,12 @@ const last = computed(() => index.value.last)
 const enabled = computed(() => index.value.enabled)
 const date = computed(() => parse(model.value?.date))
 const baseline = computed(() => date.value ?? parse(initialDate) ?? first.value)
-const startOfWeek = (date: Date) => startOfCivilWeek(date, startDay.value)
 const week = shallowRef<Date>()
 watch([baseline, () => view.value, startDay, index], () => {
   week.value = bookingWeek(index.value, model.value, initialDate, startDay.value)
 }, { immediate: true })
-const weekDays = computed(() => bookingWeekDates(week.value).map(day => day.date))
-const prevWeek = computed(() => !!(week.value && first.value && week.value > startOfWeek(first.value)))
-const nextWeek = computed(() => !!(week.value && last.value && week.value < startOfWeek(last.value)))
+const weekDays = computed(() => bookingWeekDates(week.value, startDay.value).map(day => day.date))
+const weekBounds = computed(() => bookingWeekBounds(index.value, week.value, startDay.value))
 const slots = computed(() => index.value.byDate.get(model.value?.date ?? '') ?? [])
 const chosen = computed(() => selectedTimeSlot(slots.value, model.value?.slotId))
 const locked = computed(() => disabled || pending)
@@ -38,9 +36,10 @@ const copy = computed(() => bookingLabels(locale, labels))
 const shortDay = computed(() => new Intl.DateTimeFormat(locale, { weekday: 'short' }))
 const fullDate = computed(() => new Intl.DateTimeFormat(locale, { weekday: 'long', day: 'numeric', month: 'long', year: 'numeric' }))
 const weekRange = computed(() => {
-  if (!week.value) return ''
+  const firstDay = weekDays.value[0], lastDay = weekDays.value.at(-1)
+  if (!firstDay || !lastDay) return ''
   return new Intl.DateTimeFormat(locale, { day: 'numeric', month: 'short', year: 'numeric' })
-    .formatRange(week.value, addDays(week.value, 6))
+    .formatRange(firstDay, lastDay)
 })
 const calendarOptions = computed<DatePickerOptions>(() => {
   const dates = enabled.value
@@ -52,6 +51,10 @@ const calendarOptions = computed<DatePickerOptions>(() => {
   }
 })
 
+function navigate(direction: -1 | 1): void {
+  if (!week.value || locked.value || !(direction < 0 ? weekBounds.value.previous : weekBounds.value.next)) return
+  week.value = shiftBookingWeek(week.value, direction, startDay.value)
+}
 function selectDate(value: Date | null | undefined): void {
   if (!value) return
   const next = selectBookingDate(index.value, model.value, key(value), locked.value)
@@ -75,11 +78,11 @@ function confirm(): void {
         <DatePicker v-if="view === 'month'" :model-value="date ?? null" :options="calendarOptions" @update:model-value="selectDate" />
         <template v-else-if="week">
           <div class="palm-ui-appointment-booking__week-nav">
-            <IconButton :label="copy.previousWeek" :disabled="locked || !prevWeek" size="sm" @click="week = addDays(week, -7)">
+            <IconButton :label="copy.previousWeek" :disabled="locked || !weekBounds.previous" size="sm" @click="navigate(-1)">
               <IconChevronLeft :size="18" />
             </IconButton>
             <span aria-live="polite">{{ weekRange }}</span>
-            <IconButton :label="copy.nextWeek" :disabled="locked || !nextWeek" size="sm" @click="week = addDays(week, 7)">
+            <IconButton :label="copy.nextWeek" :disabled="locked || !weekBounds.next" size="sm" @click="navigate(1)">
               <IconChevronRight :size="18" />
             </IconButton>
           </div>

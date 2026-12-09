@@ -124,7 +124,7 @@ jobs:
       - uses: actions/checkout@11bd71901bbe5b1630ceea73d27597364c9af683
         with:
           repository: palmui/booking
-          ref: fd0c0711e57e4f11731962c2417ecf5f920388d6
+          ref: 5af130e6a525d4beac85bc88015abf07fa478803
           path: .dependencies/booking
           persist-credentials: false
       - uses: actions/checkout@11bd71901bbe5b1630ceea73d27597364c9af683
