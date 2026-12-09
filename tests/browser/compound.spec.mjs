@@ -122,24 +122,58 @@ test('OTP handles Gecko terminal IME input without duplicate model updates or fo
  expect(await page.evaluate(()=>window.api.values().otp)).toBe('1234');
 });
 
-test('Vue form resets preserve newer controlled models and numeric and tag drafts',async({page})=>{
- const result=await page.evaluate(async()=>{
-   const form=document.querySelector('#form'),tick=()=>new Promise(resolve=>setTimeout(resolve,40));
-   const read=()=>{const data=new FormData(form);return {email:data.get('email'),phone:data.get('phone'),otp:data.get('otp'),password:data.get('password'),tags:data.getAll('tags'),number:data.get('number'),amount:data.get('amount'),text:data.get('text')}};
-   form.reset();window.api.setAll();await tick();const afterUpdate=read();
-   form.reset();await tick();const baseline=read();
-   form.addEventListener('reset',()=>window.api.setAll(),{once:true});
-   form.reset();await tick();const duringReset=read();
-   form.reset();
-   const number=form.querySelector('input[name=number]'),tag=form.querySelector('.palm-ui-tag-input__draft');
-   number.value='broken';number.dispatchEvent(new InputEvent('input',{bubbles:true}));
-   tag.value='draft';tag.dispatchEvent(new InputEvent('input',{bubbles:true}));
-   await tick();const drafts={number:number.value,tag:tag.value};
-   return {afterUpdate,baseline,duringReset,drafts};
+test('Vue form reset respects newer model updates and preserves newer uncommitted drafts',async({page})=>{
+ const baseline={email:'',phone:'',otp:'',password:'',tags:['Café'],number:1,amount:12.5,text:'1234'};
+ const changed={email:'Case@example.com',phone:'+14155552671',otp:'1234',password:'new-password',tags:['Other'],number:3,amount:42.25,text:'11223344'};
+ const submitted=model=>({...model,number:String(model.number),amount:String(model.amount)});
+ const read=()=>page.evaluate(()=>{
+  const form=document.querySelector('#form'),data=new FormData(form);
+  const number=form.querySelector('input[name=number]'),tag=form.querySelector('.palm-ui-tag-input__draft');
+  return {model:window.api.values(),form:{email:data.get('email'),phone:data.get('phone'),otp:data.get('otp'),password:data.get('password'),tags:data.getAll('tags'),number:data.get('number'),amount:data.get('amount'),text:data.get('text')},
+   draft:{number:number.value,tag:tag.value,numericError:number.validity.customError}};
  });
- const expected={email:'Case@example.com',phone:'+14155552671',otp:'1234',password:'new-password',tags:['Other'],number:'3',amount:'42.25',text:'11223344'};
- expect(result.afterUpdate).toEqual(expected);
- expect(result.duringReset).toEqual(expected);
- expect(result.baseline).toEqual({email:'',phone:'',otp:'',password:'',tags:['Café'],number:'1',amount:'12.5',text:'1234'});
- expect(result.drafts).toEqual({number:'broken',tag:'draft'});
+ const expected=model=>({model,form:submitted(model),draft:{number:String(model.number),tag:'',numericError:false}});
+ // Allow the native reset event/default action and already queued tasks to
+ // complete; assertions then wait for the public form state, not a fixed sleep.
+ const settle=()=>page.evaluate(async()=>{
+  await new Promise(resolve=>setTimeout(resolve,0));
+  await new Promise(resolve=>requestAnimationFrame(()=>requestAnimationFrame(resolve)));
+ });
+ const verify=async state=>{await settle();await expect.poll(read).toEqual(state)};
+ await verify(expected(baseline));
+ await page.evaluate(()=>window.api.setAll());
+ await verify(expected(changed));
+ await page.evaluate(()=>document.querySelector('#form').reset());
+ await verify(expected(baseline));
+ // Keep these actions in the same browser task to exercise the reset race.
+ await page.evaluate(()=>{document.querySelector('#form').reset();window.api.setAll()});
+ await verify(expected(changed));
+ await page.evaluate(()=>document.querySelector('#form').reset());
+ await verify(expected(baseline));
+ await page.evaluate(()=>{
+  const form=document.querySelector('#form');
+  form.addEventListener('reset',()=>window.api.setAll(),{once:true});
+  form.reset();
+ });
+ await verify(expected(changed));
+ await page.evaluate(()=>{
+  const form=document.querySelector('#form');
+  form.addEventListener('reset',event=>event.preventDefault(),{once:true});
+  form.reset();
+ });
+ await verify(expected(changed));
+ // Establish a real successful reset before simulating input events that
+ // arrive after a subsequent reset's native action but before reconciliation.
+ await page.evaluate(()=>document.querySelector('#form').reset());
+ await verify(expected(baseline));
+ await page.evaluate(()=>{
+  const form=document.querySelector('#form');
+  form.reset();
+  const number=form.querySelector('input[name=number]'),tag=form.querySelector('.palm-ui-tag-input__draft');
+  number.value='broken';number.dispatchEvent(new InputEvent('input',{bubbles:true}));
+  tag.value='draft';tag.dispatchEvent(new InputEvent('input',{bubbles:true}));
+ });
+ await verify({model:baseline,form:{...submitted(baseline),number:'broken'},draft:{number:'broken',tag:'draft',numericError:true}});
+ await page.evaluate(()=>document.querySelector('#form').reset());
+ await verify(expected(baseline));
 });

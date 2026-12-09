@@ -18,6 +18,6 @@ const app=createApp({setup:()=>()=>h('form',{id:'form',style:'display:grid;gap:2
  h(NumberInput,{name:'number',modelValue:number.value,'onUpdate:modelValue':v=>number.value=v}),
  h(CurrencyInput,{name:'amount',currency:'USD',locale:'en-US',modelValue:amount.value,'onUpdate:modelValue':v=>amount.value=v}),
  h(PasswordInput,{label:'Password',name:'password',modelValue:password.value,'onUpdate:modelValue':v=>password.value=v,onStrengthChange:state=>scores.push(state)}),
-])});app.mount('#app');window.api={completed,scores,rejections,otpUpdates,emailUpdates,tagUpdates,setOtp:value=>{otp.value=value},setAll:()=>{email.value='Case@example.com';phone.value='+14155552671';otp.value='1234';password.value='new-password';tags.value=['Other'];number.value=3;amount.value=42.25;text.value='11223344'},values:()=>({email:email.value,phone:phone.value,otp:otp.value,password:password.value,tags:tags.value}),destroy:()=>app.unmount()};
+])});app.mount('#app');window.api={completed,scores,rejections,otpUpdates,emailUpdates,tagUpdates,setOtp:value=>{otp.value=value},setAll:()=>{email.value='Case@example.com';phone.value='+14155552671';otp.value='1234';password.value='new-password';tags.value=['Other'];number.value=3;amount.value=42.25;text.value='11223344'},values:()=>({email:email.value,phone:phone.value,otp:otp.value,password:password.value,tags:tags.value,number:number.value,amount:amount.value,text:text.value}),destroy:()=>app.unmount()};
 document.body.dataset.ready='true';
 </script></body></html>
