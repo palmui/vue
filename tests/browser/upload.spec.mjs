@@ -40,6 +40,55 @@ test('dropzone auto-uploads and images reject non-image content even with a file
  await page.evaluate(()=>window.api.destroy());expect(await page.evaluate(()=>window.api.tasks[0].ctx.signal.aborted)).toBe(true);
 });
 
+test('dropzone queues actual dropped files, advances the transport and suppresses late callbacks after unmount',async({page})=>{
+ const drop=page.getByRole('group',{name:'Drop files'});
+ const surface=drop.locator('.palm-ui-file-upload__dropzone');
+ const transfer=await page.evaluateHandle(()=>{
+  const data=new DataTransfer();
+  for(const name of ['first.txt','second.txt','third.txt','fourth.txt'])data.items.add(new File([name],name,{type:'text/plain'}));
+  return data;
+ });
+ const requests=()=>page.evaluate(()=>window.api.tasks.map(task=>({name:task.file.name,aborted:task.ctx.signal.aborted})));
+ const events=()=>page.evaluate(()=>window.api.events);
+ const active=name=>({name,aborted:false}),aborted=name=>({name,aborted:true});
+ const row=name=>drop.locator('[data-upload-id]').filter({has:page.getByText(name,{exact:true})});
+ try{
+  // Exercise the browser drag-and-drop event boundary rather than a second file-picker path.
+  const dispatched=await surface.evaluate((el,dataTransfer)=>{
+   const send=type=>!el.dispatchEvent(new DragEvent(type,{bubbles:true,cancelable:true,dataTransfer}));
+   return {enter:send('dragenter'),over:send('dragover'),drop:send('drop')};
+  },transfer);
+  expect(dispatched).toEqual({enter:true,over:true,drop:true});
+  await expect(drop.locator('[data-upload-id] .palm-ui-file-upload__filename')).toHaveText(['first.txt','second.txt','third.txt','fourth.txt']);
+  await expect.poll(requests).toEqual([active('first.txt'),active('second.txt')]);
+  await expect(row('first.txt').getByRole('progressbar')).toBeVisible();
+  await expect(row('second.txt').getByRole('progressbar')).toBeVisible();
+  await expect(row('third.txt').getByRole('progressbar')).toHaveCount(0);
+  await expect(row('fourth.txt').getByRole('progressbar')).toHaveCount(0);
+  await page.evaluate(()=>window.api.tasks[0].resolve('first-response'));
+  await expect.poll(events).toEqual([['success','first.txt','first-response']]);
+  await expect.poll(requests).toEqual([active('first.txt'),active('second.txt'),active('third.txt')]);
+  await expect(row('first.txt').getByRole('status')).toHaveText('Загружен');
+  await expect(row('third.txt').getByRole('progressbar')).toBeVisible();
+  await expect(row('fourth.txt').getByRole('progressbar')).toHaveCount(0);
+  await page.evaluate(()=>window.api.destroy());
+  await expect(drop).toHaveCount(0);
+  expect(await requests()).toEqual([active('first.txt'),aborted('second.txt'),aborted('third.txt')]);
+  // A transport is allowed to ignore AbortSignal. Neither outcome nor progress
+  // from retired work may emit events or start the fourth queued request.
+  await page.evaluate(async()=>{
+   window.api.tasks[1].ctx.onProgress(90);
+   window.api.tasks[2].ctx.onProgress(80);
+   window.api.tasks[1].resolve('retired-success');
+   window.api.tasks[2].reject(new Error('retired-error'));
+   await new Promise(resolve=>setTimeout(resolve,0));
+   await new Promise(resolve=>requestAnimationFrame(()=>requestAnimationFrame(resolve)));
+  });
+  expect(await requests()).toEqual([active('first.txt'),aborted('second.txt'),aborted('third.txt')]);
+  expect(await events()).toEqual([['success','first.txt','first-response']]);
+ }finally{await transfer.dispose();}
+});
+
 test('image preview releases broken URLs immediately and valid URLs on removal or unmount',async({page})=>{
  const images=page.getByRole('group',{name:'Pictures'});
  const png='iVBORw0KGgoAAAANSUhEUgAAAAIAAAACCAIAAAD91JpzAAAAFklEQVR4nGP8z8DAwMDAxMDAwMDAAAANHQEDasKb6QAAAABJRU5ErkJggg==';
