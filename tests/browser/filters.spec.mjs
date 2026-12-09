@@ -30,6 +30,10 @@ test('apply mode keeps reset changes in draft until explicit confirmation',async
  const clear=page.getByRole('button',{name:'Clear',exact:true}),popup=page.locator('.palm-ui-data-filters__popup');
  await clear.click();await expect(popup).toBeVisible();
  expect(await read()).toEqual({model,events:[]});
+ // Establish focus inside the actual top-layer surface before sending Escape.
+ // Visibility can precede the positioner's deferred initial focus handoff.
+ const cancel=popup.getByRole('button',{name:'Cancel',exact:true});
+ await cancel.focus();await expect(cancel).toBeFocused();
  await page.keyboard.press('Escape');
  await expect(popup).toHaveCount(0);
  await expect(page.locator('.palm-ui-data-filters__chip-edit')).toHaveCount(1);
