@@ -31,18 +31,32 @@ test('virtual select exposes only mounted active descendants and updated filtere
  expect(active).toBeTruthy();
  await expect(trigger).toHaveAttribute('aria-activedescendant',active);
  await expect(search).toHaveAttribute('aria-activedescendant',active);
+ expect(await first.evaluate(el=>el.getRootNode().getElementById(el.id)===el)).toBe(true);
+ const original=await first.elementHandle();
+ try{
  await expect.poll(()=>list.evaluate(el=>el.scrollHeight-el.clientHeight)).toBeGreaterThan(1000);
  await list.evaluate(el=>{el.scrollTop=el.scrollHeight;el.dispatchEvent(new Event('scroll'))});
  await expect(first).toHaveCount(0);
+ expect(await original.evaluate(el=>el.isConnected)).toBe(false);
  await expect(trigger).not.toHaveAttribute('aria-activedescendant');
  await expect(search).not.toHaveAttribute('aria-activedescendant');
  await search.fill('Row 00');
- await expect(list.getByRole('option')).toHaveCount(10);
- await expect(first).toHaveAttribute('aria-setsize','10');
+ await expect(list.getByRole('option')).toHaveText(Array.from({length:10},(_,i)=>'Row 00'+i));
+ const metadata=await list.getByRole('option').evaluateAll(nodes=>nodes.map(el=>({position:el.getAttribute('aria-posinset'),size:el.getAttribute('aria-setsize'),id:el.id,local:el.getRootNode().getElementById(el.id)===el})));
+ expect(metadata.map(({position,size,local})=>[position,size,local])).toEqual(Array.from({length:10},(_,i)=>[String(i+1),'10',true]));
+ expect(new Set(metadata.map(row=>row.id)).size).toBe(10);
  await search.press('ArrowDown');
  await expect(search).toHaveAttribute('aria-activedescendant',await first.getAttribute('id'));
- await search.press('Escape');
- await expect(trigger).not.toHaveAttribute('aria-activedescendant');
+ const current=await first.elementHandle();
+ try{
+  expect(await current.evaluate((el,old)=>el!==old,original)).toBe(true);
+  await search.press('Escape');
+  await expect(trigger).not.toHaveAttribute('aria-activedescendant');
+  await expect(trigger).toBeFocused();
+  await expect(list).toHaveCount(0);
+  expect(await current.evaluate(el=>el.isConnected)).toBe(false);
+ }finally{await current.dispose();}
+ }finally{await original.dispose();}
 });
 
 test('select respects canceled and modified keyboard events in the search field',async({page})=>{
@@ -98,15 +112,21 @@ test('Vue virtual list keeps its rendered window and scroll when option labels r
  await list.evaluate(el=>{el.scrollTop=1600;el.dispatchEvent(new Event('scroll'))});
  const first=list.locator('[data-option-index]').first();
  await expect.poll(async()=>Number(await first.getAttribute('data-option-index'))).toBeGreaterThan(10);
- const before=await list.evaluate(el=>({top:el.scrollTop,first:Number(el.querySelector('[data-option-index]').dataset.optionIndex)}));
+ const original=await list.evaluateHandle(el=>new Map([...el.querySelectorAll('[data-option-index]')].map(row=>[row.dataset.optionIndex,row])));
+ const read=()=>list.evaluate(el=>({top:el.scrollTop,first:Number(el.querySelector('[data-option-index]').dataset.optionIndex),keys:[...el.querySelectorAll('[data-option-index]')].map(row=>row.dataset.optionIndex)}));
+ const before=await read();
+ try{
  await page.evaluate(()=>window.api.refreshVirtual());
  await expect(first).toHaveText('Updated '+String(before.first).padStart(3,'0'));
- await expect.poll(()=>list.evaluate(el=>({top:el.scrollTop,first:Number(el.querySelector('[data-option-index]').dataset.optionIndex)}))).toEqual(before);
+ await expect.poll(read).toEqual(before);
+ expect(await list.evaluate((el,initial)=>[...el.querySelectorAll('[data-option-index]')].every(row=>initial.get(row.dataset.optionIndex)===row),original)).toBe(true);
  await search.fill('Updated 000');
  await expect(list.getByRole('option')).toHaveCount(1);
  await expect.poll(()=>list.evaluate(el=>el.scrollTop)).toBe(0);
  await search.press('ArrowDown');await search.press('Enter');
  await expect(trigger).toContainText('Updated 000');
+ expect(await original.evaluate(nodes=>[...nodes.values()].every(row=>!row.isConnected))).toBe(true);
+ }finally{await original.dispose();}
 });
 
 test('Vue nullable virtual typeahead includes the empty row in geometry and accessible set positions',async({page})=>{
@@ -124,8 +144,18 @@ test('Vue nullable virtual typeahead includes the empty row in geometry and acce
  const last=list.getByRole('option',{name:'Scale 9999',exact:true});
  await expect(last).toBeFocused();
  await expect(last).toHaveAttribute('aria-posinset','10001');
+ await expect(last).toHaveAttribute('aria-setsize','10001');
  await expect(trigger).toHaveAttribute('aria-activedescendant',await last.getAttribute('id'));
- expect(await list.getByRole('option').count()).toBeLessThan(80);
+ const windowState=await list.evaluate(el=>{
+  const rows=[...el.querySelectorAll('[role=option]')];
+  return {count:rows.length,positions:rows.map(row=>Number(row.getAttribute('aria-posinset'))),ids:rows.map(row=>row.id),scroll:el.scrollTop,extent:el.scrollHeight,viewport:el.clientHeight};
+ });
+ expect(windowState.count).toBeGreaterThan(0);expect(windowState.count).toBeLessThan(80);
+ expect(windowState.scroll).toBeGreaterThan(100000);
+ expect(windowState.extent-windowState.scroll-windowState.viewport).toBeLessThanOrEqual(1);
+ expect(new Set(windowState.ids).size).toBe(windowState.count);
+ expect(windowState.positions.at(-1)).toBe(10001);
+ expect(windowState.positions.every((pos,i)=>i===0||pos===windowState.positions[i-1]+1)).toBe(true);
  await page.keyboard.press('ArrowUp');
  await expect(list.getByRole('option',{name:'Scale 9998',exact:true})).toBeFocused();
  await page.keyboard.press('Enter');
@@ -140,6 +170,8 @@ test('Vue select removes fixed virtual row heights when virtualization is disabl
  await trigger.click();
  const first=list.getByRole('option',{name:'Scale 0',exact:true});
  await expect.poll(()=>first.evaluate(el=>el.style.height)).not.toBe('');
+ const original=await first.elementHandle();
+ try{
  await page.evaluate(()=>window.api.setNullableVirtual(false));
  await expect(list.getByRole('option')).toHaveCount(101);
  await expect.poll(()=>first.evaluate(el=>el.style.height)).toBe('');
@@ -147,6 +179,11 @@ test('Vue select removes fixed virtual row heights when virtualization is disabl
  await page.evaluate(()=>window.api.setNullableVirtual(true));
  await expect.poll(()=>list.getByRole('option').count()).toBeLessThan(80);
  await expect.poll(()=>first.evaluate(el=>el.style.height)).not.toBe('');
+ await expect(first).toHaveAttribute('aria-posinset','2');
+ await page.keyboard.press('Escape');
+ await expect(list).toHaveCount(0);
+ expect(await original.evaluate(node=>node.isConnected)).toBe(false);
+ }finally{await original.dispose();}
 });
 
 for(const variant of ['default','typeahead']){
