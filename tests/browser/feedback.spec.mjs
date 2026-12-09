@@ -1,4 +1,4 @@
-import {test,expect} from '@playwright/test';
+import {test,expect} from './coverage-fixture.mjs';
 test('feedback uses shared progress timing, checklist completion, timeline expansion and consent',async({page})=>{
  await page.goto('/tests/browser/feedback.html');await expect(page.locator('body')).toHaveAttribute('data-ready','true');
  const route=page.locator('.palm-ui-route-progress');await expect(route.getByRole('progressbar')).toHaveCount(0);

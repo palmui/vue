@@ -1,4 +1,4 @@
-import {test,expect} from '@playwright/test';
+import {test,expect} from './coverage-fixture.mjs';
 test.beforeEach(async({page})=>{await page.goto('/tests/browser/link-profile.html');await expect(page.locator('body')).toHaveAttribute('data-ready','true');});
 test('Vue link uses shared URL isolation and dismisses keyboard preview',async({page})=>{
  const anchor=page.getByRole('link',{name:'Documentation'}),popup=page.getByRole('group',{name:'Preview'});

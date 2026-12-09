@@ -1,4 +1,4 @@
-import {test,expect} from '@playwright/test';
+import {test,expect} from './coverage-fixture.mjs';
 test('Vue table sorts and retains hidden-page keys through visible select-all',async({page})=>{
  await page.goto('/tests/browser/table.html');await expect(page.locator('body')).toHaveAttribute('data-ready','true');
  const header=page.getByRole('button',{name:'Value'}),cells=page.locator('tbody tr td:last-child');

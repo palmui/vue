@@ -1,4 +1,4 @@
-import {test,expect} from '@playwright/test';
+import {test,expect} from './coverage-fixture.mjs';
 test.beforeEach(async({page})=>{await page.goto('/tests/browser/compound.html');await expect(page.locator('body')).toHaveAttribute('data-ready','true');});
 test('compound forms use shared email suggestions and OTP normalization',async({page})=>{
  const email=page.locator('.palm-ui-email-input__text');await email.fill('Case@ex');

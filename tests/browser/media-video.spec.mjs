@@ -1,4 +1,4 @@
-import { test, expect } from '@playwright/test'
+import { test, expect } from './coverage-fixture.mjs'
 
 test.beforeEach(async({page})=>{
   await page.route('**/*.mp4*', route=>route.fulfill({status:404,body:''}))

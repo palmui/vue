@@ -1,4 +1,4 @@
-import {test,expect} from '@playwright/test';
+import {test,expect} from './coverage-fixture.mjs';
 test('Vue poll preserves controlled voting and focuses exact results',async({page})=>{
   await page.goto('/tests/browser/poll.html');await expect(page.locator('body')).toHaveAttribute('data-ready','true');
   const one=page.getByRole('button',{name:'One',exact:true});await one.focus();

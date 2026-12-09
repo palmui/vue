@@ -1,4 +1,4 @@
-import {test,expect} from '@playwright/test';
+import {test,expect} from './coverage-fixture.mjs';
 test.beforeEach(async({page})=>{await page.goto('/tests/browser/upload.html');await expect(page.locator('body')).toHaveAttribute('data-ready','true');});
 test('Vue upload uses controlled selection, rejects file type, cancels and retries without stale progress',async({page})=>{
  const field=page.getByRole('group',{name:'Documents'}),input=field.locator('input[type=file]');

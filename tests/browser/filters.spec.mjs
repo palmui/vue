@@ -1,4 +1,4 @@
-import {test,expect} from '@playwright/test';
+import {test,expect} from './coverage-fixture.mjs';
 test.beforeEach(async({page})=>{await page.goto('/tests/browser/filters.html');await expect(page.locator('body')).toHaveAttribute('data-ready','true');});
 test('Vue filter calendar retains a partial range until the second date and commits ISO keys',async({page})=>{
  await page.getByRole('button',{name:'Add',exact:true}).click();

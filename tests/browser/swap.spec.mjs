@@ -1,4 +1,4 @@
-import {test,expect} from '@playwright/test';
+import {test,expect} from './coverage-fixture.mjs';
 test('Vue SwapPanel preserves keyed field values and focus after external reorder',async({page})=>{
   await page.goto('/tests/browser/swap.html');await expect(page.locator('body')).toHaveAttribute('data-ready','true');
   const second=page.getByRole('textbox',{name:'Second'}),button=page.getByRole('button',{name:'Swap'});

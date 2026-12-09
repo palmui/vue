@@ -1,4 +1,4 @@
-import {test,expect} from '@playwright/test';
+import {test,expect} from './coverage-fixture.mjs';
 const scenarios=[
  ['accept',{proposals:[['outer.txt']],requests:['outer.txt'],errors:['bad.png'],model:['outer.txt']}],
  ['reject',{proposals:[['outer.txt']],requests:[],errors:['bad.png'],model:[]}],

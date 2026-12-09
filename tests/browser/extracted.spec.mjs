@@ -1,4 +1,4 @@
-import {test,expect} from '@playwright/test';
+import {test,expect} from './coverage-fixture.mjs';
 test.beforeEach(async({page})=>{await page.goto('/tests/browser/extracted.html');await expect(page.locator('body')).toHaveAttribute('data-ready','true');});
 test('form adapters retain native input and exact decimal steps',async({page})=>{
  await page.getByRole('textbox',{name:'Name',exact:true}).fill('Palm');

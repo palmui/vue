@@ -1,0 +1,13 @@
+import { defineConfig } from '@playwright/test';
+
+// The regular CI keeps the full matrix, production memory and visual audits.
+// Coverage is a separate Chromium run of functional browser contracts.
+export default defineConfig({
+  forbidOnly: !!process.env.CI,
+  testDir: './tests/browser',
+  testMatch: ["**/actions.spec.mjs","**/audit-reset.spec.mjs","**/booking-week.spec.mjs","**/carousel-lifecycle.spec.mjs","**/compound.spec.mjs","**/date-picker-hydration.spec.mjs","**/date-picker.spec.mjs","**/extracted.spec.mjs","**/families.spec.mjs","**/feedback.spec.mjs","**/filters.spec.mjs","**/link-profile.spec.mjs","**/media-images.spec.mjs","**/media-video.spec.mjs","**/modal.spec.mjs","**/navigation-motion.spec.mjs","**/poll.spec.mjs","**/primitives.spec.mjs","**/select-identity.spec.mjs","**/selection.spec.mjs","**/swap.spec.mjs","**/table.spec.mjs","**/tour.spec.mjs","**/tree.spec.mjs","**/upload-proposals.spec.mjs","**/upload.spec.mjs"],
+  workers: 2,
+  timeout: 30000,
+  use: { browserName: 'chromium', baseURL: 'http://127.0.0.1:5174', reducedMotion: 'reduce', viewport: { width: 900, height: 700 }, trace: 'retain-on-failure' },
+  webServer: { command: 'npm run serve', url: 'http://127.0.0.1:5174/tests/browser/fixture.html', reuseExistingServer: false, timeout: 30000 },
+});

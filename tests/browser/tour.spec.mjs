@@ -1,4 +1,4 @@
-import {test,expect} from '@playwright/test';
+import {test,expect} from './coverage-fixture.mjs';
 test.beforeEach(async({page})=>{await page.goto('/tests/browser/tour.html');await expect(page.locator('body')).toHaveAttribute('data-ready','true');});
 test('Vue tour shares late-target observation, visibility, padding and focus restoration',async({page})=>{
  await page.getByRole('button',{name:'Start'}).click();await page.getByRole('dialog',{name:'Intro'}).getByRole('button',{name:'Next',exact:true}).click();

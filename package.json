@@ -13,7 +13,9 @@
     "build": "node scripts/check-naming.mjs && npm run build --workspace @palmui/vue-core && npm run build --workspace @palmui/vue-modal && npm run build --workspace @palmui/vue-primitives && npm run build --workspace @palmui/vue-popover && npm run build --workspace @palmui/vue-select && npm run build --workspace @palmui/vue-forms && npm run build --workspace @palmui/vue-navigation && npm run build --workspace @palmui/vue-disclosure && npm run build --workspace @palmui/vue-choice && npm run build --workspace @palmui/vue-slider && npm run build --workspace @palmui/vue-upload && npm run build --workspace @palmui/vue-table && npm run build --workspace @palmui/vue-feedback && npm run build --workspace @palmui/vue-filters && npm run build --workspace @palmui/vue-cards && npm run build --workspace @palmui/vue-color-picker && npm run build --workspace @palmui/vue-date-picker && npm run build --workspace @palmui/vue-booking && npm run build --workspace @palmui/vue-carousel && npm run build --workspace @palmui/vue-media && npm run build --workspace @palmui/vue",
     "test": "npm run build && node --test tests/*.test.mjs",
     "test:browser": "playwright test",
-    "serve": "vite --host 127.0.0.1 --port 5174 --strictPort"
+    "serve": "vite --host 127.0.0.1 --port 5174 --strictPort",
+    "test:coverage": "npm run build && node --test --experimental-test-coverage --test-coverage-include=\"packages/*/dist/*.js\" --test-coverage-include=\"packages/*/dist/**/*.js\" tests/*.test.mjs",
+    "test:browser:coverage": "node scripts/run-browser-coverage.mjs"
   },
   "devDependencies": {
     "typescript": "5.9.3",
@@ -21,6 +23,9 @@
     "@vitejs/plugin-vue": "6.0.10",
     "vite": "8.3.6",
     "vue-tsc": "3.3.14",
-    "@playwright/test": "1.65.0"
+    "@playwright/test": "1.65.0",
+    "@bcoe/v8-coverage": "1.0.2",
+    "v8-to-istanbul": "9.3.0",
+    "istanbul-lib-coverage": "3.2.2"
   }
 }

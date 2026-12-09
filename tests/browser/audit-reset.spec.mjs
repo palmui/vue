@@ -1,4 +1,4 @@
-import {test,expect} from '@playwright/test';
+import {test,expect} from './coverage-fixture.mjs';
 test.beforeEach(async({page})=>{await page.goto('/tests/browser/audit-reset.html');await expect(page.locator('body')).toHaveAttribute('data-ready','true');});
 test('Vue selection primitives, sliders, booking and select preserve newer values after native reset',async({page})=>{
  const result=await page.evaluate(async()=>{

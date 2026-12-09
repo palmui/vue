@@ -1,4 +1,4 @@
-import {test,expect} from '@playwright/test'
+import {test,expect} from './coverage-fixture.mjs'
 test.beforeEach(async({page})=>{await page.goto('/tests/browser/tree.html');await expect(page.locator('body')).toHaveAttribute('data-ready','true')})
 test('Vue tree uses shared duplicate validation, retry and cascade loading',async({page})=>{
  const branch=page.getByRole('treeitem',{name:'Lazy branch',exact:true})

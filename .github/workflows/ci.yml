@@ -173,9 +173,20 @@ jobs:
           (cd .dependencies/media && npm install --ignore-scripts --no-save "$RUNNER_TEMP/palmui-core-0.1.0.tgz" "$RUNNER_TEMP/palmui-modal-0.1.0.tgz" "$RUNNER_TEMP/palmui-tokens-0.1.0.tgz" "$RUNNER_TEMP/palmui-styles-0.1.0.tgz" && npm pack --pack-destination "$RUNNER_TEMP")
       - name: Install workspace dependencies
         run: npm install --ignore-scripts --no-save "$RUNNER_TEMP/palmui-core-0.1.0.tgz" "$RUNNER_TEMP/palmui-tokens-0.1.0.tgz" "$RUNNER_TEMP/palmui-styles-0.1.0.tgz" "$RUNNER_TEMP/palmui-modal-0.1.0.tgz" "$RUNNER_TEMP/palmui-forms-0.1.0.tgz" "$RUNNER_TEMP/palmui-popover-0.1.0.tgz" "$RUNNER_TEMP/palmui-select-0.1.0.tgz" "$RUNNER_TEMP/palmui-navigation-0.1.0.tgz" "$RUNNER_TEMP/palmui-disclosure-0.1.0.tgz" "$RUNNER_TEMP/palmui-choice-0.1.0.tgz" "$RUNNER_TEMP/palmui-slider-0.1.0.tgz" "$RUNNER_TEMP/palmui-upload-0.1.0.tgz" "$RUNNER_TEMP/palmui-table-0.1.0.tgz" "$RUNNER_TEMP/palmui-feedback-0.1.0.tgz" "$RUNNER_TEMP/palmui-filters-0.1.0.tgz" "$RUNNER_TEMP/shelamkoff-date-picker-0.2.0.tgz" "$RUNNER_TEMP/palmui-cards-0.1.0.tgz" "$RUNNER_TEMP/palmui-color-picker-0.1.0.tgz" "$RUNNER_TEMP/shelamkoff-color-picker-1.1.0.tgz" "$RUNNER_TEMP/palmui-date-picker-0.1.0.tgz" "$RUNNER_TEMP/palmui-booking-0.1.0.tgz" "$RUNNER_TEMP/palmui-carousel-0.1.0.tgz" "$RUNNER_TEMP/shelamkoff-carousel-2.0.0.tgz" "$RUNNER_TEMP/palmui-media-0.1.0.tgz" "@tabler/icons-vue@3.56.0" "libphonenumber-js@1.13.18" "@zxcvbn-ts/core@4.3.0" "@zxcvbn-ts/language-common@4.2.0" "@zxcvbn-ts/language-en@4.1.2" "@zxcvbn-ts/language-ru@4.1.1" "focus-trap@8.2.6" "imask@7.6.1" "flag-icons@7.6.0"
-      - run: npm test
+      - name: Run unit tests and report compiled Vue workspace coverage
+        run: npm run test:coverage
       - run: npx playwright install --with-deps chromium firefox webkit
       - run: npm run test:browser
+      - name: Measure Vue workspace browser coverage separately
+        run: npm run test:browser:coverage
+      - name: Retain Vue workspace browser coverage
+        if: always()
+        uses: actions/upload-artifact@v4
+        with:
+          name: vue-browser-coverage
+          path: coverage/browser/
+          if-no-files-found: ignore
+          retention-days: 7
       - name: Verify nested shadow interactions in Firefox and WebKit
         run: npx playwright test --config playwright.shadow.config.mjs
       - name: Retain shadow regression traces

@@ -1,4 +1,4 @@
-import {test,expect} from '@playwright/test'
+import {test,expect} from './coverage-fixture.mjs'
 test.beforeEach(async({page})=>{await page.goto('/tests/browser/navigation-motion.html');await expect(page.locator('body')).toHaveAttribute('data-ready','true')})
 test('Vue tabs use shared motion and restore focus after changing focused content',async({page})=>{
  await page.emulateMedia({reducedMotion:'no-preference'})

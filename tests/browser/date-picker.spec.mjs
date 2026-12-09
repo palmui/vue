@@ -1,4 +1,4 @@
-import {test,expect} from '@playwright/test';
+import {test,expect} from './coverage-fixture.mjs';
 test.use({timezoneId:'America/New_York',viewport:{width:1280,height:1200}});
 test.beforeEach(async({page})=>{await page.goto('/tests/browser/date-picker.html');await expect(page.locator('body')).toHaveAttribute('data-ready','true');});
 test('Vue uses normalized native values, synchronous form commit and reset',async({page})=>{

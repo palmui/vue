@@ -1,4 +1,4 @@
-import {test,expect} from '@playwright/test';
+import {test,expect} from './coverage-fixture.mjs';
 test.use({timezoneId:'Pacific/Apia'});
 test('Vue booking navigates across an absent civil day and confirms the selected date',async({page})=>{
   await page.goto('/tests/browser/booking-week.html');
