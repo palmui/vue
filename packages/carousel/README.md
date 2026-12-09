@@ -12,7 +12,7 @@ import '@palmui/styles/index.css';
 import '@palmui/carousel/styles.css';
 ```
 
-Use the compatible @shelamkoff/carousel 1.0.0 engine archive documented by [Palm UI Carousel](https://github.com/palmui/carousel). Given the referenced image files:
+Use the compatible `@shelamkoff/carousel@^2.0.0` engine documented by [Palm UI Carousel](https://github.com/palmui/carousel). Given the referenced image files:
 
 ```vue
 <script setup lang="ts">

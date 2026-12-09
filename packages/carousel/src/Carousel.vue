@@ -1,8 +1,9 @@
 <script setup lang="ts">
-import { computed, shallowRef, useTemplateRef, watch } from 'vue'
+import { computed, nextTick, shallowRef, useTemplateRef, watch } from 'vue'
+import { activeElementInTree, canRestoreFocus } from '@palmui/core'
 import { IconPlayerPauseFilled, IconPlayerPlayFilled } from '@tabler/icons-vue'
 import type { AutoScrollPlugin, AutoScrollState, Carousel as CarouselEngine, CarouselPlugin, ControlsPlugin, SlideData } from '@shelamkoff/carousel'
-import { carouselOptions, createCarouselSlide, withCarouselArrowLayout, type CarouselProps } from '@palmui/carousel'
+import { carouselOptions, createCarouselSlide, withCarouselArrowLayout, type CarouselItem, type CarouselProps } from '@palmui/carousel'
 
 const props = withDefaults(defineProps<CarouselProps>(), {
   label: 'Carousel',
@@ -25,7 +26,7 @@ const props = withDefaults(defineProps<CarouselProps>(), {
   pauseOnHover: true,
   pauseOnFocus: true,
 })
-const host = useTemplateRef('host')
+const host = useTemplateRef<HTMLElement>('host')
 const engine = shallowRef<CarouselEngine>()
 const controls = shallowRef<ControlsPlugin>()
 const autoScroll = shallowRef<AutoScrollPlugin>()
@@ -43,20 +44,45 @@ const interval = computed(() => normalized.value.interval)
 const indicator = computed(() => normalized.value.indicator)
 const navigation = computed(() => normalized.value.navigation)
 const thumbnailPosition = computed(() => normalized.value.thumbnailPosition)
-const controlOptions = computed(() => normalized.value.controls)
-const continuousOptions = computed(() => normalized.value.continuous)
-const engineOptions = computed(() => normalized.value.engine)
+// A parent may reconstruct equivalent props on each render. Only structural
+// changes should restart the engine and its playback lifetime.
+function sameRecord<T extends object>(left: T, right: T): boolean {
+  const keys = Object.keys(left) as (keyof T)[]
+  return keys.length === Object.keys(right).length && keys.every(key => Object.hasOwn(right,key) && Object.is(left[key],right[key]))
+}
+function reuseRecord<T extends object>(next: T, previous: T | undefined): T {
+  return previous && sameRecord(next,previous) ? previous : next
+}
+const itemsSnapshot = computed<readonly CarouselItem[]>(previous => {
+  const items = props.items.map(item => ({ ...item }))
+  return previous && previous.length === items.length && items.every((item,i) => sameRecord(item,previous[i]!)) ? previous : items
+})
+type Model = ReturnType<typeof carouselOptions>
+const controlOptions = computed<Model['controls']>(previous => {
+  const current = normalized.value.controls
+  const labels = current.labels ? reuseRecord({ ...current.labels },previous?.labels) : undefined
+  return reuseRecord({ ...current, ...(labels ? { labels } : {}) },previous)
+})
+const continuousOptions = computed<Model['continuous']>(previous => reuseRecord(normalized.value.continuous,previous))
+const engineOptions = computed<Model['engine']>(previous => reuseRecord(normalized.value.engine,previous))
+let pendingFocus: { host: HTMLElement; previous: Element } | undefined
 
-watch([host, () => props.items.map(item => ({ ...item })), expanding, showArrows, navigation, thumbnailPosition,
+watch([host, itemsSnapshot, expanding, showArrows, navigation, thumbnailPosition,
   () => props.autoplay, () => props.autoplayMode, interval, () => props.pauseOnHover, () => props.pauseOnFocus, () => props.pauseOnInteraction,
   () => props.mouseDrag, () => props.parallax],
 async ([element, items, expand, arrows, nav, thumbPosition, autoplay, mode, delay, pauseOnHover, pauseOnFocus, pauseOnInteraction, mouseDrag, parallax], _, onCleanup) => {
-  if (!element || !items.length) return
+  if (!element || !items.length) { pendingFocus = undefined; return }
+  if (pendingFocus?.host !== element) pendingFocus = undefined
 
   let cancelled = false
   onCleanup(() => {
     cancelled = true
-    engine.value?.destroy()
+    const previous = engine.value
+    if (previous) {
+      const active = activeElementInTree(element)
+      if (active && element.contains(active)) pendingFocus = { host: element, previous: active }
+      else if (!pendingFocus || !canRestoreFocus(element,pendingFocus.previous)) pendingFocus = undefined
+    }
     engine.value = undefined
     controls.value = undefined
     autoScroll.value = undefined
@@ -64,6 +90,7 @@ async ([element, items, expand, arrows, nav, thumbPosition, autoplay, mode, dela
     scrollControls.value = undefined
     ready.value = false
     playing.value = false
+    previous?.destroy()
   })
 
   const { Carousel: Engine, createArrows, createAutoplay, createAutoScroll, createControls, createDots,
@@ -92,23 +119,35 @@ async ([element, items, expand, arrows, nav, thumbPosition, autoplay, mode, dela
   if (player) plugins.push(player)
   if (playback) plugins.push(playback)
   const carousel = new Engine(element, slides, { ...engineOptions.value, startIndex, plugins })
+  if (cancelled) { carousel.destroy(); return }
   engine.value = carousel
   controls.value = playback
   autoScroll.value = continuous
   scrollControls.value = continuous ? element.querySelector<HTMLElement>(':scope > .carousel') ?? undefined : undefined
   if (player && reducedMotion) player.stop()
-  const syncSelection = () => { currentId.value = items[carousel.getRealIndex()]?.id }
+  const isCurrent = () => !cancelled && engine.value === carousel
+  const syncSelection = () => { if (isCurrent()) currentId.value = items[carousel.getRealIndex()]?.id }
   syncSelection()
   scrollState.value = continuous?.getState()
   playing.value = scrollState.value?.active ?? player?.isActive() ?? false
   carousel.on('slide:change', syncSelection)
   carousel.on('resize', syncSelection)
-  carousel.on('autoplay:state', state => { playing.value = state.active })
+  carousel.on('autoplay:state', state => { if (isCurrent()) playing.value = state.active })
   carousel.on('autoscroll:state', state => {
+    if (!isCurrent()) return
     scrollState.value = state
     playing.value = state.active
   })
   ready.value = true
+  const recovery = pendingFocus
+  if (recovery?.host === element) {
+    // Let Vue attach teleported controls before selecting a focus target.
+    await nextTick()
+    if (!isCurrent() || pendingFocus !== recovery) return
+    pendingFocus = undefined
+    if (canRestoreFocus(element,recovery.previous))
+      element.querySelector<HTMLElement>('button:not(:disabled), [tabindex="0"]')?.focus({ preventScroll: true })
+  }
 }, { flush: 'post' })
 
 watch(engineOptions, options => engine.value?.update(options), { flush: 'post' })

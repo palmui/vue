@@ -1,0 +1,30 @@
+<!doctype html>
+<html lang="en" data-palm-theme="midnight"><head><meta charset="utf-8"><title>Vue carousel lifecycle</title></head>
+<body><main id="root"></main><script type="module">
+import {createApp,h,shallowRef,nextTick} from 'vue';
+import {Carousel} from '@palmui/vue-carousel';
+import '@palmui/tokens/palm.css';
+import '@palmui/styles/index.css';
+import '@palmui/carousel/styles.css';
+const src='data:image/svg+xml,%3Csvg xmlns="http://www.w3.org/2000/svg" width="100" height="100"/%3E';
+const items=[{id:'a',src,alt:'A',title:'Alpha'},{id:'b',src,alt:'B',title:'Beta'}];
+window.mountCarousel=(mode,patch={})=>{
+ const outer=document.createElement('div');outer.style.cssText='display:block;width:600px';document.querySelector('#root').append(outer);
+ let tree=outer;
+ if(mode!=='document'){
+  const inner=document.createElement('div');outer.attachShadow({mode:'closed'}).append(inner);
+  tree=inner.attachShadow({mode});
+  for(const style of document.head.querySelectorAll('style'))tree.append(style.cloneNode(true));
+ }
+ const host=document.createElement('div'),sibling=document.createElement('button');sibling.textContent='Other control';tree.append(host,sibling);
+ const options=shallowRef({items,arrows:'always',transitionDuration:0,...patch});
+ const app=createApp({render:()=>h(Carousel,options.value)});app.mount(host);
+ const update=async patch=>{options.value={...options.value,...patch};await nextTick();await nextTick();};
+ window.api={host,sibling,items,update,
+  active:()=>host.getRootNode().activeElement,
+  control:()=>host.querySelector('button:not(:disabled),[tabindex="0"]'),
+  ready:()=>Boolean(host.querySelector('.carousel')),
+  destroy(){app.unmount();outer.remove();}};
+};
+document.body.dataset.ready='true';
+</script></body></html>
