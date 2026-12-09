@@ -11,6 +11,7 @@ export function useSelectVirtual<T extends Record<string, unknown>>(
   emptyRow: Readonly<Ref<boolean>>,
 ) {
   const viewportHeight = shallowRef(400)
+  const viewportPaddingTop = shallowRef(0)
   const measuredMinimum = shallowRef(0)
   let observer: ResizeObserver | undefined
   let disposed = false
@@ -42,6 +43,7 @@ export function useSelectVirtual<T extends Record<string, unknown>>(
     // Never expand the window to the full spacer height during that pass.
     const constraint = Number.parseFloat(element.closest<HTMLElement>('.palm-ui-selectbox-dropdown')?.style.maxHeight ?? '')
     viewportHeight.value = Math.min(element.clientHeight || 400, Number.isFinite(constraint) ? constraint : viewportHeight.value)
+    viewportPaddingTop.value = Number.parseFloat(view.getComputedStyle(element).paddingTop) || 0
     const row = element.querySelector<HTMLElement>('.palm-ui-selectbox-option')
     if (!row) return
     const style = view.getComputedStyle(row)
@@ -53,7 +55,7 @@ export function useSelectVirtual<T extends Record<string, unknown>>(
     if (height === previous) return
 
     const top = element.scrollTop
-    const padding = pixels(view.getComputedStyle(element).paddingTop)
+    const padding = viewportPaddingTop.value
     const offset = top - padding
     const target = offset > 0 ? padding + offset / previous * height : top
     const ticket = ++geometryRevision
@@ -77,13 +79,14 @@ export function useSelectVirtual<T extends Record<string, unknown>>(
     const all = options.value
     if (!virtualEnabled.value) return { visibleOptions: all, offsetY: 0, totalHeight: 0, startIndex: 0, endIndex: all.length }
     const height = itemHeight.value
-    const window = virtualWindow(all.length, height, viewportHeight.value, Math.max(0, scrollTop.value - (emptyRow.value ? height : 0)), props.virtualBuffer)
+    const window = virtualWindow(all.length, height, viewportHeight.value, Math.max(0, scrollTop.value - viewportPaddingTop.value - (emptyRow.value ? height : 0)), props.virtualBuffer)
     return { ...window, visibleOptions: all.slice(window.startIndex, window.endIndex) }
   })
   watch([list, virtualEnabled], ([element, enabled], _, onCleanup) => {
     geometryRevision++
     measuredMinimum.value = 0
     viewportHeight.value = 400
+    viewportPaddingTop.value = 0
     if (!element || !enabled) return
     const Observer = element.ownerDocument.defaultView?.ResizeObserver
     const current = Observer ? new Observer(() => { if (observer === current) measure() }) : undefined
