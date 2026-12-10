@@ -1,6 +1,7 @@
 <script setup lang="ts">
 import { IconChevronLeft, IconChevronRight, IconDots } from '@tabler/icons-vue'
 import { computed, nextTick, onMounted, onScopeDispose, shallowRef, useTemplateRef, watch } from 'vue'
+import { activeElementInTree, canRestoreFocus } from '@palmui/core'
 import type { PaginationProps } from './pagination.types.js'
 import { pageCount, clampPage as clampPageValue, paginationItems, pageKey, createPaginationDigits } from '@palmui/navigation'
 
@@ -47,14 +48,16 @@ async function selectPage(target: number, event: MouseEvent | KeyboardEvent) {
   if (disabled || (event.currentTarget as HTMLElement|null)?.matches(':disabled') || target === page.value || target < 1 || target > count.value) return
   if (event.defaultPrevented || event.altKey || event.ctrlKey || event.metaKey || event.shiftKey) return
   const host = nav.value
-  const focused = (host?.getRootNode() as Document | ShadowRoot | undefined)?.activeElement
+  const focused = host ? activeElementInTree(host) : null
   if (modelValue === undefined) localPage.value = target
   emit('update:modelValue', target)
   if (hrefForPage) return
 
   await nextTick()
   const element = nav.value
-  if (!element || page.value !== target) return
+  // A controlled update can transfer focus or retire the original host.
+  // Only restore focus if this interaction still owns it after Vue's patch.
+  if (!element || element !== host || page.value !== target || !canRestoreFocus(element, focused ?? undefined)) return
   if (event instanceof KeyboardEvent || (focused && (!focused.isConnected || focused.matches(':disabled')))) {
     const current = element.querySelector<HTMLElement>('[aria-current="page"]')
     const available = element.querySelector<HTMLElement>('button[data-direction]:enabled')
