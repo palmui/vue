@@ -67,7 +67,7 @@ function update(value: number, commit = true): number | undefined {
     model.value = next
     // A rejection may leave the model unchanged and never trigger a watcher.
     if (drag) void nextTick(() => {
-      if (gesture === drag && current.value !== drag.expected) clearGesture()
+      if (gesture === drag && (locked() || current.value !== drag.expected)) clearGesture()
     })
   }
   // The model can veto a native keyboard change. Keep the input and the fill in sync.

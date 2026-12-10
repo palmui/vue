@@ -158,7 +158,7 @@ function update(index: number, target: number, commit = true): SliderValue | und
   if (drag) drag.expected = [...nextValues]
   model.value = next
   if (drag) void nextTick(() => {
-    if (gesture === drag && !sameValues(values.value, drag.expected)) cancel()
+    if (gesture === drag && (interactionLocked() || !sameValues(values.value, drag.expected))) cancel()
   })
   if (commit) commitAccepted(next)
   return next
