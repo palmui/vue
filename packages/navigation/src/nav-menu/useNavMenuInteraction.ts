@@ -13,7 +13,13 @@ export function useNavMenuInteraction(props: Readonly<NavMenuProps>, root: Reado
   let timer: ReturnType<typeof setTimeout> | undefined, lastClosed = 0, dispose: (() => void) | undefined
   type FocusOwner = { host: HTMLElement; previous: Element | null }
   let pendingFocus: { owner: FocusOwner; value: string; last: boolean } | undefined
-  let retired = false
+  let retired = false, publicationDepth = 0
+  // Vue model listeners are synchronous, even when the controlled props
+  // they update will not be patched until the next render.
+  function publish(action: () => void) {
+    publicationDepth++
+    try { action() } finally { publicationDepth-- }
+  }
   function focusOwner(): FocusOwner | undefined {
     const host = root.value
     return host ? { host, previous: activeElementInTree(host) } : undefined
@@ -38,13 +44,19 @@ export function useNavMenuInteraction(props: Readonly<NavMenuProps>, root: Reado
   }
   function close(restoreFocus = false) {
     if (retired) return
-    cancel(); pendingFocus = undefined
-    const owner = focusOwner(), value = open.value
-    open.value = null; hovered.value = null; lastClosed = Date.now()
-    // A synchronous update handler can transfer focus or unmount the menu.
-    if (restoreFocus && ownsFocus(owner)) triggerFor(value)?.focus({ preventScroll: true })
+    publish(() => {
+      cancel(); pendingFocus = undefined
+      const owner = focusOwner(), value = open.value
+      open.value = null; hovered.value = null; lastClosed = Date.now()
+      // A synchronous update handler can transfer focus or unmount the menu.
+      if (restoreFocus && ownsFocus(owner)) triggerFor(value)?.focus({ preventScroll: true })
+    })
   }
-  function toggle(item: NavMenuItem) { if (!item.disabled) { cancel(); open.value = open.value === item.value ? null : item.value } }
+  function toggle(item: NavMenuItem) {
+    if (retired || item.disabled) return
+    cancel()
+    publish(() => { open.value = open.value === item.value ? null : item.value })
+  }
   function enter(item: NavMenuItem, event: PointerEvent) {
     if (isMobile.value || event.pointerType !== 'mouse') return
     cancel(); if (item.disabled) { hovered.value = null; return }; hovered.value = item.value
@@ -57,8 +69,10 @@ export function useNavMenuInteraction(props: Readonly<NavMenuProps>, root: Reado
         if (hovered.value === item.value) hovered.value = null
         return
       }
-      if (current.panel) open.value = current.value
-      else { open.value = null; lastClosed = Date.now(); hovered.value = current.value }
+      publish(() => {
+        if (current.panel) open.value = current.value
+        else { open.value = null; lastClosed = Date.now(); hovered.value = current.value }
+      })
     }, delay)
   }
   function leave(event: PointerEvent) {
@@ -91,7 +105,7 @@ export function useNavMenuInteraction(props: Readonly<NavMenuProps>, root: Reado
     if (!owner || retired) return
     const request = { owner, value, last }
     pendingFocus = request
-    if (openPanel) open.value = value
+    if (openPanel) publish(() => { open.value = value })
     void nextTick(() => { if (pendingFocus === request) flushFocus() })
   }
   function triggerKey(event: KeyboardEvent, item: NavMenuItem) {
@@ -113,8 +127,10 @@ export function useNavMenuInteraction(props: Readonly<NavMenuProps>, root: Reado
       event.preventDefault(); const triggerNodes = triggers(), current = triggerNodes.findIndex(el => el.dataset.navTrigger === open.value)
       const next = triggerNodes[current + 1] ?? navFocusables(root.value).find(el => el.closest('[data-nav-actions]')) ?? navFocusables((root.value?.getRootNode() as Document | ShadowRoot | undefined) ?? null).find(el => !root.value?.contains(el) && !!(root.value?.compareDocumentPosition(el)! & Node.DOCUMENT_POSITION_FOLLOWING))
       const owner = focusOwner()
-      close()
-      if (ownsFocus(owner)) next?.focus()
+      publish(() => {
+        close()
+        if (ownsFocus(owner)) next?.focus()
+      })
     }
   }
   function select(item: NavMenuLink, event: MouseEvent) {
@@ -124,14 +140,16 @@ export function useNavMenuInteraction(props: Readonly<NavMenuProps>, root: Reado
     // the framework-independent navigation binding does.
     if (event.defaultPrevented || (item.href && (event.button !== 0 || event.altKey || event.ctrlKey || event.metaKey || event.shiftKey))) return
     const owner = focusOwner()
-    selected(item, event)
-    if (retired) return
-    activeValue.value = item.value
-    if (retired) return
-    if (item.closeOnSelect !== false) {
-      close(!isMobile.value && ownsFocus(owner))
-      if (!retired) mobileOpen.value = false
-    }
+    publish(() => {
+      selected(item, event)
+      if (retired) return
+      activeValue.value = item.value
+      if (retired) return
+      if (item.closeOnSelect !== false) {
+        close(!isMobile.value && ownsFocus(owner))
+        if (!retired) mobileOpen.value = false
+      }
+    })
   }
   // Invalidate queued pointer intent on an authoritative state transition,
   // even when a sequence of transitions ends at its original value.
@@ -146,14 +164,23 @@ export function useNavMenuInteraction(props: Readonly<NavMenuProps>, root: Reado
       const tree = host.isConnected ? host.getRootNode() : undefined
       if (tree === outsideTree && stopOutside) return
       stopOutside?.(); stopOutside = undefined; outsideTree = tree
-      if (tree) stopOutside = listenOutsideInteraction([host], () => { close(); if (isMobile.value && !props.modal) mobileOpen.value = false })
+      if (tree) stopOutside = listenOutsideInteraction([host], event => {
+        // Focus explicitly transferred by a synchronous publication belongs
+        // to that action. A second close here would read the stale prop.
+        // Independent outside focus and pointer actions still dismiss.
+        if (retired || (publicationDepth > 0 && event.type === 'focusin')) return
+        publish(() => {
+          close()
+          if (!retired && isMobile.value && !props.modal) mobileOpen.value = false
+        })
+      })
     }
     const measure = () => {
       syncOutside()
       if (!host.isConnected) return
       const breakpoint = typeof props.mobileBreakpoint === 'number' && Number.isFinite(props.mobileBreakpoint) ? props.mobileBreakpoint : props.mobileBreakpoint === 'lg' ? 1024 : 768
       const next = host.getBoundingClientRect().width < Math.max(0, breakpoint)
-      if (ready.value && next !== isMobile.value) { close(); mobileOpen.value = false }
+      if (ready.value && next !== isMobile.value) publish(() => { close(); if (!retired) mobileOpen.value = false })
       isMobile.value = next; ready.value = true
     }
     // Changing the responsive markup can resize the observed element. Do

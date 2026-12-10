@@ -47,8 +47,11 @@ function pointer(el,type){if(!el)throw Error('Missing pointer target');el.dispat
 window.timerAudit={
   ready:()=>{const panel=host.querySelector('.palm-ui-nav-popover');return !!panel&&panel.matches(':popover-open')&&getComputedStyle(panel).visibility==='visible'&&!!panel.getClientRects().length},
   schedule(){
-    outside.focus()
-    if(document.activeElement!==outside)throw Error('Initial focus was not established')
+    // Outside focus is itself a dismissal. Keep focus inside the menu
+    // while isolating the delayed pointer intent under test.
+    const initial=trigger('products')
+    initial.focus({preventScroll:true})
+    if(host.getRootNode().activeElement!==initial)throw Error('Initial focus was not established')
     if(leaving)pointer(scenario==='trigger-focus'?trigger('products'):host.querySelector('nav'),'pointerleave')
     else pointer(trigger('docs'),'pointerenter')
   },
@@ -68,7 +71,7 @@ window.timerAudit={
     await nextTick()
   },
   read:()=>({open:open.value,updates:[...updates],panelFocused:!!host.querySelector('.palm-ui-nav-popover')?.contains(host.getRootNode().activeElement)}),
-  fresh:()=>{outside.focus();pointer(trigger('other'),'pointerenter')},
+  fresh:()=>{const target=trigger('other');target.focus({preventScroll:true});pointer(target,'pointerenter')},
   destroy
 }
 document.body.dataset.ready='true'

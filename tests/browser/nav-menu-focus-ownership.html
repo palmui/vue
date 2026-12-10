@@ -83,6 +83,7 @@ window.focusAudit={
     }
     armed=true
   },
+  focusOutside:()=>outside.focus(),
   read:()=>({model:model.value,open:open.value,updates:[...updates],selections:[...selections],values:[...values],focus:focusName(),retired}),
   destroy
 }
