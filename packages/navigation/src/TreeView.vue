@@ -147,15 +147,18 @@ function setExpanded(row: TreeRow, value: boolean) {
 }
 function select(row: TreeRow) {
   if (selectionMode === 'check') {
+    const leaves = checkIndex.value?.getLeaves(row.node.id) ?? []
+    if (!leaves.length) return
     const next = new Set(checked.value)
     const remove = checkedState(row.node) === true
-    for (const key of checkIndex.value?.getLeaves(row.node.id) ?? []) {
+    for (const key of leaves) {
       if (remove) next.delete(key)
       else next.add(key)
     }
     updateChecked(next)
   } else if (selectionMode !== 'none') {
     const key = row.node.id
+    if (selectionMode === 'single' && selected.value.size === 1 && selected.value.has(key)) return
     const next = selectionMode === 'single' ? new Set([key]) : new Set(selected.value)
     if (selectionMode === 'multiple') {
       if (next.has(key)) next.delete(key)

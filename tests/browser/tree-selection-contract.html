@@ -1,0 +1,74 @@
+<!doctype html>
+<html lang="en" data-palm-theme="midnight">
+<meta charset="utf-8">
+<title>TreeView selection change contract</title>
+<body><main id="fixture"></main><script type="module">
+import '@palmui/tokens/palm.css'
+import '@palmui/styles/index.css'
+import '@palmui/navigation/styles.css'
+import {createApp,h,shallowRef,nextTick} from 'vue'
+import {TreeView} from '@palmui/vue-navigation'
+const params=new URLSearchParams(location.search)
+const mode=params.get('mode')??'document',controlled=params.get('controlled')==='true',virtual=params.get('virtual')==='true'
+const outer=document.querySelector('#fixture')
+let scope=outer
+if(mode!=='document'){
+  const shadow=outer.attachShadow({mode}),inner=document.createElement('section')
+  shadow.append(inner);scope=inner.attachShadow({mode})
+  for(const style of document.head.querySelectorAll('style'))scope.append(style.cloneNode(true))
+}
+const style=document.createElement('style'),host=document.createElement('div')
+host.className='tree-selection-audit'
+style.textContent=`
+ .tree-selection-audit [role=tree]{width:400px;display:block;padding:0;border:0}
+ .tree-selection-audit [role=tree][data-virtual]{height:600px;overflow:auto;overflow-anchor:none}
+ .tree-selection-audit .palm-ui-tree__window{position:relative;display:block}
+ .tree-selection-audit [role=tree][data-virtual] .palm-ui-tree__item{position:absolute;inset-inline:0;box-sizing:border-box;min-height:56px;padding:0;margin:0;gap:0;display:block}
+ .tree-selection-audit [role=treeitem]{height:56px;min-block-size:0;box-sizing:border-box;display:block;padding:0;margin:0}
+ .tree-selection-audit .palm-ui-tree__expander,.tree-selection-audit .palm-ui-tree__expander-placeholder{min-block-size:0}
+`
+scope.append(style,host)
+let app,target,selection,updates,activated
+function destroy(){app?.unmount();app=undefined}
+function read(){
+  return {
+    updates:updates.map(keys=>[...keys]),activated:[...activated],
+    states:Object.fromEntries([...host.querySelectorAll('[role=treeitem]')].map(row=>[
+      row.closest('[data-tree-key]').dataset.treeKey,
+      row.getAttribute(selection==='check'?'aria-checked':'aria-selected')
+    ]))
+  }
+}
+window.treeSelectionAudit={
+  async prepare(nextSelection,key){
+    destroy()
+    selection=nextSelection;updates=[];activated=[]
+    const items=[
+      {id:'group',label:'Group',children:[{id:'a',label:'A'},{id:'b',label:'B'}]},
+      {id:'empty',label:'Unavailable group',children:[{id:'blocked',label:'Blocked',disabled:true}]},
+      {id:'lazy',label:'Lazy',hasChildren:true}
+    ]
+    const value=shallowRef(['a'])
+    const field=selection==='check'?'checkedKeys':'selectedKeys'
+    const initial=selection==='check'?'defaultCheckedKeys':'defaultSelectedKeys'
+    app=createApp({render:()=>h(TreeView,{
+      items,selectionMode:selection,defaultExpandedKeys:['group','empty'],[initial]:['a'],
+      ...(controlled?{[field]:value.value}:{}),...(virtual?{virtual:{height:600}}:{}),
+      ['onUpdate:'+field]:keys=>{updates.push([...keys]);if(controlled)value.value=keys},
+      onActivate:node=>activated.push(node.id)
+    })})
+    app.mount(host)
+    await nextTick()
+    const find=id=>[...host.querySelectorAll('[role=treeitem]')].find(row=>row.closest('[data-tree-key]').dataset.treeKey===id)
+    target=find(key)
+    if(!target)throw Error('Missing target '+key)
+    const focus=key==='blocked'?find('a'):target
+    focus.focus()
+    if(host.getRootNode().activeElement!==focus)throw Error('Initial focus was not established')
+  },
+  click(){target.click()},
+  disabledKey(key){target.dispatchEvent(new KeyboardEvent('keydown',{key,bubbles:true,cancelable:true}))},
+  read,destroy
+}
+document.body.dataset.ready='true'
+</script></body></html>
