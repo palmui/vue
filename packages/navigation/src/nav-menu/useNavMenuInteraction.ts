@@ -24,6 +24,18 @@ export function useNavMenuInteraction(props: Readonly<NavMenuProps>, root: Reado
   const cancel = () => { if (timer !== undefined) clearTimeout(timer); timer = undefined }
   const triggers = () => [...root.value?.querySelectorAll<HTMLElement>('[data-nav-trigger]') ?? []].filter(el => !el.matches(':disabled,[aria-disabled="true"]'))
   const triggerFor = (value: string | null) => triggers().find(el => el.dataset.navTrigger === value)
+  function schedule(callback: () => void, delay: number) {
+    const host = root.value, expected = open.value
+    timer = setTimeout(() => {
+      timer = undefined
+      if (retired || isMobile.value || !host?.isConnected || root.value !== host || open.value !== expected) return
+      callback()
+    }, delay)
+  }
+  function panelFocused() {
+    const panel = popup.value
+    return !!panel?.contains(activeElementInTree(panel))
+  }
   function close(restoreFocus = false) {
     if (retired) return
     cancel(); pendingFocus = undefined
@@ -38,17 +50,26 @@ export function useNavMenuInteraction(props: Readonly<NavMenuProps>, root: Reado
     cancel(); if (item.disabled) { hovered.value = null; return }; hovered.value = item.value
     const configuredDelay = Number.isFinite(props.delayDuration) ? Math.max(0, props.delayDuration!) : 150
     const delay = openItem.value || Date.now() - lastClosed < (props.skipDelayDuration ?? 300) ? 0 : configuredDelay
-    timer = setTimeout(() => { timer = undefined; if (item.panel) open.value = item.value; else { open.value = null; lastClosed = Date.now(); hovered.value = item.value } }, delay)
+    schedule(() => {
+      // The item may have been removed or disabled without replacing the array.
+      const current = props.items.find(candidate => candidate.value === item.value)
+      if (!current || current.disabled || !triggerFor(item.value)) {
+        if (hovered.value === item.value) hovered.value = null
+        return
+      }
+      if (current.panel) open.value = current.value
+      else { open.value = null; lastClosed = Date.now(); hovered.value = current.value }
+    }, delay)
   }
-  function leaveTrigger(event: PointerEvent) {
+  function leave(event: PointerEvent) {
     if (isMobile.value || event.pointerType !== 'mouse') return
     const target = event.relatedTarget
     if (target instanceof Element && (root.value?.contains(target) && target.closest('[data-nav-trigger]') || popup.value?.contains(target))) return
-    const panel = popup.value
-    if (panel?.contains((panel.getRootNode() as Document | ShadowRoot).activeElement)) return
-    cancel(); hovered.value = null; timer = setTimeout(() => close(), 150)
+    if (panelFocused()) return
+    cancel(); hovered.value = null
+    schedule(() => { if (!panelFocused()) close() }, 150)
   }
-  function leave(event: PointerEvent) { if (isMobile.value || event.pointerType !== 'mouse') return; const target = event.relatedTarget; if (target instanceof Element && (root.value?.contains(target) && target.closest('[data-nav-trigger]') || popup.value?.contains(target))) return; const panel = popup.value; if (panel?.contains((panel.getRootNode() as Document | ShadowRoot).activeElement)) return; cancel(); hovered.value = null; timer = setTimeout(() => close(), 150) }
+  const leaveTrigger = leave
   function flushFocus() {
     const request = pendingFocus, panel = popup.value
     if (!request) return
@@ -112,6 +133,9 @@ export function useNavMenuInteraction(props: Readonly<NavMenuProps>, root: Reado
       if (!retired) mobileOpen.value = false
     }
   }
+  // Invalidate queued pointer intent on an authoritative state transition,
+  // even when a sequence of transitions ends at its original value.
+  watch([open, mobileOpen, isMobile], cancel, { flush: 'sync' })
   watch(() => props.items, () => { cancel(); if (open.value && !openItem.value) close() })
   onMounted(() => {
     const host = root.value; if (!host) return
