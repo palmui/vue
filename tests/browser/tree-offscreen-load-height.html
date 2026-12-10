@@ -42,11 +42,17 @@ app.mount(host)
 const root=host.querySelector('[role=tree]')
 window.treeHeightAudit={
   scroll(top){root.scrollTop=top},
-  change(action){
+  change(action,scrollInSameTurn=false){
     if(action==='resolve')finish([])
     else if(action==='collapse')expanded.value=[]
     else if(action==='error')fail(new Error('offline'))
     else expanded.value=['branch']
+    if(scrollInSameTurn){
+      root.scrollTop=5000
+      // Publish an application-driven scroll in the same Vue update cycle,
+      // before the currently mounted branch can be measured again.
+      root.dispatchEvent(new Event('scroll'))
+    }
   },
   read(){
     const rect=root.getBoundingClientRect()

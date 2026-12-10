@@ -47,10 +47,14 @@ export function useVirtualTreeRows(
   watch(rows, (current, previousRows) => {
     const previous = sizeById.value
     if (!previous.size) return
+    // A row can still have an element when a concurrent scroll will remove
+    // it in this patch. Keep its old size only if it can be remeasured.
+    const nextWindow = new Set(rendered.value.map(({ row }) => row.node.id))
+    const retainedInWindow = (key: string) => elements.has(key) && nextWindow.has(key)
     const prior = new Map<string, TreeRow>()
     for (const row of previousRows) {
       const key = row.node.id
-      if (previous.has(key) && !elements.has(key)) prior.set(key, row)
+      if (previous.has(key) && !retainedInWindow(key)) prior.set(key, row)
     }
     const retained = new Map<string, number>()
     let invalidated = false
@@ -61,7 +65,7 @@ export function useVirtualTreeRows(
       const old = prior.get(key)
       // A mounted row will be measured by the observer. Offscreen rows may
       // have changed height since their last measurement, even with the same ID.
-      if (!elements.has(key) && (!old || old.node !== row.node || old.level !== row.level
+      if (!retainedInWindow(key) && (!old || old.node !== row.node || old.level !== row.level
         || old.branch !== row.branch || old.expanded !== row.expanded
         // Loading and retry messages can change height without changing
         // the node, its level, or whether the branch is expanded.
