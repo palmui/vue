@@ -11,7 +11,8 @@ const props = withDefaults(defineProps<SliderProps<Value> & {
 }>(), { showValueLabel: true })
 // Declare the model event once: the explicit contract also lets us forward
 // a reentrant proposal which useModel's equality check would suppress.
-const model = useModel(props, 'modelValue')
+// Isolate model inference from the BooleanKey mapping of generic props.
+const model = useModel<string, Readonly<{ modelValue?: Value | undefined }>, 'modelValue'>(props, 'modelValue')
 const emit = defineEmits<{ commit: [value: Value]; 'update:modelValue': [value: Value] }>()
 const suppliedValue = computed(() => model.value ?? props.defaultValue)
 const elastic = computed(() => props.variant !== 'track' && props.orientation !== 'vertical' && !Array.isArray(suppliedValue.value))
