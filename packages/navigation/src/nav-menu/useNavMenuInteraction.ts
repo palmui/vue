@@ -175,13 +175,33 @@ export function useNavMenuInteraction(props: Readonly<NavMenuProps>, root: Reado
         })
       })
     }
+    let layoutRevision = 0
     const measure = () => {
       syncOutside()
       if (!host.isConnected) return
       const breakpoint = typeof props.mobileBreakpoint === 'number' && Number.isFinite(props.mobileBreakpoint) ? props.mobileBreakpoint : props.mobileBreakpoint === 'lg' ? 1024 : 768
       const next = host.getBoundingClientRect().width < Math.max(0, breakpoint)
-      if (ready.value && next !== isMobile.value) publish(() => { close(); if (!retired) mobileOpen.value = false })
-      isMobile.value = next; ready.value = true
+      if (ready.value && next !== isMobile.value) {
+        const owner = focusOwner()
+        const presentation = owner?.previous?.closest(next
+          ? '.palm-ui-nav-menu__list,[data-nav-actions],.palm-ui-nav-popover'
+          : '.palm-ui-nav-menu__toggle,.palm-ui-nav-mobile-inline,.palm-ui-nav-mobile-drawer')
+        const restore = !!presentation && host.contains(presentation)
+        const ticket = ++layoutRevision
+        publish(() => { close(); if (!retired) mobileOpen.value = false })
+        if (retired) return
+        isMobile.value = next
+        // The disappearing presentation no longer owns focus after Vue's
+        // patch. Keep application focus and superseding breakpoint changes.
+        if (restore) void nextTick(() => {
+          if (ticket !== layoutRevision || isMobile.value !== next || !ownsFocus(owner)) return
+          const target = next
+            ? host.querySelector<HTMLButtonElement>('.palm-ui-nav-menu__toggle')
+            : triggers().find(el => !!el.getClientRects().length)
+          target?.focus({ preventScroll: true })
+        })
+      } else isMobile.value = next
+      ready.value = true
     }
     // Changing the responsive markup can resize the observed element. Do
     // not commit layout changes during ResizeObserver delivery (notably in

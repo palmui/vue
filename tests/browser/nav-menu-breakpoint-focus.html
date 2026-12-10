@@ -1,0 +1,91 @@
+<!doctype html>
+<html lang="en" data-palm-theme="midnight">
+<meta charset="utf-8">
+<title>Responsive Vue navigation focus</title>
+<body><main id="fixture"></main><button id="outside">Outside</button><script type="module">
+import '@palmui/tokens/palm.css'
+import '@palmui/styles/index.css'
+import '@palmui/navigation/styles.css'
+import '@palmui/popover/styles.css'
+import '@palmui/modal/styles.css'
+import {createApp,h,shallowRef} from 'vue'
+import {NavMenu} from '@palmui/vue-navigation/nav-menu'
+
+const params=new URLSearchParams(location.search)
+const mode=params.get('mode')??'document'
+const direction=params.get('direction')??'to-mobile'
+const action=params.get('action')??'normal'
+const drawer=params.get('drawer')==='true'
+const toMobile=direction==='to-mobile'
+const outside=document.querySelector('#outside')
+const outer=document.querySelector('#fixture')
+let scope=outer
+if(mode!=='document'){
+  const enclosing=outer.attachShadow({mode}),inner=document.createElement('section')
+  enclosing.append(inner)
+  scope=inner.attachShadow({mode})
+  for(const style of document.head.querySelectorAll('style'))scope.append(style.cloneNode(true))
+  const layout=document.createElement('style')
+  layout.textContent=':host{display:block;color:inherit}main{display:block}'
+  scope.append(layout)
+}
+const host=document.createElement('main')
+host.style.width=toMobile?'900px':'400px'
+scope.append(host)
+const open=shallowRef('products'),mobileOpen=shallowRef(!toMobile)
+const items=[
+  {value:'disabled',label:'Disabled',disabled:true},
+  {value:'products',label:'Products',panel:{groups:[{items:[{value:'entry',label:'Entry'}]}]}},
+  {value:'docs',label:'Docs'}
+]
+let armed=false
+const initialScroll=[document.documentElement.style.cssText,document.body.style.cssText]
+const handoff=()=>{if(armed&&action==='application')outside.focus({preventScroll:true})}
+const app=createApp({render:()=>h(NavMenu,{
+  items,modal:drawer,mobileBreakpoint:600,indicator:'none',open:open.value,mobileOpen:mobileOpen.value,
+  style:{width:'100%'},openLabel:'Toggle',closeLabel:'Toggle',
+  'onUpdate:open':v=>{open.value=v;handoff()},
+  'onUpdate:mobileOpen':v=>{mobileOpen.value=v;handoff()}
+},{
+  brand:()=>h('button',{id:'brand'},'Brand'),
+  actions:()=>h('button',{id:'action'},'Action')
+})})
+app.mount(host)
+const root=()=>host.querySelector('nav.palm-ui-nav-menu')
+const active=()=>host.getRootNode().activeElement
+function target(){
+  if(action==='brand')return host.querySelector('#brand')
+  if(action==='outside')return outside
+  if(toMobile)return host.querySelector('[data-nav-actions] #action')
+  return host.querySelector(drawer?'.palm-ui-nav-mobile-drawer .palm-ui-nav-entry':'.palm-ui-nav-mobile-inline .palm-ui-nav-entry')
+}
+function focusName(){
+  const focused=active()
+  if(document.activeElement===outside)return 'Outside'
+  if(focused?.id==='brand')return 'Brand'
+  if(focused?.matches('.palm-ui-nav-menu__toggle'))return 'Toggle'
+  if(focused?.dataset.navTrigger==='products')return 'Products'
+  if(focused===target())return 'Entry target'
+  return null
+}
+window.breakpointAudit={
+  ready(){
+    const nav=root(),el=target()
+    return !!nav&&nav.hasAttribute('data-mobile')===!toMobile&&!!el?.getClientRects().length&&
+      (!drawer||toMobile||!!host.querySelector('dialog:modal'))
+  },
+  prepare(){
+    const el=target()
+    if(!el)throw Error('Missing focus target')
+    el.focus({preventScroll:true})
+    if(action==='outside'?document.activeElement!==el:active()!==el)throw Error('Focus not established')
+    armed=true
+  },
+  transition(){host.style.width=toMobile?'400px':'900px'},
+  read:()=>({mobile:!!root()?.hasAttribute('data-mobile'),focus:focusName(),open:open.value,mobileOpen:mobileOpen.value,
+    modal:!!host.querySelector('dialog:modal'),
+    scrollRestored:[document.documentElement.style.cssText,document.body.style.cssText].every((v,i)=>v===initialScroll[i])}),
+  destroy:()=>app.unmount()
+}
+document.body.dataset.ready='true'
+</script></body></html>
