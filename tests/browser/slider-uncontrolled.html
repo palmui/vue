@@ -1,0 +1,37 @@
+<!doctype html>
+<html lang="en" data-palm-theme="midnight">
+<meta charset="utf-8">
+<title>Uncontrolled Slider model contract</title>
+<body><main id="fixture"></main><script type="module">
+import '@palmui/tokens/palm.css'
+import '@palmui/styles/index.css'
+import '@palmui/slider/styles.css'
+import {createApp,h} from 'vue'
+import {Slider} from '@palmui/vue-slider'
+
+const params=new URLSearchParams(location.search)
+const variant=params.get('variant')??'elastic'
+const multi=params.get('multi')==='true'
+const observe=params.get('observe')==='true'
+const initial=multi?[25,75]:25
+const updates=[],commits=[]
+const copy=value=>Array.isArray(value)?[...value]:value
+const app=createApp({render:()=>h('form',{id:'slider-form',style:'width:360px;padding:24px'},[
+  h(Slider,{label:'Audit volume',variant,min:0,max:100,step:5,name:'volume',defaultValue:initial,
+    thumbLabels:multi?['Lower volume','Upper volume']:undefined,
+    ...(observe?{'onUpdate:modelValue':value=>updates.push(copy(value))}:{}),
+    onCommit:value=>commits.push(copy(value))}),
+  h('button',{type:'reset'},'Reset volume')
+])})
+app.mount('#fixture')
+window.uncontrolledAudit={
+  read(){
+    const form=document.querySelector('#slider-form')
+    return {updates:updates.map(copy),commits:commits.map(copy),
+      inputs:[...form.querySelectorAll('input[type=range]')].map(input=>input.value),
+      submitted:new FormData(form).getAll(multi?'volume[]':'volume')}
+  },
+  destroy:()=>app.unmount()
+}
+document.body.dataset.ready='true'
+</script></body></html>
