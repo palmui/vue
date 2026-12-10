@@ -1,0 +1,64 @@
+<!doctype html>
+<html lang="en" data-palm-theme="midnight">
+<meta charset="utf-8">
+<title>Select provider lifetime</title>
+<style>#app{width:280px;padding:12px}</style>
+<body><main id="app"></main><script type="module">
+import '@palmui/tokens/palm.css'
+import '@palmui/styles/index.css'
+import '@palmui/select/styles.css'
+import {createApp,h,shallowRef,nextTick} from 'vue'
+import {Select} from '@palmui/vue-select'
+
+const action=new URLSearchParams(location.search).get('action')
+const generation=shallowRef(0),select=shallowRef(null),disabled=shallowRef(false)
+const calls=[]
+let opens=0,closes=0,destroyed=false
+const start=(kind,generation,query,context)=>new Promise(resolve=>{
+  calls.push({kind,generation,query,signal:context.signal,resolve})
+})
+const base=[0,1].map(g=>context=>start('base',g,'',context))
+const search=[0,1].map(g=>(query,context)=>start('search',g,query,context))
+const destroy=()=>{if(!destroyed){destroyed=true;app.unmount()}}
+const app=createApp({render:()=>h(Select,{
+  ref:select,label:'Provider audit',searchPlaceholder:'Find',options:base[generation.value],
+  searchAsync:search[generation.value],debounceMs:0,disabled:disabled.value,searchable:true,
+  onOpen(){
+    opens++
+    if(opens!==1)return
+    if(action==='close')select.value.close()
+    else if(action==='destroy')destroy()
+    else if(action==='disable')disabled.value=true
+  },
+  onClose(){closes++},
+})})
+app.mount('#app')
+await nextTick()
+window.providerAudit={
+  open:()=>select.value.open(),
+  swap(query){
+    if(query!==null){
+      const input=document.querySelector('#app .search-input')
+      if(!input)throw Error('Missing open search field')
+      // The input change and the parent prop replacement belong to one
+      // synchronous application action, before Vue patches the new props.
+      input.value=query
+      input.dispatchEvent(new Event('input',{bubbles:true}))
+    }
+    generation.value=1
+  },
+  complete(index,label){
+    const call=calls[index]
+    if(!call)throw Error('Missing provider request '+index)
+    call.resolve({data:[{value:label,label}]})
+  },
+  read(){
+    const trigger=document.querySelector('#app [role=combobox]')
+    return {opens,closes,destroyed,mounted:!!trigger,open:trigger?.getAttribute('aria-expanded')==='true',
+      calls:calls.map(({kind,generation,query,signal})=>({kind,generation,query,aborted:signal.aborted}))}
+  },
+  enable:()=>{disabled.value=false},
+  destroy,
+}
+document.body.dataset.ready='true'
+</script></body></html>

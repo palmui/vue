@@ -1,4 +1,4 @@
-import { computed, onScopeDispose, toValue, watch, type MaybeRefOrGetter } from 'vue';
+import { computed, nextTick, onScopeDispose, toValue, watch, type MaybeRefOrGetter } from 'vue';
 import { createSelectData, mergeOptions, type AsyncOptionsFn, type SelectValue } from '@palmui/select';
 import { useStoreSnapshot } from '@palmui/vue-core';
 import type { SelectProps } from './types.js';
@@ -16,7 +16,15 @@ export function useSelectData<T extends Record<string, unknown>>(
   const remote=computed(()=>useSearch.value||typeof props.options==='function');
   function reset(){
     const search=props.searchAsync,source=props.options,text=toValue(query);
-    const loader:AsyncOptionsFn<T>|undefined=useSearch.value&&search?context=>search(text,context):typeof source==='function'?source:undefined;
+    const load:AsyncOptionsFn<T>|undefined=useSearch.value&&search?context=>search(text,context):typeof source==='function'?source:undefined;
+    // Invalidate immediately, but do not invoke a provider for intermediate
+    // reactive inputs in the same turn (including a pending Vue prop patch).
+    const loader:AsyncOptionsFn<T>|undefined=load?async context=>{
+      await Promise.resolve();
+      await nextTick();
+      if(context?.signal.aborted)return {data:null};
+      return load(context);
+    }:undefined;
     data.reset({active:toValue(active)&&remote.value,items:remote.value?[]:Array.isArray(source)?source:[],loader,
       delay:text&&useSearch.value?props.debounceMs??300:0});
   }
