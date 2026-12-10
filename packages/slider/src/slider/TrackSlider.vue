@@ -111,7 +111,12 @@ function update(index: number, target: number, commit = true): SliderValue | und
   if (nextIndex === positions.value[index]) return
   const nextValues = values.value.map((value, thumb) => thumb === index ? trackValue(nextIndex, bounds.value) : value)
   const next = typeof supplied.value === 'number' ? nextValues[0]! : nextValues
+  const drag = commit ? undefined : gesture
+  if (drag) drag.expected = [...nextValues]
   model.value = next
+  if (drag) void nextTick(() => {
+    if (gesture === drag && !sameValues(values.value, drag.expected)) cancel()
+  })
   if (commit) emit('commit', next)
   return next
 }
@@ -154,9 +159,12 @@ interface Gesture {
   startX: number
   startY: number
   moved: boolean
+  expected: readonly number[]
   latest?: SliderValue | undefined
 }
 let gesture: Gesture | undefined
+const sameValues = (a: readonly number[], b: readonly number[]) =>
+  a.length === b.length && a.every((value, index) => value === b[index])
 
 function start(event: PointerEvent) {
   if (interactionLocked() || gesture || !event.isPrimary || event.button !== 0 || event.defaultPrevented || !rail.value) return
@@ -187,7 +195,7 @@ function start(event: PointerEvent) {
   if (interactionLocked() || gesture) return
   target.setPointerCapture(event.pointerId)
   active.value = index
-  gesture = { target, id: event.pointerId, index, measure, offset, startX: event.clientX, startY: event.clientY, moved: false }
+  gesture = { target, id: event.pointerId, index, measure, offset, startX: event.clientX, startY: event.clientY, moved: false, expected: [...values.value] }
 }
 
 function seek(event: PointerEvent, drag: Gesture) {
@@ -228,6 +236,10 @@ function finish(event: PointerEvent) {
   cancel()
 }
 
+// Compare the entire normalized range, not array identity or only one thumb.
+watch(values, current => {
+  if (gesture && !sameValues(current, gesture.expected)) cancel()
+})
 watch([bounds, locked, gap, () => props.orientation, () => props.inverted, () => positions.value.length], cancel)
 onScopeDispose(() => { disposed = true; cancel() })
 function syncInputs() {

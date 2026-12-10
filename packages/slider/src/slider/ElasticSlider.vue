@@ -36,6 +36,7 @@ interface PointerGesture {
   width: number
   direction: 1 | -1
   dragged: boolean
+  expected: number
   latest?: number | undefined
 }
 let gesture: PointerGesture | undefined
@@ -50,7 +51,15 @@ function syncInput() {
 function update(value: number, commit = true): number | undefined {
   const next = snapSliderValue(value, bounds.value)
   const changed = !locked() && next !== current.value
-  if (changed) model.value = next
+  if (changed) {
+    const drag = commit ? undefined : gesture
+    if (drag) drag.expected = next
+    model.value = next
+    // A rejection may leave the model unchanged and never trigger a watcher.
+    if (drag) void nextTick(() => {
+      if (gesture === drag && current.value !== drag.expected) clearGesture()
+    })
+  }
   // The model can veto a native keyboard change. Keep the input and the fill in sync.
   syncInput()
   if (changed && commit && !disposed) emit('commit', next)
@@ -84,6 +93,7 @@ function start(event: PointerEvent) {
     width,
     direction: getComputedStyle(target).direction === 'rtl' ? -1 : 1,
     dragged: false,
+    expected: current.value,
   }
   target.setPointerCapture(event.pointerId)
   pressed.value = true
@@ -134,6 +144,10 @@ function finish(event: PointerEvent) {
   clearGesture()
 }
 
+// Accepted input keeps the current gesture. External replacement retires it.
+watch(current, value => {
+  if (gesture && value !== gesture.expected) clearGesture()
+})
 watch([bounds, () => disabled || readonly], clearGesture)
 onScopeDispose(() => { disposed = true; clearGesture() })
 const initial = model.value
