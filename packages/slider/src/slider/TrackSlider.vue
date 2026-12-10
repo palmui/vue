@@ -1,16 +1,19 @@
 <script setup lang="ts">
-import { computed, nextTick, shallowRef, useAttrs, useId, useTemplateRef, watch, onScopeDispose } from 'vue'
+import { computed, nextTick, shallowRef, useAttrs, useId, useTemplateRef, useModel, watch, onScopeDispose } from 'vue'
 import { useFormReset } from '@palmui/vue-core'
 import { clampNumber } from '@palmui/forms/number'
 import { thumbBounds, trackBounds, trackIndex, trackPositions, trackValue } from '@palmui/slider'
 import type { SliderMark, SliderProps, SliderValue } from './types.js'
 
 defineOptions({ inheritAttrs: false })
-const props = withDefaults(defineProps<SliderProps>(), {
+const props = withDefaults(defineProps<SliderProps & {
+  modelValue?: SliderValue | undefined
+  modelModifiers?: Record<string, true | undefined> | undefined
+}>(), {
   min: 0, max: 100, step: 1, orientation: 'horizontal', size: 'md', tone: 'accent',
   showValue: 'auto', showValueLabel: true,
 })
-const model = defineModel<SliderValue | undefined>()
+const model = useModel(props, 'modelValue')
 const emit = defineEmits<{ commit: [value: SliderValue]; 'update:modelValue': [value: SliderValue] }>()
 const attrs = useAttrs()
 const id = useId()

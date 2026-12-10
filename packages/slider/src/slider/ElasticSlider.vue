@@ -1,10 +1,10 @@
 <script setup lang="ts">
-import { computed, nextTick, onScopeDispose, shallowRef, useTemplateRef, watch } from 'vue'
+import { computed, nextTick, onScopeDispose, shallowRef, useTemplateRef, useModel, watch } from 'vue'
 import { clampNumber } from '@palmui/forms/number'
 import { sliderBounds, snapSliderValue } from '@palmui/slider'
 import { useFormReset } from '@palmui/vue-core'
 
-const { label, min = 0, max = 100, step = 1, disabled = false, readonly = false, name, form } = defineProps<{
+const props = withDefaults(defineProps<{
   label: string
   min?: number | undefined
   max?: number | undefined
@@ -13,11 +13,13 @@ const { label, min = 0, max = 100, step = 1, disabled = false, readonly = false,
   readonly?: boolean | undefined
   name?: string | undefined
   form?: string | undefined
-}>()
-const model = defineModel<number>({ default: 0 })
+  modelValue?: number | undefined
+  modelModifiers?: Record<string, true | undefined> | undefined
+}>(), { min: 0, max: 100, step: 1, disabled: false, readonly: false, modelValue: 0 })
+const model = useModel(props, 'modelValue')
 const emit = defineEmits<{ commit: [value: number]; 'update:modelValue': [value: number] }>()
 const input = useTemplateRef<HTMLInputElement>('input')
-const bounds = computed(() => sliderBounds(min, max, step))
+const bounds = computed(() => sliderBounds(props.min, props.max, props.step))
 const current = computed(() => snapSliderValue(model.value, bounds.value))
 const stretch = shallowRef(0)
 const pressed = shallowRef(false)
@@ -42,7 +44,7 @@ interface PointerGesture {
 let gesture: PointerGesture | undefined
 const dragThreshold = 3
 let disposed = false
-const locked = () => disposed || disabled || readonly || !!input.value?.matches(':disabled')
+const locked = () => disposed || props.disabled || props.readonly || !!input.value?.matches(':disabled')
 
 function syncInput() {
   if (input.value) input.value.value = String(current.value)
@@ -174,7 +176,7 @@ function finish(event: PointerEvent) {
 watch(current, value => {
   if (gesture && value !== gesture.expected) clearGesture()
 })
-watch([bounds, () => disabled || readonly], clearGesture)
+watch([bounds, () => props.disabled || props.readonly], clearGesture)
 onScopeDispose(() => { disposed = true; clearGesture() })
 const initial = model.value
 useFormReset(input, () => {
@@ -182,7 +184,7 @@ useFormReset(input, () => {
   model.value = initial
   syncInput()
   void nextTick(syncInput)
-}, () => form, { state: () => [model.value, bounds.value], restore: syncInput })
+}, () => props.form, { state: () => [model.value, bounds.value], restore: syncInput })
 </script>
 
 <template>
