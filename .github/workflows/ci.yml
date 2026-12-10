@@ -58,7 +58,7 @@ jobs:
       - uses: actions/checkout@11bd71901bbe5b1630ceea73d27597364c9af683
         with:
           repository: palmui/navigation
-          ref: 4def67da01b6e3605d21d2ecfadce217976d82f1
+          ref: 8ab22f5d1104ce9f21f54d1940c9e71eeabd4918
           path: .dependencies/navigation
           persist-credentials: false
       - uses: actions/checkout@11bd71901bbe5b1630ceea73d27597364c9af683
