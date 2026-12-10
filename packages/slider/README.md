@@ -35,6 +35,8 @@ const value = ref(40);
 
 The native range engine supplies step snapping, clamping and multi-thumb constraints.
 
+If a track formatter throws, the affected presentation falls back to numeric labels, the original error is reported through Vue's error handling, and an active gesture is retired. A failed formatting update does not emit a successful commit. The component can recover when the formatter succeeds again.
+
 **Reference:** [slider](https://github.com/palmui/palmui.github.io/blob/main/docs/components/slider.md) · [Native API](https://github.com/palmui/slider)
 
 License: UNLICENSED.

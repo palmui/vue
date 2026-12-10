@@ -65,15 +65,31 @@ const formatter = computed(() => {
   catch { return new Intl.NumberFormat(undefined, { maximumFractionDigits: digits }) }
 })
 const format = (value: number) => props.formatValue?.(value) ?? formatter.value.format(value)
-const valueLabel = computed(() => {
-  // The formatter may retain its argument. Never expose the computed range.
-  if (props.formatValueLabel) return props.formatValueLabel([...values.value])
-  const range = formatter.value as Intl.NumberFormat & { formatRange?(start: number, end: number): string }
-  if (!props.formatValue && values.value.length === 2 && range.formatRange) return range.formatRange(values.value[0]!, values.value[1]!)
-  return values.value.map(format).join(' – ')
+// Keep rendering independent of user callback failures. The same snapshot
+// drives accessible names, bubbles and the summary for this range.
+type FormattingResult<T> = { value: T; failure?: { cause: unknown } }
+const presentation = computed<FormattingResult<{ labels: string[]; summary: string }>>(() => {
+  const current = values.value
+  try {
+    const labels = current.map(format)
+    let summary = ''
+    if (props.showValueLabel) {
+      const range = formatter.value as Intl.NumberFormat & { formatRange?(start: number, end: number): string }
+      // Never expose the computed range to a formatter that can retain it.
+      summary = props.formatValueLabel
+        ? props.formatValueLabel([...current])
+        : !props.formatValue && current.length === 2 && range.formatRange
+          ? range.formatRange(current[0]!, current[1]!) : labels.join(' – ')
+    }
+    return { value: { labels, summary } }
+  } catch (cause) {
+    const labels = current.map(String)
+    return { value: { labels, summary: labels.join(' – ') }, failure: { cause } }
+  }
 })
+const valueLabel = computed(() => presentation.value.value.summary)
 
-const marks = computed(() => {
+const markPresentation = computed<FormattingResult<{ value: number; label: string | undefined }[]>>(() => {
   const grid = bounds.value
   const source: readonly (number | SliderMark)[] = props.marks === true
     ? grid.last <= (props.showMarkLabels ? 4 : 20)
@@ -87,8 +103,17 @@ const marks = computed(() => {
       points.set(value, typeof item === 'number' ? undefined : item.label)
     }
   }
-  return [...points].sort(([a], [b]) => a - b).map(([value, label]) => ({ value, label: label ?? (props.showMarkLabels ? format(value) : undefined) }))
+  const entries = [...points].sort(([a], [b]) => a - b)
+  try {
+    return { value: entries.map(([value, label]) => ({ value, label: label ?? (props.showMarkLabels ? format(value) : undefined) })) }
+  } catch (cause) {
+    return {
+      value: entries.map(([value, label]) => ({ value, label: label ?? (props.showMarkLabels ? String(value) : undefined) })),
+      failure: { cause },
+    }
+  }
 })
+const marks = computed(() => markPresentation.value.value)
 const hasMarkLabels = computed(() => marks.value.some(mark => mark.label))
 const selectedMark = (value: number) => value >= (multi.value ? values.value[0]! : bounds.value.min) && value <= values.value.at(-1)!
 
@@ -110,8 +135,9 @@ function nearest(value: number) {
 // The local lock includes an inherited disabled fieldset and disposal.
 function commitAccepted(value: SliderValue) {
   const committed = typeof value === 'number' ? value : [...value]
+  const ticket = formattingFailureRevision
   void nextTick(() => {
-    if (interactionLocked()) return
+    if (interactionLocked() || ticket !== formattingFailureRevision || presentation.value.failure || markPresentation.value.failure) return
     const current = supplied.value
     const expected = typeof committed === 'number' ? [committed] : committed
     const accepted = typeof committed === 'number'
@@ -254,6 +280,18 @@ function finish(event: PointerEvent) {
   cancel()
 }
 
+// Report original failures through Vue's normal watcher error handling, not
+// from the render function. Subsequent updates run after the DOM patch.
+let formattingFailureRevision = 0
+function reportFormattingFailure(failure: { cause: unknown } | undefined) {
+  if (!failure) return
+  formattingFailureRevision++
+  cancel()
+  throw failure.cause
+}
+watch(() => presentation.value.failure, reportFormattingFailure, { immediate: true, flush: 'post' })
+watch(() => markPresentation.value.failure, reportFormattingFailure, { immediate: true, flush: 'post' })
+
 // Compare the entire normalized range, not array identity or only one thumb.
 watch(values, current => {
   if (gesture && !sameValues(current, gesture.expected)) cancel()
@@ -300,10 +338,10 @@ useFormReset(() => inputFor(0) ?? null, () => {
             :min="rangeAttr(index, 'min')" :max="rangeAttr(index, 'max')" step="any" :value="value" :disabled="disabled"
             :aria-label="labelForThumb(index)" :aria-describedby="description" :aria-orientation="orientation"
             :aria-invalid="invalidState || undefined" :aria-readonly="readonly || undefined"
-            :aria-valuemin="rangeAttr(index, 'min')" :aria-valuemax="rangeAttr(index, 'max')" :aria-valuetext="format(value)"
+            :aria-valuemin="rangeAttr(index, 'min')" :aria-valuemax="rangeAttr(index, 'max')" :aria-valuetext="presentation.value.labels[index]"
             @keydown="keyboard($event, index)" @input="nativeInput($event, index)" />
           <span class="palm-ui-slider-track__knob" aria-hidden="true"></span>
-          <span v-if="showValue !== 'never'" class="palm-ui-slider-track__bubble" aria-hidden="true">{{ format(value) }}</span>
+          <span v-if="showValue !== 'never'" class="palm-ui-slider-track__bubble" aria-hidden="true">{{ presentation.value.labels[index] }}</span>
         </span>
       </div>
     </div>
