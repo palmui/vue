@@ -1,0 +1,78 @@
+<!doctype html>
+<html lang="en" data-palm-theme="midnight">
+<meta charset="utf-8">
+<title>Vue pagination external focus ownership</title>
+<body><main id="fixture"></main><button id="outside">External action</button><script type="module">
+import '@palmui/tokens/palm.css'
+import '@palmui/styles/index.css'
+import '@palmui/navigation/styles.css'
+import {createApp,h,shallowRef} from 'vue'
+import {Pagination} from '@palmui/vue-navigation'
+
+const params=new URLSearchParams(location.search)
+const mode=params.get('mode')??'document'
+const scenario=params.get('scenario')??'page'
+const handoff=params.get('handoff')??'none'
+const outside=document.querySelector('#outside')
+const outer=document.querySelector('#fixture')
+let scope=outer
+if(mode!=='document'){
+  const enclosing=outer.attachShadow({mode}),inner=document.createElement('section')
+  enclosing.append(inner)
+  scope=inner.attachShadow({mode})
+  for(const style of document.head.querySelectorAll('style'))scope.append(style.cloneNode(true))
+  const layout=document.createElement('style')
+  layout.textContent=':host{display:block;color:inherit}main{display:block}'
+  scope.append(layout)
+}
+const host=document.createElement('main'),local=document.createElement('button')
+local.textContent='Local action'
+host.style.width='900px'
+scope.append(host,local)
+const value=shallowRef(scenario==='total'?20:4),total=shallowRef(20)
+const disabled=shallowRef(false),variant=shallowRef('numbered'),showNext=shallowRef(true),changes=[]
+const app=createApp({render:()=>h(Pagination,{
+  total:total.value,modelValue:value.value,disabled:disabled.value,animated:false,
+  variant:variant.value,showNext:showNext.value,
+  labels:{previous:'Previous',next:'Next',page:'Page',of:'of'},
+  'onUpdate:modelValue':v=>{changes.push(v);value.value=v}
+})})
+app.mount(host)
+const nav=host.querySelector('nav')
+const active=()=>host.getRootNode().activeElement
+let initial,reactions=0
+window.paginationExternalAudit={
+  prepare(){
+    initial=scenario==='hide-arrow'?nav.querySelector('[data-direction="next"]'):nav.querySelector('[aria-current="page"]')
+    if(!initial)throw Error('Missing focus target')
+    initial.focus()
+    if(active()!==initial)throw Error('Initial focus was not established')
+    if(handoff==='local'||handoff==='outer'){
+      initial.addEventListener('blur',()=>{reactions++;(handoff==='local'?local:outside).focus()},{once:true})
+    }else if(handoff==='outside-before'){
+      outside.focus()
+      if(document.activeElement!==outside)throw Error('External focus was not established')
+    }
+  },
+  transition(){
+    if(scenario==='page')value.value=12
+    else if(scenario==='total')total.value=12
+    else if(scenario==='disabled')disabled.value=true
+    else if(scenario==='hide-arrow')showNext.value=false
+    else if(scenario==='compact')variant.value='compact'
+    else if(scenario==='retained')value.value=5
+    else if(scenario==='empty')total.value=0
+  },
+  read(){
+    const current=nav.querySelector('[aria-current="page"]'),focus=active()
+    return {
+      focus:document.activeElement===outside?'outer':focus===local?'local':focus===initial?'initial':
+        focus===current&&current?'page':focus===nav?'root':focus?.dataset?.direction??'other',
+      value:value.value,changes:[...changes],status:nav.querySelector('[role=status]').textContent,
+      current:current?Number(current.textContent):null,initialConnected:initial.isConnected,reactions
+    }
+  },
+  destroy:()=>app.unmount()
+}
+document.body.dataset.ready='true'
+</script></body></html>

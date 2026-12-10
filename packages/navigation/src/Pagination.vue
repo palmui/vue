@@ -21,6 +21,38 @@ function clampPage(value: number) { return clampPageValue(value, count.value) }
 const page = computed(() => clampPage(modelValue ?? localPage.value))
 watch(count, () => { if (modelValue === undefined && count.value > 0) localPage.value = page.value })
 
+function usable(host: HTMLElement, element: Element | null): element is HTMLElement {
+  const view = host.ownerDocument.defaultView
+  return !!view && element instanceof view.HTMLElement && host.contains(element) &&
+    element.isConnected && !element.matches(':disabled') && !element.closest('[hidden],[inert]') &&
+    !!element.getClientRects().length && view.getComputedStyle(element).visibility === 'visible'
+}
+
+function focusCurrent(host: HTMLElement) {
+  const current = host.querySelector<HTMLElement>('[aria-current="page"]')
+  const fallback = [...host.querySelectorAll<HTMLElement>('button:not(:disabled),a[href]')].find(element => usable(host, element))
+  const target = usable(host, current) ? current : fallback ?? host
+  target.focus({ preventScroll: true })
+}
+
+// External prop changes can remove or disable a focused control without any
+// selectPage call. Capture focus before the DOM patch, preserve a retained
+// control, and recover only when the original interaction still owns focus.
+watch([page, count, layout, () => disabled, () => showPrevious, () => showNext, () => hrefForPage],
+  (_values, _previous, onCleanup) => {
+    const host = nav.value
+    const focused = host ? activeElementInTree(host) : null
+    if (!host || !focused || !host.contains(focused)) return
+    let cancelled = false
+    onCleanup(() => { cancelled = true })
+    void nextTick(() => {
+      if (cancelled || nav.value !== host || !canRestoreFocus(host, focused)) return
+      if (usable(host, focused)) {
+        if (activeElementInTree(host) !== focused) focused.focus({ preventScroll: true })
+      } else focusCurrent(host)
+    })
+  })
+
 const items = computed(() => paginationItems(count.value, page.value))
 const currentIndex = computed(() => items.value.indexOf(page.value))
 const arrows = computed(() => [
@@ -59,10 +91,7 @@ async function selectPage(target: number, event: MouseEvent | KeyboardEvent) {
   // Only restore focus if this interaction still owns it after Vue's patch.
   if (!element || element !== host || page.value !== target || !canRestoreFocus(element, focused ?? undefined)) return
   if (event instanceof KeyboardEvent || (focused && (!focused.isConnected || focused.matches(':disabled')))) {
-    const current = element.querySelector<HTMLElement>('[aria-current="page"]')
-    const available = element.querySelector<HTMLElement>('button[data-direction]:enabled')
-    const focusTarget = current?.getClientRects().length ? current : available ?? element
-    focusTarget.focus({ preventScroll: true })
+    focusCurrent(element)
   }
 }
 
