@@ -1,0 +1,64 @@
+<!doctype html>
+<html lang="en" data-palm-theme="midnight">
+<meta charset="utf-8">
+<title>TreeView offscreen load measurement</title>
+<body><main id="fixture"></main><script type="module">
+import '@palmui/tokens/palm.css'
+import '@palmui/styles/index.css'
+import '@palmui/navigation/styles.css'
+import {createApp,h,shallowRef} from 'vue'
+import {TreeView} from '@palmui/vue-navigation'
+const mode=new URLSearchParams(location.search).get('mode')??'document'
+const outer=document.querySelector('#fixture')
+let scope=outer
+if(mode!=='document'){
+  const shadow=outer.attachShadow({mode}),inner=document.createElement('div')
+  shadow.append(inner);scope=inner.attachShadow({mode})
+  for(const style of document.head.querySelectorAll('style'))scope.append(style.cloneNode(true))
+}
+const host=document.createElement('div'),style=document.createElement('style')
+host.className='tree-height-audit'
+style.textContent=`
+ .tree-height-audit [role=tree]{width:400px;height:240px;overflow:auto;overflow-anchor:none;display:block;padding:0;border:0;box-sizing:border-box}
+ .tree-height-audit .palm-ui-tree__window{position:relative;display:block;overflow-anchor:none}
+ .tree-height-audit .palm-ui-tree__item{position:absolute;inset-inline:0;box-sizing:border-box;min-height:56px;padding:0;margin:0;gap:0;display:block}
+ .tree-height-audit [role=treeitem]{height:56px;box-sizing:border-box;display:block;padding:0;margin:0}
+ .tree-height-audit .palm-ui-tree__message{height:56px;box-sizing:border-box;padding:0;margin:0}
+ .tree-height-audit .palm-ui-tree__message:has(button){height:112px}
+`
+scope.append(style,host)
+let finish,fail,requests=0
+const errors=[]
+const nodes=[{id:'pinned',label:'Pinned'},{id:'branch',label:'Branch',hasChildren:true},
+  ...Array.from({length:298},(_,i)=>({id:'r'+i,label:'Row '+i}))]
+const expanded=shallowRef(['branch'])
+const loadChildren=()=>new Promise((resolve,reject)=>{requests++;finish=resolve;fail=reject})
+const app=createApp({render:()=>h(TreeView,{
+  items:nodes,label:'Tree',expandedKeys:expanded.value,virtual:{height:240},loadChildren,
+  'onUpdate:expandedKeys':v=>{expanded.value=v},onLoadError:(node,error)=>errors.push([node.id,error.message])
+})})
+app.mount(host)
+const root=host.querySelector('[role=tree]')
+window.treeHeightAudit={
+  scroll(top){root.scrollTop=top},
+  change(action){
+    if(action==='resolve')finish([])
+    else if(action==='collapse')expanded.value=[]
+    else if(action==='error')fail(new Error('offline'))
+    else expanded.value=['branch']
+  },
+  read(){
+    const rect=root.getBoundingClientRect()
+    const visible=[...root.querySelectorAll('.palm-ui-tree__item')].map(e=>{
+      const r=e.getBoundingClientRect()
+      return {key:e.dataset.treeKey,top:r.top-rect.top,bottom:r.bottom-rect.top,height:r.height}
+    }).filter(row=>row.bottom>0&&row.top<rect.height)
+    return {total:parseFloat(root.firstElementChild.style.blockSize),scroll:root.scrollTop,
+      first:visible[0]?.key,delta:visible[0]?.top,visible,
+      branchMounted:!!root.querySelector('[data-tree-key="branch"]'),
+      retry:!!root.querySelector('.palm-ui-tree__message button'),requests,errors:[...errors]}
+  },
+  destroy:()=>app.unmount()
+}
+document.body.dataset.ready='true'
+</script></body></html>

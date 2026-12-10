@@ -80,7 +80,7 @@ const checkIndex = computed(() => selectionMode === 'check' ? createTreeCheckInd
 const checkStates = computed(() => checkIndex.value?.getStates(checked.value))
 const virtualHeight = computed(() => virtual && Number.isFinite(virtual.height) && virtual.height > 0 ? virtual.height : undefined)
 const activeRow = shallowRef<string>()
-const { rendered, totalHeight, observeRow, readViewport, reveal } = useVirtualTreeRows(tree, rows, virtualHeight, tabStop, activeRow)
+const { rendered, totalHeight, observeRow, readViewport, reveal } = useVirtualTreeRows(tree, rows, virtualHeight, tabStop, activeRow, loadState)
 
 // Escape UTF-16 code units, including hyphens and percent signs, so row keys
 // cannot collide with label/description suffixes or lose lone surrogates.

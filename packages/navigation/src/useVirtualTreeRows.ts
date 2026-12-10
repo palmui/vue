@@ -1,5 +1,5 @@
 import { computed, nextTick, shallowRef, watch, type Ref } from 'vue'
-import { treeOffsets, treeIndexAt, treeWindowIndices, type TreeRow as NavigationTreeRow } from '@palmui/navigation'
+import { treeOffsets, treeIndexAt, treeWindowIndices, type TreeRow as NavigationTreeRow, type TreeLoadState } from '@palmui/navigation'
 import type { TreeNode } from './tree-view.types.js'
 type TreeRow = NavigationTreeRow<TreeNode>
 
@@ -12,8 +12,11 @@ export function useVirtualTreeRows(
   height: Readonly<Ref<number | undefined>>,
   tabStop: Readonly<Ref<string | undefined>>,
   activeRow: Readonly<Ref<string | undefined>>,
+  loadState: (node: TreeNode) => TreeLoadState,
 ) {
   const sizeById = shallowRef(new Map<string, number>())
+  const measuredLoadState = new Map<string, TreeLoadState | undefined>()
+  const loadPresentation = (row: TreeRow) => row.expanded ? loadState(row.node) : undefined
   const scrollTop = shallowRef(0)
   const viewportHeight = shallowRef(0)
   const elements = new Map<string, HTMLElement>()
@@ -59,7 +62,10 @@ export function useVirtualTreeRows(
       // A mounted row will be measured by the observer. Offscreen rows may
       // have changed height since their last measurement, even with the same ID.
       if (!elements.has(key) && (!old || old.node !== row.node || old.level !== row.level
-        || old.branch !== row.branch || old.expanded !== row.expanded)) {
+        || old.branch !== row.branch || old.expanded !== row.expanded
+        // Loading and retry messages can change height without changing
+        // the node, its level, or whether the branch is expanded.
+        || measuredLoadState.get(key) !== loadPresentation(row))) {
         invalidated = true
         continue
       }
@@ -73,6 +79,9 @@ export function useVirtualTreeRows(
     const oldOffsets = preserve ? treeOffsets(previousRows.map(row => row.node.id), previous, estimatedHeight) : undefined
     const index = oldOffsets ? treeIndexAt(oldOffsets, top) : undefined
     const revision = scrollRevision
+    for (const key of measuredLoadState.keys()) {
+      if (!retained.has(key)) measuredLoadState.delete(key)
+    }
     sizeById.value = retained
     if (host && index !== undefined && oldOffsets) {
       const delta = top - oldOffsets[index]!
@@ -139,7 +148,7 @@ export function useVirtualTreeRows(
         // Rendered rows report their actual border-box sizes; invalidate only
         // the cached sizes of rows that cannot be observed at the new width.
         for (const key of measurements.keys()) {
-          if (!elements.has(key)) { measurements.delete(key); changed = true }
+          if (!elements.has(key)) { measurements.delete(key); measuredLoadState.delete(key); changed = true }
         }
       }
       for (const entry of entries) {
@@ -147,8 +156,12 @@ export function useVirtualTreeRows(
         const key = target.getAttribute('data-tree-key')
         if (key === null || elements.get(key) !== target) continue
         const size = entry.borderBoxSize?.[0]?.blockSize ?? target.offsetHeight
-        if (Number.isFinite(size) && size > 0 && size !== (measurements.get(key) ?? estimatedHeight)) {
-          measurements.set(key, size); changed = true
+        if (Number.isFinite(size) && size > 0) {
+          if (size !== (measurements.get(key) ?? estimatedHeight)) {
+            measurements.set(key, size); changed = true
+          }
+          const row = currentRows[indices.value.get(key) ?? -1]
+          if (row && measurements.has(key)) measuredLoadState.set(key, loadPresentation(row))
         }
       }
       readViewport()
@@ -172,6 +185,7 @@ export function useVirtualTreeRows(
       observer = undefined
       viewportWidth = undefined
       sizeById.value = new Map()
+      measuredLoadState.clear()
       if (!height.value) elements.clear()
     })
   }, { flush: 'post' })
