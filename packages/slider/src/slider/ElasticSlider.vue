@@ -15,7 +15,7 @@ const { label, min = 0, max = 100, step = 1, disabled = false, readonly = false,
   form?: string | undefined
 }>()
 const model = defineModel<number>({ default: 0 })
-const emit = defineEmits<{ commit: [value: number] }>()
+const emit = defineEmits<{ commit: [value: number]; 'update:modelValue': [value: number] }>()
 const input = useTemplateRef<HTMLInputElement>('input')
 const bounds = computed(() => sliderBounds(min, max, step))
 const current = computed(() => snapSliderValue(model.value, bounds.value))
@@ -64,14 +64,19 @@ function commitAccepted(value: number, ticket = inputRevision) {
 
 function update(value: number, commit = true): number | undefined {
   const next = snapSliderValue(value, bounds.value)
-  const changed = !locked() && next !== current.value && next !== pendingProposal
+  const changed = !locked() && next !== (pendingProposal ?? current.value)
   if (changed) {
     if (commit && gesture) clearGesture()
     const ticket = ++inputRevision
     pendingProposal = next
     const drag = commit ? undefined : gesture
     if (drag) drag.expected = next
-    try { model.value = next }
+    try {
+      // The rendered prop may still equal the newest proposal. Do not let
+      // useModel discard a return to that value during a reentrant update.
+      if (Object.is(model.value, next)) emit('update:modelValue', next)
+      else model.value = next
+    }
     finally {
       void nextTick(() => { if (ticket === inputRevision) pendingProposal = undefined })
     }

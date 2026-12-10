@@ -4,7 +4,7 @@ const read=page=>page.evaluate(()=>window.mixedInputAudit.read())
 const frames=page=>page.evaluate(()=>new Promise(resolve=>requestAnimationFrame(()=>requestAnimationFrame(resolve))))
 for(const {variant,multi} of [
   {variant:'elastic',multi:false},{variant:'track',multi:false},{variant:'track',multi:true},
-])for(const mode of ['nested','same','aba','keyboard-drag','rejected-drag','same-drag','drag']){
+])for(const mode of ['nested','same','aba','return-initial','return-after-two','keyboard-drag','rejected-drag','same-drag','drag']){
   test('Vue '+variant+' preserves discrete input ownership ('+mode+', multi='+multi+')',async({page})=>{
     const errors=[]
     page.on('pageerror',error=>errors.push(error.message))
@@ -31,12 +31,14 @@ for(const {variant,multi} of [
     try{
       await verify(state(25))
       let n,updates,commits
-      if(['nested','same','aba'].includes(mode)){
+      if(['nested','same','aba','return-initial','return-after-two'].includes(mode)){
         // The first action is trusted keyboard input. Its callback may
         // synchronously dispatch subsequent native input events.
         await press()
-        n=mode==='nested'?60:30
-        updates=mode==='nested'?[30,60]:mode==='aba'?[30,60,30]:[30]
+        const returns=mode==='return-initial'||mode==='return-after-two'
+        n=returns?25:mode==='nested'?60:30
+        updates=mode==='return-initial'?[30,25]:mode==='return-after-two'?[30,60,25]:
+          mode==='nested'?[30,60]:mode==='aba'?[30,60,30]:[30]
         commits=[n]
       }else{
         const box=await rail.boundingBox()

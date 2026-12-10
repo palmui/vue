@@ -31,10 +31,11 @@ const app=createApp({render:()=>h('form',{id:'slider-form',style:'width:360px;pa
       updates.push(copy(v))
       if(mode==='rejected-drag'&&updates.length===2)return
       value.value=copy(v)
-      if(armed&&['nested','same','aba'].includes(mode)){
+      if(armed&&['nested','same','aba','return-initial','return-after-two'].includes(mode)){
         armed=false
-        native(mode==='same'?30:60)
+        native(mode==='same'?30:mode==='return-initial'?25:60)
         if(mode==='aba')native(30)
+        if(mode==='return-after-two')native(25)
       }
     },
     onCommit:v=>commits.push(copy(v))})

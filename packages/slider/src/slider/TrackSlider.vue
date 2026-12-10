@@ -11,7 +11,7 @@ const props = withDefaults(defineProps<SliderProps>(), {
   showValue: 'auto', showValueLabel: true,
 })
 const model = defineModel<SliderValue | undefined>()
-const emit = defineEmits<{ commit: [value: SliderValue] }>()
+const emit = defineEmits<{ commit: [value: SliderValue]; 'update:modelValue': [value: SliderValue] }>()
 const attrs = useAttrs()
 const id = useId()
 const labelId = `${id}-label`
@@ -153,7 +153,7 @@ function commitAccepted(value: SliderValue, inputTicket = inputRevision) {
 function update(index: number, target: number, commit = true): SliderValue | undefined {
   if (interactionLocked() || positions.value[index] === undefined) return
   const nextIndex = thumbIndex(index, target)
-  if (nextIndex === positions.value[index]) return
+  if (!pendingProposal && nextIndex === positions.value[index]) return
   const nextValues = values.value.map((value, thumb) => thumb === index ? trackValue(nextIndex, bounds.value) : value)
   const next = typeof supplied.value === 'number' ? nextValues[0]! : nextValues
   if (pendingProposal && sameValues(pendingProposal, nextValues)) return
@@ -164,7 +164,11 @@ function update(index: number, target: number, commit = true): SliderValue | und
   pendingProposal = [...nextValues]
   const drag = commit ? undefined : gesture
   if (drag) drag.expected = [...nextValues]
-  try { model.value = next }
+  try {
+    // A return to the still-rendered scalar can be a new input proposal.
+    if (Object.is(model.value, next)) emit('update:modelValue', next)
+    else model.value = next
+  }
   finally {
     void nextTick(() => { if (inputTicket === inputRevision) pendingProposal = undefined })
   }

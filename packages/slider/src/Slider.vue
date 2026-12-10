@@ -7,12 +7,16 @@ import type { SliderProps, SliderValue } from './slider/types.js'
 defineOptions({ inheritAttrs: false })
 const props = withDefaults(defineProps<SliderProps<Value>>(), { showValueLabel: true })
 const model = defineModel<Value>()
-const emit = defineEmits<{ commit: [value: Value] }>()
+const emit = defineEmits<{ commit: [value: Value]; 'update:modelValue': [value: Value] }>()
 const suppliedValue = computed(() => model.value ?? props.defaultValue)
 const elastic = computed(() => props.variant !== 'track' && props.orientation !== 'vertical' && !Array.isArray(suppliedValue.value))
 
 function update(value: SliderValue | undefined) {
-  if (value !== undefined) model.value = value as Value
+  if (value === undefined) return
+  // Forward a return to the still-rendered value. The model setter can
+  // suppress it while a different proposal is being handled by the parent.
+  if (Object.is(value, model.value)) emit('update:modelValue', value as Value)
+  else model.value = value as Value
 }
 
 function commit(value: SliderValue) {
