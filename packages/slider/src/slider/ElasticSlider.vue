@@ -93,6 +93,8 @@ function start(event: PointerEvent) {
   event.preventDefault()
   input.value?.focus({ preventScroll: true })
   if (locked() || gesture) return
+  // An inactive pointer or a detached capture target cannot own a gesture.
+  try { target.setPointerCapture(event.pointerId) } catch { return }
   gesture = {
     target,
     id: event.pointerId,
@@ -105,7 +107,6 @@ function start(event: PointerEvent) {
     dragged: false,
     expected: current.value,
   }
-  target.setPointerCapture(event.pointerId)
   pressed.value = true
 }
 

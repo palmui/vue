@@ -209,7 +209,8 @@ function start(event: PointerEvent) {
   event.preventDefault()
   inputFor(index)?.focus({ preventScroll: true })
   if (interactionLocked() || gesture) return
-  target.setPointerCapture(event.pointerId)
+  // Match native bindings: a failed capture must not start a gesture.
+  try { target.setPointerCapture(event.pointerId) } catch { return }
   active.value = index
   gesture = { target, id: event.pointerId, index, measure, offset, startX: event.clientX, startY: event.clientY, moved: false, expected: [...values.value] }
 }
