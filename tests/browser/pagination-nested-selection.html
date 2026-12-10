@@ -1,0 +1,63 @@
+<!doctype html>
+<html lang="en" data-palm-theme="midnight">
+<meta charset="utf-8">
+<title>Vue pagination nested selection</title>
+<body><main id="fixture"></main><script type="module">
+import '@palmui/tokens/palm.css'
+import '@palmui/styles/index.css'
+import '@palmui/navigation/styles.css'
+import {createApp,h,shallowRef} from 'vue'
+import {Pagination} from '@palmui/vue-navigation'
+
+const params=new URLSearchParams(location.search)
+const mode=params.get('mode')??'document'
+const scenario=params.get('scenario')??'ordinary'
+const outer=document.querySelector('#fixture')
+let scope=outer
+if(mode!=='document'){
+  const enclosing=outer.attachShadow({mode}),inner=document.createElement('section')
+  enclosing.append(inner)
+  scope=inner.attachShadow({mode})
+  for(const style of document.head.querySelectorAll('style'))scope.append(style.cloneNode(true))
+  const layout=document.createElement('style')
+  layout.textContent=':host{display:block;color:inherit}main{display:block}'
+  scope.append(layout)
+}
+const host=document.createElement('main')
+host.style.width='900px'
+scope.append(host)
+const value=shallowRef(4),changes=[]
+let armed=true
+const controlled=!scenario.startsWith('uncontrolled-')
+function select(number){
+  const button=[...host.querySelectorAll('button.palm-ui-pagination__page')].find(el=>el.textContent===String(number))
+  if(!button)throw Error('Missing page button '+number)
+  // dispatchEvent permits nested activation; HTMLElement.click() suppresses
+  // a recursive invocation on the same element before reaching the component.
+  button.dispatchEvent(new MouseEvent('click',{bubbles:true,cancelable:true,composed:true}))
+}
+const app=createApp({render:()=>h(Pagination,{
+  total:20,defaultPage:4,...(controlled?{modelValue:value.value}:{}),animated:false,
+  labels:{previous:'Previous',next:'Next',page:'Page',of:'of'},
+  'onUpdate:modelValue':v=>{
+    changes.push(v)
+    if(controlled&&scenario!=='reject')value.value=v
+    if(!armed)return
+    armed=false
+    if(['same','reject','uncontrolled-same'].includes(scenario))select(5)
+    if(['return','uncontrolled-return'].includes(scenario))select(4)
+    if(scenario==='aba'){select(4);select(5)}
+  }
+})})
+app.mount(host)
+window.paginationNestedAudit={
+  select,
+  read(){
+    const nav=host.querySelector('nav')
+    return {current:Number(nav.querySelector('[aria-current="page"]')?.textContent),
+      status:nav.querySelector('[role=status]').textContent,changes:[...changes]}
+  },
+  destroy:()=>app.unmount()
+}
+document.body.dataset.ready='true'
+</script></body></html>

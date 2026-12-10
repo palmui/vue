@@ -76,20 +76,31 @@ onMounted(() => {
 })
 onScopeDispose(() => disposeDigits?.())
 
+let requestRevision = 0
+let pendingPage: number | undefined
+
 async function selectPage(target: number, event: MouseEvent | KeyboardEvent) {
-  if (disabled || (event.currentTarget as HTMLElement|null)?.matches(':disabled') || target === page.value || target < 1 || target > count.value) return
+  if (disabled || (event.currentTarget as HTMLElement|null)?.matches(':disabled') || target === (pendingPage ?? page.value) || target < 1 || target > count.value) return
   if (event.defaultPrevented || event.altKey || event.ctrlKey || event.metaKey || event.shiftKey) return
   const host = nav.value
   const focused = host ? activeElementInTree(host) : null
-  if (modelValue === undefined) localPage.value = target
-  emit('update:modelValue', target)
+  // Controlled props are patched after synchronous update listeners return.
+  // Compare nested requests with the latest proposal, not the stale prop.
+  const ticket = ++requestRevision
+  pendingPage = target
+  try {
+    if (modelValue === undefined) localPage.value = target
+    emit('update:modelValue', target)
+  } finally {
+    void nextTick(() => { if (ticket === requestRevision) pendingPage = undefined })
+  }
   if (hrefForPage) return
 
   await nextTick()
   const element = nav.value
   // A controlled update can transfer focus or retire the original host.
   // Only restore focus if this interaction still owns it after Vue's patch.
-  if (!element || element !== host || page.value !== target || !canRestoreFocus(element, focused ?? undefined)) return
+  if (ticket !== requestRevision || !element || element !== host || page.value !== target || !canRestoreFocus(element, focused ?? undefined)) return
   if (event instanceof KeyboardEvent || (focused && (!focused.isConnected || focused.matches(':disabled')))) {
     focusCurrent(element)
   }
