@@ -21,10 +21,11 @@ host.className='tree-height-audit'
 style.textContent=`
  .tree-height-audit [role=tree]{width:400px;height:240px;overflow:auto;overflow-anchor:none;display:block;padding:0;border:0;box-sizing:border-box}
  .tree-height-audit .palm-ui-tree__window{position:relative;display:block;overflow-anchor:none}
- .tree-height-audit .palm-ui-tree__item{position:absolute;inset-inline:0;box-sizing:border-box;min-height:56px;padding:0;margin:0;gap:0;display:block}
- .tree-height-audit [role=treeitem]{height:56px;box-sizing:border-box;display:block;padding:0;margin:0}
- .tree-height-audit .palm-ui-tree__message{height:56px;box-sizing:border-box;padding:0;margin:0}
+ .tree-height-audit [role=tree][data-virtual] .palm-ui-tree__item{position:absolute;inset-inline:0;box-sizing:border-box;min-height:56px;padding:0;margin:0;gap:0;display:block}
+ .tree-height-audit [role=treeitem]{height:56px;min-block-size:0;box-sizing:border-box;display:block;padding:0;margin:0}
+ .tree-height-audit .palm-ui-tree__message{height:56px;min-block-size:0;box-sizing:border-box;padding:0;margin:0}
  .tree-height-audit .palm-ui-tree__message:has(button){height:112px}
+ .tree-height-audit .palm-ui-tree__expander,.tree-height-audit .palm-ui-tree__expander-placeholder{min-block-size:0}
 `
 scope.append(style,host)
 let finish,fail,requests=0
