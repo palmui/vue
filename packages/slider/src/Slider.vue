@@ -1,5 +1,5 @@
 <script setup lang="ts" generic="Value extends SliderValue = number">
-import { computed, nextTick, onScopeDispose } from 'vue'
+import { computed } from 'vue'
 import ElasticSlider from './slider/ElasticSlider.vue'
 import TrackSlider from './slider/TrackSlider.vue'
 import type { SliderProps, SliderValue } from './slider/types.js'
@@ -15,24 +15,8 @@ function update(value: SliderValue | undefined) {
   if (value !== undefined) model.value = value as Value
 }
 
-let disposed = false
-onScopeDispose(() => { disposed = true })
-
 function commit(value: SliderValue) {
-  // A controlled parent can replace or reject an update in the same turn.
-  // Wait for that authoritative model to reach this component before
-  // announcing an accepted commit, for both slider presentations.
-  const committed = Array.isArray(value) ? [...value] : value
-  const presentation = elastic.value
-  void nextTick(() => {
-    if (disposed || props.disabled || props.readonly || elastic.value !== presentation) return
-    const current = suppliedValue.value
-    const accepted = Array.isArray(committed)
-      ? Array.isArray(current) && current.length === committed.length &&
-        committed.every((item, index) => Object.is(item, current[index]))
-      : Object.is(current, committed)
-    if (accepted) emit('commit', committed as Value)
-  })
+  emit('commit', value as Value)
 }
 </script>
 

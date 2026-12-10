@@ -48,6 +48,16 @@ function syncInput() {
   if (input.value) input.value.value = String(current.value)
 }
 
+// The parent may change the model, bounds or form lock during update:modelValue.
+// Publish only a still-accepted, reachable value after Vue has patched the input.
+function commitAccepted(value: number) {
+  void nextTick(() => {
+    if (!locked() && Object.is(model.value, value) && Object.is(current.value, value)) {
+      emit('commit', value)
+    }
+  })
+}
+
 function update(value: number, commit = true): number | undefined {
   const next = snapSliderValue(value, bounds.value)
   const changed = !locked() && next !== current.value
@@ -62,7 +72,7 @@ function update(value: number, commit = true): number | undefined {
   }
   // The model can veto a native keyboard change. Keep the input and the fill in sync.
   syncInput()
-  if (changed && commit && !disposed) emit('commit', next)
+  if (changed && commit && !disposed) commitAccepted(next)
   return changed ? next : undefined
 }
 
@@ -139,7 +149,7 @@ function finish(event: PointerEvent) {
       const ratio = (event.clientX - drag.left) / drag.width
       drag.latest = updateFromRatio(drag.direction === 1 ? ratio : 1 - ratio) ?? drag.latest
     }
-    if (gesture === drag && drag.latest !== undefined && !disposed) emit('commit', drag.latest)
+    if (gesture === drag && drag.latest !== undefined && !disposed) commitAccepted(drag.latest)
   }
   clearGesture()
 }

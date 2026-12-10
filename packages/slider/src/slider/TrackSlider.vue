@@ -105,6 +105,22 @@ function nearest(value: number) {
       ? thumb : best
   }, 0)
 }
+// Validate both the authoritative model and its normalized, reachable range.
+// The local lock includes an inherited disabled fieldset and disposal.
+function commitAccepted(value: SliderValue) {
+  const committed = typeof value === 'number' ? value : [...value]
+  void nextTick(() => {
+    if (interactionLocked()) return
+    const current = supplied.value
+    const expected = typeof committed === 'number' ? [committed] : committed
+    const accepted = typeof committed === 'number'
+      ? Object.is(current, committed)
+      : Array.isArray(current) && current.length === committed.length &&
+        committed.every((item, index) => Object.is(item, current[index]))
+    if (accepted && sameValues(values.value, expected)) emit('commit', committed)
+  })
+}
+
 function update(index: number, target: number, commit = true): SliderValue | undefined {
   if (interactionLocked() || positions.value[index] === undefined) return
   const nextIndex = thumbIndex(index, target)
@@ -117,7 +133,7 @@ function update(index: number, target: number, commit = true): SliderValue | und
   if (drag) void nextTick(() => {
     if (gesture === drag && !sameValues(values.value, drag.expected)) cancel()
   })
-  if (commit) emit('commit', next)
+  if (commit) commitAccepted(next)
   return next
 }
 
@@ -231,7 +247,7 @@ function finish(event: PointerEvent) {
     const x = Math.abs(event.clientX - drag.startX), y = Math.abs(event.clientY - drag.startY)
     if (!drag.moved && Math.max(x, y) >= 3 && (props.orientation === 'vertical' ? x > y : y > x)) { cancel(); return }
     seek(event, drag)
-    if (gesture === drag && drag.latest !== undefined && !disposed) emit('commit', drag.latest)
+    if (gesture === drag && drag.latest !== undefined && !disposed) commitAccepted(drag.latest)
   }
   cancel()
 }
