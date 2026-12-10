@@ -1,0 +1,66 @@
+<!doctype html>
+<html lang="en" data-palm-theme="midnight">
+<meta charset="utf-8">
+<title>TreeView measured keyboard reveal</title>
+<body><main id="fixture"></main><button id="outside">External action</button><script type="module">
+import '@palmui/tokens/palm.css'
+import '@palmui/styles/index.css'
+import '@palmui/navigation/styles.css'
+import {createApp,h,shallowRef} from 'vue'
+import {TreeView} from '@palmui/vue-navigation'
+const params=new URLSearchParams(location.search)
+const mode=params.get('mode')??'document',targetHeight=Number(params.get('targetHeight')),position=Number(params.get('position'))
+const outer=document.querySelector('#fixture'),outside=document.querySelector('#outside')
+let scope=outer
+if(mode!=='document'){
+  const shadow=outer.attachShadow({mode}),inner=document.createElement('div')
+  shadow.append(inner);scope=inner.attachShadow({mode})
+  for(const style of document.head.querySelectorAll('style'))scope.append(style.cloneNode(true))
+}
+const host=document.createElement('div'),style=document.createElement('style')
+host.className='tree-reveal-audit'
+style.textContent=`
+ .tree-reveal-audit [role=tree]{width:400px;display:block;padding:0;border:0;box-sizing:border-box}
+ .tree-reveal-audit [role=tree][data-virtual]{height:240px;overflow:auto;overflow-anchor:none}
+ .tree-reveal-audit .palm-ui-tree__window{position:relative;display:block}
+ .tree-reveal-audit .palm-ui-tree__item{display:block;box-sizing:border-box;padding:0;margin:0;gap:0}
+ .tree-reveal-audit [role=tree][data-virtual] .palm-ui-tree__item{position:absolute;inset-inline:0;display:block;box-sizing:border-box;padding:0;margin:0;gap:0}
+ .tree-reveal-audit [role=treeitem]{height:var(--audit-row-height,56px);min-block-size:0;box-sizing:border-box;display:block;padding:0;margin:0}
+ .tree-reveal-audit [role=treeitem]:has(.palm-ui-tree__description){height:${targetHeight}px}
+ .tree-reveal-audit .palm-ui-tree__expander,.tree-reveal-audit .palm-ui-tree__expander-placeholder{min-block-size:0}
+`
+scope.append(style,host)
+const items=Array.from({length:300},(_,i)=>({id:String(i),label:'Row '+i,...(i>=position?{description:'Tall'}:{})}))
+const height=shallowRef(240)
+const app=createApp({render:()=>h(TreeView,{items,virtual:height.value===undefined?undefined:{height:height.value}})})
+app.mount(host)
+const root=host.querySelector('[role=tree]')
+window.treeRevealAudit={
+  prepare(){
+    const first=root.querySelector('[aria-posinset="1"]')
+    if(!first)throw Error('Missing first row')
+    first.focus()
+    if(root.getRootNode().activeElement!==first)throw Error('Initial focus was not established')
+  },
+  resize:value=>height.value=value,
+  scroll:top=>{root.scrollTop=top},
+  changeHeight:value=>host.style.setProperty('--audit-row-height',value+'px'),
+  transferFocus:()=>outside.focus(),
+  read(){
+    const active=root.getRootNode().activeElement,bounds=root.getBoundingClientRect()
+    const last=root.querySelector('[aria-posinset="300"]'),rect=last?.getBoundingClientRect()
+    const visible=[...root.querySelectorAll('[role=treeitem]')].map(el=>{
+      const r=el.getBoundingClientRect()
+      return {position:Number(el.getAttribute('aria-posinset')),top:r.top-bounds.top,bottom:r.bottom-bounds.top}
+    }).filter(row=>row.bottom>0&&row.top<root.clientHeight)
+    return {
+      focus:document.activeElement===outside?'outside':active?.getAttribute('aria-posinset')??null,
+      height:root.clientHeight,scroll:root.scrollTop,top:rect?rect.top-bounds.top:null,bottom:rect?rect.bottom-bounds.top:null,
+      count:root.querySelectorAll('[role=treeitem]').length,first:visible[0]?.position??null,delta:visible[0]?.top??null,
+      firstHeight:visible.length?visible[0].bottom-visible[0].top:null
+    }
+  },
+  destroy:()=>app.unmount()
+}
+document.body.dataset.ready='true'
+</script></body></html>

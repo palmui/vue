@@ -38,6 +38,12 @@ export function useVirtualTreeRows(
       .map(index => ({ row: rows.value[index]!, offset: offsets.value[index]! }))
   })
 
+  function focusedRowKey(host: HTMLElement) {
+    const active = (host.getRootNode() as Document | ShadowRoot).activeElement
+    return active && host.contains(active) && active.getAttribute('role') === 'treeitem'
+      && active.closest('[role=tree]') === host ? activeRow.value : undefined
+  }
+
   function readViewport() {
     if (!height.value || !viewport.value) return
     scrollTop.value = viewport.value.scrollTop
@@ -144,6 +150,16 @@ export function useVirtualTreeRows(
       const anchor = currentRows[start]?.node.id
       const delta = top - (offsets.value[start] ?? 0)
       const revision = scrollRevision
+      // Keyboard navigation can reveal a row using estimated offsets.
+      // Preserve its visibility through measurement, but do not pull back
+      // a focused row that the user has deliberately scrolled out of view.
+      const focusKey = focusedRowKey(host)
+      const focusIndex = focusKey === undefined ? undefined : indices.value.get(focusKey)
+      const focusWasVisible = focusIndex !== undefined && host.clientHeight > 0
+        && (offsets.value[focusIndex + 1]! - offsets.value[focusIndex]! > host.clientHeight
+          ? Math.abs(offsets.value[focusIndex]! - top) < 1
+          : offsets.value[focusIndex]! >= top - 1
+            && offsets.value[focusIndex + 1]! <= top + host.clientHeight + 1)
       const width = entries.find(entry => entry.target === host)?.contentRect.width ?? viewportWidth
       const measurements = new Map(sizeById.value)
       let changed = false
@@ -178,7 +194,8 @@ export function useVirtualTreeRows(
           const size = offsets.value[index + 1]! - offsets.value[index]!
           host.scrollTop = offsets.value[index]! + Math.max(0, delta < size ? delta : size - 1)
         }
-        readViewport()
+        if (focusWasVisible && focusKey !== undefined && focusedRowKey(host) === focusKey) reveal(focusKey)
+        else readViewport()
       })
     })
     observer = current
