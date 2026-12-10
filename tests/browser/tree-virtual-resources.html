@@ -1,0 +1,56 @@
+<!doctype html>
+<html lang="en" data-palm-theme="midnight">
+<meta charset="utf-8">
+<title>TreeView virtual resources</title>
+<body><main id="fixture"></main><script type="module">
+import '@palmui/tokens/palm.css'
+import '@palmui/styles/index.css'
+import '@palmui/navigation/styles.css'
+import {createApp,h,shallowRef} from 'vue'
+import {TreeView} from '@palmui/vue-navigation'
+const params=new URLSearchParams(location.search)
+const mode=params.get('mode')??'document',count=Number(params.get('count')??300)
+const outer=document.querySelector('#fixture')
+let scope=outer
+if(mode!=='document'){
+  const shadow=outer.attachShadow({mode}),inner=document.createElement('div')
+  shadow.append(inner);scope=inner.attachShadow({mode})
+  for(const style of document.head.querySelectorAll('style'))scope.append(style.cloneNode(true))
+}
+const host=document.createElement('div'),style=document.createElement('style')
+host.className='tree-resource-audit'
+style.textContent=`
+ .tree-resource-audit [role=tree]{width:400px;display:block;padding:0;border:0;box-sizing:border-box}
+ .tree-resource-audit [role=tree][data-virtual]{height:240px;overflow:auto;overflow-anchor:none}
+ .tree-resource-audit .palm-ui-tree__window{position:relative;display:block}
+ .tree-resource-audit .palm-ui-tree__item{display:block;box-sizing:border-box;padding:0;margin:0;gap:0}
+ .tree-resource-audit [role=tree][data-virtual] .palm-ui-tree__item{position:absolute;inset-inline:0;display:block;box-sizing:border-box;padding:0;margin:0;gap:0}
+ .tree-resource-audit [role=treeitem]{height:56px;min-block-size:0;box-sizing:border-box;display:block;padding:0;margin:0}
+ .tree-resource-audit .palm-ui-tree__expander,.tree-resource-audit .palm-ui-tree__expander-placeholder{min-block-size:0}
+`
+scope.append(style,host)
+const items=Array.from({length:count},(_,i)=>({id:String(i),label:'Row '+i}))
+const height=shallowRef(240)
+const app=createApp({render:()=>h(TreeView,{items,virtual:height.value===undefined?undefined:{height:height.value}})})
+app.mount(host)
+const root=host.querySelector('[role=tree]')
+let destroyed=false
+window.treeResources={
+  scroll(top){root.scrollTop=top},
+  resize(value){height.value=value},
+  read(){
+    const wrappers=[...root.querySelectorAll('.palm-ui-tree__item')]
+    const bounds=root.getBoundingClientRect()
+    const visible=wrappers.map(el=>{
+      const rect=el.getBoundingClientRect()
+      return {id:Number(el.dataset.treeKey),top:rect.top-bounds.top,bottom:rect.bottom-bounds.top}
+    }).filter(row=>row.bottom>0&&row.top<root.clientHeight)
+    const observations=window.treeObserverAudit.read(root,wrappers)
+    return {rows:wrappers.length,extent:root.scrollHeight,height:root.clientHeight,
+      scroll:root.scrollTop,visible,observations,mounted:host.contains(root)}
+  },
+  changeWidth(){host.style.width='500px'},
+  destroy(){if(!destroyed){destroyed=true;app.unmount()}}
+}
+document.body.dataset.ready='true'
+</script></body></html>
