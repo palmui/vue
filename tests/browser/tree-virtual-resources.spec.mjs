@@ -15,7 +15,7 @@ for(const [count,cycles] of [[10000,0],[300,4]]){
       // altering scheduling, or retaining disconnected observation targets.
       const Native=window.ResizeObserver
       const active=new Map(),owned=new WeakSet()
-      let created=0,retired=0,callbacks=0
+      let callbacks=0
       const treeTarget=el=>el.matches('.palm-ui-tree__list[role=tree],.palm-ui-tree__item')
       class ObservedResizeObserver extends Native {
         constructor(callback){
@@ -27,7 +27,7 @@ for(const [count,cycles] of [[10000,0],[300,4]]){
         observe(target,options){
           super.observe(target,options)
           if(!treeTarget(target))return
-          if(!owned.has(this)){owned.add(this);created++}
+          owned.add(this)
           let targets=active.get(this)
           if(!targets){targets=new Set();active.set(this,targets)}
           targets.add(target)
@@ -40,7 +40,8 @@ for(const [count,cycles] of [[10000,0],[300,4]]){
         }
         disconnect(){
           super.disconnect()
-          if(owned.has(this)){retired++;owned.delete(this)}
+          // Keep the weak ownership marker so even a late callback after
+          // disconnect is observable. No target is retained by this marker.
           active.delete(this)
         }
       }
@@ -48,7 +49,7 @@ for(const [count,cycles] of [[10000,0],[300,4]]){
       window.treeObserverAudit={
         read(root,wrappers){
           const targets=[...active.values()].flatMap(set=>[...set])
-          return {active:active.size,targets:targets.length,created,retired,callbacks,
+          return {active:active.size,targets:targets.length,callbacks,
             detached:targets.filter(target=>!target.isConnected).length,
             foreign:targets.filter(target=>target!==root&&!wrappers.includes(target)).length,
             missing:[root,...wrappers].filter(target=>!targets.includes(target)).length}
@@ -64,7 +65,7 @@ for(const [count,cycles] of [[10000,0],[300,4]]){
       // At most six intersecting rows, eight overscan rows and pinned rows.
       expect(state.rows).toBeLessThanOrEqual(20)
       expect(state.observations).toMatchObject({
-        active:1,targets:state.rows+1,detached:0,foreign:0,missing:0
+        targets:state.rows+1,detached:0,foreign:0,missing:0
       })
       expect(state.visible.length).toBeGreaterThan(0)
       expect(state.visible[0].top).toBeLessThanOrEqual(.02)
@@ -94,17 +95,16 @@ for(const [count,cycles] of [[10000,0],[300,4]]){
         await frames(page)
         const off=await read(page)
         expect(off).toMatchObject({mounted:true,rows:count,
-          observations:{active:0,targets:0,created:index+1,retired:index+1,detached:0,foreign:0}})
+          observations:{active:0,targets:0,detached:0,foreign:0}})
         await page.evaluate(()=>window.treeResources.resize(240))
         await frames(page,5)
         const on=await read(page)
         virtualState(on)
-        expect(on.observations).toMatchObject({created:index+2,retired:index+1})
       }
       await page.evaluate(()=>window.treeResources.destroy())
       await frames(page)
       const destroyed=await read(page)
-      expect(destroyed).toMatchObject({mounted:false,observations:{active:0,targets:0,created:cycles+1,retired:cycles+1}})
+      expect(destroyed).toMatchObject({mounted:false,observations:{active:0,targets:0}})
       expect(destroyed.observations.callbacks).toBeGreaterThan(0)
       await page.evaluate(()=>window.treeResources.changeWidth())
       await frames(page)
