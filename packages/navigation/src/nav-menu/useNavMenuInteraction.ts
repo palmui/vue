@@ -180,7 +180,11 @@ export function useNavMenuInteraction(props: Readonly<NavMenuProps>, root: Reado
       syncOutside()
       if (!host.isConnected) return
       const breakpoint = typeof props.mobileBreakpoint === 'number' && Number.isFinite(props.mobileBreakpoint) ? props.mobileBreakpoint : props.mobileBreakpoint === 'lg' ? 1024 : 768
-      const next = host.getBoundingClientRect().width < Math.max(0, breakpoint)
+      // A hidden or otherwise unmeasurable container does not establish a
+      // new presentation. Match native ResponsiveNavMenu's width contract.
+      const width = host.getBoundingClientRect().width
+      if (width <= 0) return
+      const next = width < Math.max(0, breakpoint)
       if (ready.value && next !== isMobile.value) {
         const owner = focusOwner()
         const presentation = owner?.previous?.closest(next

@@ -1,0 +1,61 @@
+<!doctype html>
+<html lang="en" data-palm-theme="midnight">
+<meta charset="utf-8">
+<title>Responsive Vue navigation hidden containers</title>
+<body><main id="fixture"></main><script type="module">
+import '@palmui/tokens/palm.css'
+import '@palmui/styles/index.css'
+import '@palmui/navigation/styles.css'
+import '@palmui/popover/styles.css'
+import '@palmui/modal/styles.css'
+import {createApp,h,shallowRef} from 'vue'
+import {NavMenu} from '@palmui/vue-navigation/nav-menu'
+
+const params=new URLSearchParams(location.search)
+const mode=params.get('mode')??'document'
+const scenario=params.get('scenario')??'hide-desktop'
+const initialHidden=scenario.startsWith('initial-'),startMobile=scenario.includes('mobile')
+const outer=document.querySelector('#fixture')
+let scope=outer
+if(mode!=='document'){
+  const enclosing=outer.attachShadow({mode}),inner=document.createElement('section')
+  enclosing.append(inner)
+  scope=inner.attachShadow({mode})
+  for(const style of document.head.querySelectorAll('style'))scope.append(style.cloneNode(true))
+  const layout=document.createElement('style')
+  layout.textContent=':host{display:block;color:inherit}main{display:block}'
+  scope.append(layout)
+}
+const host=document.createElement('main')
+host.style.width=startMobile?'400px':'900px'
+if(initialHidden)host.style.display='none'
+scope.append(host)
+// Keep a requested mobile expansion while exercising desktop measurement.
+// No panel or popover is present: its dismissal is an independent contract.
+const mobileOpen=shallowRef(true),changes=[]
+const items=[{value:'docs',label:'Docs'}]
+const app=createApp({render:()=>h(NavMenu,{
+  items,modal:false,mobileBreakpoint:600,indicator:'none',
+  mobileOpen:mobileOpen.value,style:{width:'100%'},
+  'onUpdate:mobileOpen':value=>{changes.push(value);mobileOpen.value=value}
+})})
+app.mount(host)
+const nav=()=>host.querySelector('nav.palm-ui-nav-menu')
+window.hiddenNavAudit={
+  hide(){host.style.display='none'},
+  resize(){host.style.width=startMobile?'900px':'400px'},
+  show(){host.style.display=''},
+  read(){
+    const root=nav()
+    return {
+      width:root.getBoundingClientRect().width,
+      mobile:root.hasAttribute('data-mobile'),
+      toggle:!!root.querySelector('.palm-ui-nav-menu__toggle'),
+      inline:!!root.querySelector('.palm-ui-nav-mobile-inline'),
+      mobileOpen:mobileOpen.value,changes:[...changes]
+    }
+  },
+  destroy:()=>app.unmount()
+}
+document.body.dataset.ready='true'
+</script></body></html>
