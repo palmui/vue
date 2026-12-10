@@ -66,7 +66,8 @@ const formatter = computed(() => {
 })
 const format = (value: number) => props.formatValue?.(value) ?? formatter.value.format(value)
 const valueLabel = computed(() => {
-  if (props.formatValueLabel) return props.formatValueLabel(values.value)
+  // The formatter may retain its argument. Never expose the computed range.
+  if (props.formatValueLabel) return props.formatValueLabel([...values.value])
   const range = formatter.value as Intl.NumberFormat & { formatRange?(start: number, end: number): string }
   if (!props.formatValue && values.value.length === 2 && range.formatRange) return range.formatRange(values.value[0]!, values.value[1]!)
   return values.value.map(format).join(' – ')
