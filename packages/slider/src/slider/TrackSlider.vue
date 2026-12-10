@@ -133,11 +133,13 @@ function nearest(value: number) {
 }
 // Validate both the authoritative model and its normalized, reachable range.
 // The local lock includes an inherited disabled fieldset and disposal.
-function commitAccepted(value: SliderValue) {
+let inputRevision = 0
+let pendingProposal: readonly number[] | undefined
+function commitAccepted(value: SliderValue, inputTicket = inputRevision) {
   const committed = typeof value === 'number' ? value : [...value]
   const ticket = formattingFailureRevision
   void nextTick(() => {
-    if (interactionLocked() || ticket !== formattingFailureRevision || presentation.value.failure || markPresentation.value.failure) return
+    if (interactionLocked() || inputTicket !== inputRevision || ticket !== formattingFailureRevision || presentation.value.failure || markPresentation.value.failure) return
     const current = supplied.value
     const expected = typeof committed === 'number' ? [committed] : committed
     const accepted = typeof committed === 'number'
@@ -154,13 +156,22 @@ function update(index: number, target: number, commit = true): SliderValue | und
   if (nextIndex === positions.value[index]) return
   const nextValues = values.value.map((value, thumb) => thumb === index ? trackValue(nextIndex, bounds.value) : value)
   const next = typeof supplied.value === 'number' ? nextValues[0]! : nextValues
+  if (pendingProposal && sameValues(pendingProposal, nextValues)) return
+  // A changed discrete action supersedes a captured pointer gesture even
+  // when the controlled parent subsequently declines the proposed value.
+  if (commit && gesture) cancel()
+  const inputTicket = ++inputRevision
+  pendingProposal = [...nextValues]
   const drag = commit ? undefined : gesture
   if (drag) drag.expected = [...nextValues]
-  model.value = next
+  try { model.value = next }
+  finally {
+    void nextTick(() => { if (inputTicket === inputRevision) pendingProposal = undefined })
+  }
   if (drag) void nextTick(() => {
     if (gesture === drag && (interactionLocked() || !sameValues(values.value, drag.expected))) cancel()
   })
-  if (commit) commitAccepted(next)
+  if (commit) commitAccepted(next, inputTicket)
   return next
 }
 

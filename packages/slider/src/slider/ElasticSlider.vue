@@ -50,9 +50,13 @@ function syncInput() {
 
 // The parent may change the model, bounds or form lock during update:modelValue.
 // Publish only a still-accepted, reachable value after Vue has patched the input.
-function commitAccepted(value: number) {
+// A proposal may synchronously enter another input handler before the
+// controlled model reaches this component. Only its newest owner can commit.
+let inputRevision = 0
+let pendingProposal: number | undefined
+function commitAccepted(value: number, ticket = inputRevision) {
   void nextTick(() => {
-    if (!locked() && Object.is(model.value, value) && Object.is(current.value, value)) {
+    if (ticket === inputRevision && !locked() && Object.is(model.value, value) && Object.is(current.value, value)) {
       emit('commit', value)
     }
   })
@@ -60,19 +64,25 @@ function commitAccepted(value: number) {
 
 function update(value: number, commit = true): number | undefined {
   const next = snapSliderValue(value, bounds.value)
-  const changed = !locked() && next !== current.value
+  const changed = !locked() && next !== current.value && next !== pendingProposal
   if (changed) {
+    if (commit && gesture) clearGesture()
+    const ticket = ++inputRevision
+    pendingProposal = next
     const drag = commit ? undefined : gesture
     if (drag) drag.expected = next
-    model.value = next
+    try { model.value = next }
+    finally {
+      void nextTick(() => { if (ticket === inputRevision) pendingProposal = undefined })
+    }
     // A rejection may leave the model unchanged and never trigger a watcher.
     if (drag) void nextTick(() => {
       if (gesture === drag && (locked() || current.value !== drag.expected)) clearGesture()
     })
+    if (commit && !disposed) commitAccepted(next, ticket)
   }
   // The model can veto a native keyboard change. Keep the input and the fill in sync.
   syncInput()
-  if (changed && commit && !disposed) commitAccepted(next)
   return changed ? next : undefined
 }
 
