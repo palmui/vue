@@ -56,7 +56,15 @@ export function useNavMenuInteraction(props: Readonly<NavMenuProps>, root: Reado
       close(); next?.focus()
     }
   }
-  function select(item: NavMenuLink, event: MouseEvent) { if (item.disabled) { event.preventDefault(); return }; selected(item, event); activeValue.value = item.value; if (item.closeOnSelect !== false) { close(!isMobile.value); mobileOpen.value = false } }
+  function select(item: NavMenuLink, event: MouseEvent) {
+    if (item.disabled) { event.preventDefault(); return }
+    // Preserve native link activation and previously canceled events, as
+    // the framework-independent navigation binding does.
+    if (event.defaultPrevented || (item.href && (event.button !== 0 || event.altKey || event.ctrlKey || event.metaKey || event.shiftKey))) return
+    selected(item, event)
+    activeValue.value = item.value
+    if (item.closeOnSelect !== false) { close(!isMobile.value); mobileOpen.value = false }
+  }
   watch(() => props.items, () => { cancel(); if (open.value && !openItem.value) close() })
   onMounted(() => {
     const host = root.value; if (!host) return

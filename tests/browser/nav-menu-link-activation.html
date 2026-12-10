@@ -1,0 +1,44 @@
+<!doctype html>
+<html lang="en" data-palm-theme="midnight">
+<meta charset="utf-8">
+<title>Native link activation in Vue navigation</title>
+<body><main id="fixture"></main><script type="module">
+import '@palmui/tokens/palm.css'
+import '@palmui/styles/index.css'
+import '@palmui/navigation/styles.css'
+import '@palmui/popover/styles.css'
+import '@palmui/modal/styles.css'
+import {createApp,h,shallowRef} from 'vue'
+import {NavMenu} from '@palmui/vue-navigation/nav-menu'
+
+const params=new URLSearchParams(location.search)
+const presentation=params.get('presentation')??'desktop'
+const locationType=params.get('location')??'root'
+const mode=params.get('mode')??'normal'
+const mobile=presentation==='mobile'
+const selected=shallowRef('initial'),open=shallowRef('products'),mobileOpen=shallowRef(mobile)
+const selections=[],valueUpdates=[],openUpdates=[],mobileUpdates=[]
+const chosen={value:'chosen',label:'Chosen',
+  ...(mode==='button-ctrl'?{}:{href:'#chosen'}),
+  ...(mode==='retain'?{closeOnSelect:false}:{})}
+const items=[
+  {value:'products',label:'Products',panel:{groups:[{items:locationType==='panel'?[chosen]:[{value:'other',label:'Other'}]}]}},
+  ...(locationType==='root'?[chosen]:[]),
+  {value:'initial',label:'Initial'}
+]
+const app=createApp({render:()=>h('div',{style:{width:mobile?'320px':'960px'}},[
+  h(NavMenu,{items,modal:false,mobileBreakpoint:600,
+    modelValue:selected.value,open:open.value,mobileOpen:mobileOpen.value,
+    'onUpdate:modelValue':v=>{valueUpdates.push(v);selected.value=v},
+    'onUpdate:open':v=>{openUpdates.push(v);open.value=v},
+    'onUpdate:mobileOpen':v=>{mobileUpdates.push(v);mobileOpen.value=v},
+    onSelect:(item,event)=>selections.push({value:item.value,prevented:event.defaultPrevented})})
+])})
+app.mount('#fixture')
+window.linkAudit={
+  read:()=>({model:selected.value,open:open.value,mobileOpen:mobileOpen.value,
+    selections:[...selections],valueUpdates:[...valueUpdates],openUpdates:[...openUpdates],mobileUpdates:[...mobileUpdates]}),
+  destroy:()=>app.unmount()
+}
+document.body.dataset.ready='true'
+</script></body></html>
