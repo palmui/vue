@@ -57,7 +57,7 @@ function target(){
   if(action==='brand')return host.querySelector('#brand')
   if(action==='outside')return outside
   if(toMobile)return host.querySelector('[data-nav-actions] #action')
-  return host.querySelector(drawer?'.palm-ui-nav-mobile-drawer .palm-ui-nav-entry':'.palm-ui-nav-mobile-inline .palm-ui-nav-entry')
+  return host.querySelector(drawer?'.palm-ui-nav-mobile-drawer .palm-ui-nav-entry:not(:disabled)':'.palm-ui-nav-mobile-inline .palm-ui-nav-entry:not(:disabled)')
 }
 function focusName(){
   const focused=active()

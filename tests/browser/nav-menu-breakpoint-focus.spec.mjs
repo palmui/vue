@@ -17,7 +17,7 @@ for(const mode of ['document','open','closed']){
       try{
         await expect.poll(()=>page.evaluate(()=>window.breakpointAudit.ready())).toBe(true)
         await page.evaluate(()=>window.breakpointAudit.prepare())
-        expect(await read()).toMatchObject({
+        expect(await read(page)).toMatchObject({
           mobile:!mobile,focus:action==='brand'?'Brand':action==='outside'?'Outside':'Entry target'
         })
         await page.evaluate(()=>window.breakpointAudit.transition())
