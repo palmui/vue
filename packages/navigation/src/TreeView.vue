@@ -183,10 +183,10 @@ function trackActiveRow(event: FocusEvent) {
   const row = (target as HTMLElement | null)?.closest?.<HTMLElement>('[data-tree-key]')
   activeRow.value = row && tree.value?.contains(row) ? row.dataset.treeKey : undefined
 }
-watch(rows, async (visible, previous, onCleanup) => {
+watch(rows, async (_visible, previous, onCleanup) => {
   const host = tree.value
   const key = activeRow.value
-  if (!host || key === undefined || visible.some(row => row.node.id === key && !row.node.disabled)) return
+  if (!host || key === undefined) return
   const previousFocus = activeElementInTree(host)
   if (!previousFocus || !host.contains(previousFocus)) return
   const parents = new Map(previous.map(row => [row.node.id, row.parent]))
@@ -196,6 +196,15 @@ watch(rows, async (visible, previous, onCleanup) => {
   await nextTick()
   if (cancelled || tree.value !== host || !canRestoreFocus(host, previousFocus)) return
   const enabledKeys = enabledIndices.value
+  if (enabledKeys.has(key)) {
+    // The row may survive while its focused retry button or slotted action
+    // disappears. Preserve a surviving control; otherwise focus its own row.
+    if (previousFocus.isConnected && host.contains(previousFocus)
+      && previousFocus.getClientRects().length && !previousFocus.matches(':disabled')
+      && !previousFocus.closest('[hidden],[inert]')) return
+    focusRow(key)
+    return
+  }
   let parent = parents.get(key)
   while (parent != null && !enabledKeys.has(parent)) parent = parents.get(parent)
   focusRow(parent ?? tabStop.value)

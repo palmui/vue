@@ -1,0 +1,71 @@
+<!doctype html>
+<html lang="en" data-palm-theme="midnight">
+<meta charset="utf-8">
+<title>TreeView disappearing retry focus</title>
+<body><main id="fixture"></main><button id="outside">External action</button><script type="module">
+import '@palmui/tokens/palm.css'
+import '@palmui/styles/index.css'
+import '@palmui/navigation/styles.css'
+import {createApp,h,shallowRef} from 'vue'
+import {TreeView} from '@palmui/vue-navigation'
+const params=new URLSearchParams(location.search)
+const mode=params.get('mode')??'document',virtual=params.get('virtual')==='true'
+const outside=document.querySelector('#outside'),outer=document.querySelector('#fixture')
+let scope=outer
+if(mode!=='document'){
+  const shadow=outer.attachShadow({mode}),inner=document.createElement('div')
+  shadow.append(inner);scope=inner.attachShadow({mode})
+  for(const style of document.head.querySelectorAll('style'))scope.append(style.cloneNode(true))
+}
+const host=document.createElement('main'),local=document.createElement('button'),style=document.createElement('style')
+host.className='tree-retry-audit';local.textContent='Local action'
+style.textContent=`
+ .tree-retry-audit [role=tree]{width:400px;display:block;padding:0;border:0}
+ .tree-retry-audit [role=tree][data-virtual]{height:240px;overflow:auto;overflow-anchor:none}
+ .tree-retry-audit .palm-ui-tree__window{position:relative;display:block}
+ .tree-retry-audit [role=tree][data-virtual] .palm-ui-tree__item{position:absolute;inset-inline:0;box-sizing:border-box;min-height:56px;padding:0;margin:0;gap:0;display:block}
+ .tree-retry-audit [role=treeitem]{height:56px;min-block-size:0;box-sizing:border-box;display:block;padding:0;margin:0}
+ .tree-retry-audit .palm-ui-tree__message{height:56px;min-block-size:0;box-sizing:border-box;display:flex;padding:0;margin:0}
+ .tree-retry-audit .palm-ui-tree__expander,.tree-retry-audit .palm-ui-tree__expander-placeholder{min-block-size:0}
+`
+scope.append(style,host,local)
+const items=shallowRef([{id:'branch',label:'Branch',hasChildren:true},{id:'other',label:'Other'}])
+const expanded=shallowRef(['branch']),requests=[],errors=[]
+const loadChildren=(node,{signal})=>new Promise((resolve,reject)=>requests.push({node,signal,resolve,reject}))
+const app=createApp({render:()=>h(TreeView,{
+  items:items.value,expandedKeys:expanded.value,...(virtual?{virtual:{height:240}}:{}),
+  loadChildren,labels:{retry:'Retry'},onLoadError:(node,error)=>errors.push([node.id,error.message])
+})})
+app.mount(host)
+const root=host.querySelector('[role=tree]')
+let reactions=0
+const retry=()=>root.querySelector('.palm-ui-tree__message button')
+window.treeRetryAudit={
+  reject(){requests[0].reject(new Error('offline'))},
+  prepare(handoff){
+    const button=retry()
+    if(!button)throw Error('Missing retry button')
+    button.focus()
+    if(root.getRootNode().activeElement!==button)throw Error('Initial retry focus missing')
+    if(handoff!=='none')button.addEventListener('blur',()=>{
+      reactions++;(handoff==='local'?local:outside).focus()
+    },{once:true})
+  },
+  change(action){
+    if(action==='collapse')expanded.value=[]
+    else if(action==='replace')items.value=[{id:'branch',label:'Branch'},{id:'other',label:'Other'}]
+    else expanded.value=['branch']
+  },
+  read(){
+    const active=root.getRootNode().activeElement
+    return {
+      focus:document.activeElement===outside?'outer':active===local?'local':
+        active?.getAttribute('role')==='treeitem'?active.textContent.trim():active===retry()&&active?'retry':'other',
+      rows:[...root.querySelectorAll('[role=treeitem]')].map(e=>[e.textContent.trim(),e.getAttribute('aria-expanded'),e.getAttribute('tabindex')]),
+      retry:!!retry(),requests:requests.length,errors:[...errors],reactions,
+    }
+  },
+  destroy:()=>app.unmount()
+}
+document.body.dataset.ready='true'
+</script></body></html>
