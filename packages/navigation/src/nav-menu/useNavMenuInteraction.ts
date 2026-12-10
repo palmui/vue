@@ -1,4 +1,4 @@
-import { listenOutsideInteraction } from '@palmui/core'
+import { activeElementInTree, canRestoreFocus, listenOutsideInteraction } from '@palmui/core'
 import { computed, nextTick, onMounted, onScopeDispose, shallowRef, watch, type Ref } from 'vue'
 import type { NavMenuItem, NavMenuLink, NavMenuProps } from './types.js'
 import { effectiveMenuValue, activeMenuRoot, openMenuItem } from '@palmui/navigation'
@@ -11,11 +11,27 @@ export function useNavMenuInteraction(props: Readonly<NavMenuProps>, root: Reado
   const activeRoot = computed(() => activeMenuRoot(props.items, effectiveValue.value))
   const indicatorValue = computed(() => hovered.value ?? openItem.value?.value ?? activeRoot.value?.value ?? null)
   let timer: ReturnType<typeof setTimeout> | undefined, lastClosed = 0, dispose: (() => void) | undefined
-  let pendingFocus: 'first' | 'last' | undefined
+  type FocusOwner = { host: HTMLElement; previous: Element | null }
+  let pendingFocus: { owner: FocusOwner; value: string; last: boolean } | undefined
+  let retired = false
+  function focusOwner(): FocusOwner | undefined {
+    const host = root.value
+    return host ? { host, previous: activeElementInTree(host) } : undefined
+  }
+  function ownsFocus(owner: FocusOwner | undefined) {
+    return !retired && !!owner && root.value === owner.host && canRestoreFocus(owner.host, owner.previous ?? undefined)
+  }
   const cancel = () => { if (timer !== undefined) clearTimeout(timer); timer = undefined }
   const triggers = () => [...root.value?.querySelectorAll<HTMLElement>('[data-nav-trigger]') ?? []].filter(el => !el.matches(':disabled,[aria-disabled="true"]'))
   const triggerFor = (value: string | null) => triggers().find(el => el.dataset.navTrigger === value)
-  function close(restoreFocus = false) { cancel(); pendingFocus = undefined; const value = open.value; open.value = null; hovered.value = null; lastClosed = Date.now(); if (restoreFocus) triggerFor(value)?.focus({ preventScroll: true }) }
+  function close(restoreFocus = false) {
+    if (retired) return
+    cancel(); pendingFocus = undefined
+    const owner = focusOwner(), value = open.value
+    open.value = null; hovered.value = null; lastClosed = Date.now()
+    // A synchronous update handler can transfer focus or unmount the menu.
+    if (restoreFocus && ownsFocus(owner)) triggerFor(value)?.focus({ preventScroll: true })
+  }
   function toggle(item: NavMenuItem) { if (!item.disabled) { cancel(); open.value = open.value === item.value ? null : item.value } }
   function enter(item: NavMenuItem, event: PointerEvent) {
     if (isMobile.value || event.pointerType !== 'mouse') return
@@ -33,15 +49,37 @@ export function useNavMenuInteraction(props: Readonly<NavMenuProps>, root: Reado
     cancel(); hovered.value = null; timer = setTimeout(() => close(), 150)
   }
   function leave(event: PointerEvent) { if (isMobile.value || event.pointerType !== 'mouse') return; const target = event.relatedTarget; if (target instanceof Element && (root.value?.contains(target) && target.closest('[data-nav-trigger]') || popup.value?.contains(target))) return; const panel = popup.value; if (panel?.contains((panel.getRootNode() as Document | ShadowRoot).activeElement)) return; cancel(); hovered.value = null; timer = setTimeout(() => close(), 150) }
-  function flushFocus() { const panel = popup.value; if (!pendingFocus || !panel || panel.ownerDocument.defaultView?.getComputedStyle(panel).visibility !== 'visible' || !panel.getClientRects().length) return; const nodes = navFocusables(panel), node = pendingFocus === 'last' ? nodes.at(-1) : nodes[0]; if (node) { node.focus({ preventScroll: true }); pendingFocus = undefined } }
-  async function focusPanel(last = false) { pendingFocus = last ? 'last' : 'first'; await nextTick(); flushFocus() }
+  function flushFocus() {
+    const request = pendingFocus, panel = popup.value
+    if (!request) return
+    // A controlled parent can reject or replace the requested panel, or
+    // focus another element while the asynchronous positioner is pending.
+    if (!ownsFocus(request.owner) || open.value !== request.value || isMobile.value) {
+      pendingFocus = undefined
+      return
+    }
+    if (!panel || panel.ownerDocument.defaultView?.getComputedStyle(panel).visibility !== 'visible' || !panel.getClientRects().length) return
+    const nodes = navFocusables(panel), node = request.last ? nodes.at(-1) : nodes[0]
+    if (node) {
+      pendingFocus = undefined
+      node.focus({ preventScroll: true })
+    }
+  }
+  function focusPanel(value: string, last = false, openPanel = false) {
+    const owner = focusOwner()
+    if (!owner || retired) return
+    const request = { owner, value, last }
+    pendingFocus = request
+    if (openPanel) open.value = value
+    void nextTick(() => { if (pendingFocus === request) flushFocus() })
+  }
   function triggerKey(event: KeyboardEvent, item: NavMenuItem) {
     if (event.defaultPrevented || event.isComposing || event.altKey || event.ctrlKey || event.metaKey) return
     const nodes = triggers(), current = nodes.findIndex(el => el.dataset.navTrigger === item.value)
     if (['ArrowLeft', 'ArrowRight', 'Home', 'End'].includes(event.key)) { event.preventDefault(); const rtl = root.value?.ownerDocument.defaultView?.getComputedStyle(root.value).direction === 'rtl'; const index = event.key === 'Home' ? 0 : event.key === 'End' ? nodes.length - 1 : (current + (event.key === 'ArrowRight' ? 1 : -1) * (rtl ? -1 : 1) + nodes.length) % nodes.length; nodes[index]?.focus(); return }
-    if (item.panel && ['ArrowDown', 'ArrowUp'].includes(event.key)) { event.preventDefault(); cancel(); open.value = item.value; void focusPanel(event.key === 'ArrowUp') }
+    if (item.panel && ['ArrowDown', 'ArrowUp'].includes(event.key)) { event.preventDefault(); cancel(); focusPanel(item.value, event.key === 'ArrowUp', true) }
     else if (event.key === 'Escape') { event.preventDefault(); close(true) }
-    else if (event.key === 'Tab' && !event.shiftKey && open.value === item.value && !isMobile.value) { event.preventDefault(); void focusPanel() }
+    else if (event.key === 'Tab' && !event.shiftKey && open.value === item.value && !isMobile.value) { event.preventDefault(); focusPanel(item.value) }
   }
   function panelKey(event: KeyboardEvent) {
     if (event.defaultPrevented || event.isComposing || event.altKey || event.ctrlKey || event.metaKey) return
@@ -53,17 +91,26 @@ export function useNavMenuInteraction(props: Readonly<NavMenuProps>, root: Reado
     else if (event.key === 'Tab' && !event.shiftKey && index === nodes.length - 1) {
       event.preventDefault(); const triggerNodes = triggers(), current = triggerNodes.findIndex(el => el.dataset.navTrigger === open.value)
       const next = triggerNodes[current + 1] ?? navFocusables(root.value).find(el => el.closest('[data-nav-actions]')) ?? navFocusables((root.value?.getRootNode() as Document | ShadowRoot | undefined) ?? null).find(el => !root.value?.contains(el) && !!(root.value?.compareDocumentPosition(el)! & Node.DOCUMENT_POSITION_FOLLOWING))
-      close(); next?.focus()
+      const owner = focusOwner()
+      close()
+      if (ownsFocus(owner)) next?.focus()
     }
   }
   function select(item: NavMenuLink, event: MouseEvent) {
+    if (retired) return
     if (item.disabled) { event.preventDefault(); return }
     // Preserve native link activation and previously canceled events, as
     // the framework-independent navigation binding does.
     if (event.defaultPrevented || (item.href && (event.button !== 0 || event.altKey || event.ctrlKey || event.metaKey || event.shiftKey))) return
+    const owner = focusOwner()
     selected(item, event)
+    if (retired) return
     activeValue.value = item.value
-    if (item.closeOnSelect !== false) { close(!isMobile.value); mobileOpen.value = false }
+    if (retired) return
+    if (item.closeOnSelect !== false) {
+      close(!isMobile.value && ownsFocus(owner))
+      if (!retired) mobileOpen.value = false
+    }
   }
   watch(() => props.items, () => { cancel(); if (open.value && !openItem.value) close() })
   onMounted(() => {
@@ -106,6 +153,6 @@ export function useNavMenuInteraction(props: Readonly<NavMenuProps>, root: Reado
       stopState(); stopOutside?.(); stop()
     }
   })
-  onScopeDispose(() => { cancel(); dispose?.() })
+  onScopeDispose(() => { retired = true; pendingFocus = undefined; cancel(); dispose?.() })
   return { isMobile, ready, openItem, activeRoot, indicatorValue, effectiveValue, triggerFor, cancel, close, toggle, enter, leaveTrigger, leave, triggerKey, panelKey, select, flushFocus }
 }

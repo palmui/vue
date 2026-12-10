@@ -1,0 +1,90 @@
+<!doctype html>
+<html lang="en" data-palm-theme="midnight">
+<meta charset="utf-8">
+<title>Vue navigation focus ownership</title>
+<body><main id="fixture"></main><button id="outside">Application target</button><script type="module">
+import '@palmui/tokens/palm.css'
+import '@palmui/styles/index.css'
+import '@palmui/navigation/styles.css'
+import '@palmui/popover/styles.css'
+import '@palmui/modal/styles.css'
+import {createApp,h,shallowRef} from 'vue'
+import {NavMenu} from '@palmui/vue-navigation/nav-menu'
+
+const params=new URLSearchParams(location.search)
+const mode=params.get('mode')??'document'
+const scenario=params.get('scenario')??'escape'
+const action=params.get('action')??'ordinary'
+const opening=scenario==='down'||scenario==='up'
+const outside=document.querySelector('#outside')
+const outer=document.querySelector('#fixture')
+outer.style.width='900px'
+let scope=outer
+if(mode!=='document'){
+  const enclosing=outer.attachShadow({mode}),inner=document.createElement('section')
+  enclosing.append(inner)
+  scope=inner.attachShadow({mode})
+  for(const style of document.head.querySelectorAll('style'))scope.append(style.cloneNode(true))
+  const layout=document.createElement('style')
+  layout.textContent=':host{display:block;color:inherit}main{display:block;width:900px;max-width:100%}'
+  scope.append(layout)
+}
+const host=document.createElement('main')
+scope.append(host)
+const model=shallowRef(null),open=shallowRef(opening?'docs':'products')
+const updates=[],selections=[],values=[]
+const items=[
+  {value:'products',label:'Products',panel:{groups:[{items:[
+    {value:'first',label:'First action'},{value:'last',label:'Last action'}
+  ]}]}},
+  {value:'docs',label:'Docs',panel:{groups:[{items:[{value:'docs-action',label:'Docs action'}]}]}},
+  {value:'other',label:'Other',panel:{groups:[{items:[{value:'other-action',label:'Other action'}]}]}}
+]
+let retired=false,armed=false
+function destroy(){if(!retired){retired=true;app.unmount()}}
+const app=createApp({render:()=>h(NavMenu,{
+  items,mobileBreakpoint:0,indicator:'none',
+  modelValue:model.value,open:open.value,
+  'onUpdate:modelValue':v=>{values.push(v);model.value=v},
+  'onUpdate:open':v=>{
+    updates.push(v)
+    if(armed&&action==='application'&&scenario!=='select')outside.focus()
+    if(armed&&opening&&action==='reject')return
+    open.value=armed&&opening&&action==='replace'?'other':v
+  },
+  onSelect:item=>{
+    selections.push(item.value)
+    if(armed&&['application','destroy'].includes(action))outside.focus()
+    if(armed&&action==='destroy')destroy()
+  }
+})})
+app.mount(host)
+const focusName=()=>{
+  if(document.activeElement===outside)return 'Application target'
+  const focused=host.getRootNode().activeElement
+  return focused?.textContent?.trim()??null
+}
+const focus=selector=>{
+  const target=host.querySelector(selector)
+  if(!target)throw Error('Missing focus target: '+selector)
+  target.focus({preventScroll:true})
+  if(host.getRootNode().activeElement!==target)throw Error('Focus not established')
+}
+window.focusAudit={
+  ready:()=>{const panel=host.querySelector('.palm-ui-nav-popover');return !!panel&&panel.matches(':popover-open')&&getComputedStyle(panel).visibility==='visible'&&!!panel.getClientRects().length},
+  prepare(){
+    if(opening)focus('[data-nav-trigger="products"]')
+    else {
+      const entries=[...host.querySelectorAll('.palm-ui-nav-popover .palm-ui-nav-entry')]
+      const target=scenario==='tab'?entries.at(-1):entries[0]
+      if(!target)throw Error('Missing panel action')
+      target.focus({preventScroll:true})
+      if(host.getRootNode().activeElement!==target)throw Error('Panel focus not established')
+    }
+    armed=true
+  },
+  read:()=>({model:model.value,open:open.value,updates:[...updates],selections:[...selections],values:[...values],focus:focusName(),retired}),
+  destroy
+}
+document.body.dataset.ready='true'
+</script></body></html>
