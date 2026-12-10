@@ -57,6 +57,19 @@ for(const mode of ['document','open','closed']){
           await expect.poll(teardown).toEqual(expected)
           await page.evaluate(()=>new Promise(resolve=>requestAnimationFrame(()=>requestAnimationFrame(resolve))))
           expect(await teardown()).toEqual(expected)
+        }else if(scenario==='end'&&reopened){
+          // Report the exact public state when a blur handler closes and reopens
+          // the popup. Row identity may be retained by the reopened window.
+          const expected={focus:'inside',open:true,opens:2,closes:1,calls:1,
+            updates:[],changes:[],value:selected,mounted:true,destroyed:false,
+            activeLabel:'Row 3',oldWindowIntact:true,restoredScroll:true}
+          const reopenedState=async()=>{
+            const {oldDetached,...state}=await read(page)
+            return state
+          }
+          await expect.poll(reopenedState).toEqual(expected)
+          await page.evaluate(()=>new Promise(resolve=>requestAnimationFrame(()=>requestAnimationFrame(resolve))))
+          expect(await reopenedState()).toEqual(expected)
         }else{
           await expect.poll(contract).toBe(true)
           await page.evaluate(()=>new Promise(resolve=>requestAnimationFrame(()=>requestAnimationFrame(resolve))))
