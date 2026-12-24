@@ -1,0 +1,20 @@
+<!doctype html><html lang="en"><head><meta charset="utf-8"><title>Vue form relocation</title></head><body>
+<script type="module">
+import {createApp,h,nextTick,shallowRef} from 'vue';
+import {CurrencyInput} from '@palmui/vue-forms';
+window.mountCurrencyReset=async scenario=>{
+ const original=document.createElement('form'),next=document.createElement('form'),mount=document.createElement('div'),host=document.createElement('div'),reset=document.createElement('button'),submit=document.createElement('button');
+ reset.type='reset';reset.textContent='Reset moved form';submit.type='submit';submit.textContent='Submit';original.append(mount);next.append(reset,submit);document.body.append(original,host);const shadow=scenario.endsWith('open')?'open':scenario.endsWith('closed')?'closed':null;
+ (shadow?host.attachShadow({mode:shadow}):host).append(next);
+ if(scenario.startsWith('direct-')||scenario==='stationary')next.append(mount);
+ const model=shallowRef(1),changes=[],resets=[],submissions=[];
+ const app=createApp({render:()=>h(CurrencyInput,{modelValue:model.value,'onUpdate:modelValue':v=>{changes.push(v);model.value=v},name:'amount',steppers:'end',currency:'USD',locale:'en-US',precision:2,step:1})});
+ app.mount(mount);await nextTick();
+ const input=mount.querySelector('input[type=text]'),hidden=mount.querySelector('input[type=hidden]'),baseline=input.value;
+ const increment=()=>{model.value=2;};let edited;input.focus();
+ next.addEventListener('reset',e=>resets.push(e.isTrusted));next.addEventListener('submit',e=>{e.preventDefault();submissions.push(new FormData(next).get('amount'));});
+ host.style.cssText='position:fixed;top:24px;left:24px;z-index:100;background:white';
+ window.rootReset={original,next,reset,submit,increment,relocate:async()=>{input.blur();await nextTick();edited=input.value;if(mount.parentNode!==next)next.prepend(mount);},read:()=>({owner:input.form===next&&hidden.form===next,old:new FormData(original).get('amount'),retained:mount.querySelector('input[type=text]')===input,model:model.value,visible:input.value===baseline?'baseline':input.value===edited?'edited':input.value,payload:new FormData(next).get('amount'),changes:[...changes],resets:[...resets],submissions:[...submissions]}),destroy:()=>{app.unmount();original.remove();host.remove();delete window.rootReset}};
+};
+document.body.dataset.ready='true';
+</script></body></html>

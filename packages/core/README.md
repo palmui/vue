@@ -31,6 +31,8 @@ onScopeDispose(() => store.destroy());
 
 Snapshots preserve identity without deep proxying. Component subscriptions begin on mount; standalone effect scopes subscribe immediately. SSR reads the initial snapshot. Scope disposal releases subscriptions and listeners but does not destroy caller-owned stores.
 
+Native reset subscriptions follow connected moves between DOM roots after mutation delivery. For a new root and different form owner, let mutation delivery finish before calling reset. Remount after reattaching a previously detached subtree when immediate reset synchronization is required. A known form moved with its control can be reset synchronously.
+
 **Reference:** [Native API](https://github.com/palmui/core)
 
 License: UNLICENSED.

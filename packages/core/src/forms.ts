@@ -22,8 +22,7 @@ export function useFormReset(
       return () => { if (ticket === revision) reset(); else guard.restore(); };
     },
   } : reset;
-  watchEffect(onCleanup => {
-    const element = toValue(control);
+  watch(() => toValue(control), (element, _previous, onCleanup) => {
     if (!element) return;
     // Read the current owner for every event. Native input ownership can
     // change without replacing the input or its form element.
@@ -34,7 +33,7 @@ export function useFormReset(
       const candidate = 'getElementById' in root ? (root as Document | ShadowRoot).getElementById(id) : null;
       return candidate?.tagName === 'FORM' ? candidate as HTMLFormElement : null;
     }));
-  }, { flush: 'post' });
+  }, { flush: 'post', immediate: true });
 }
 
 export function useRadioGroupChange(control: MaybeRefOrGetter<HTMLInputElement | null>, reconcile: () => void) {
