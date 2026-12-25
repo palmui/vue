@@ -1,0 +1,9 @@
+<!doctype html><html lang="en" data-palm-theme="midnight"><head><meta charset="utf-8"><title>Email long domains</title><style>body{margin:0;padding:24px;color:var(--palm-color-text-primary);background:var(--palm-color-bg-canvas)}form{width:260px}</style></head>
+<body><form id="host"></form><script type="module">
+import {createApp,h,shallowRef,nextTick} from 'vue';
+import {EmailInput} from '@palmui/vue-forms';
+import '@palmui/tokens/palm.css';import '@palmui/styles/index.css';import '@palmui/forms/styles.css';import '@palmui/select/styles.css';
+const domains=['departmentoperationsandservice.example.alpha','departmentoperationsandservice.example.beta'],model=shallowRef(''),changes=[];
+createApp({setup:()=>()=>h(EmailInput,{name:'address',label:'Email',domains,modelValue:model.value,'onUpdate:modelValue':v=>{model.value=v;changes.push(v)}})}).mount('#host');
+await nextTick();window.api={model,domains,changes};document.body.dataset.ready='true';
+</script></body></html>

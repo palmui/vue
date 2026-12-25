@@ -140,6 +140,21 @@ function onKeyDown(event: KeyboardEvent): void {
   const fromList = typeaheadMode.value && event.target === optionsListEl.value
   if (event.key !== 'Escape' && !fromTrigger && !fromSearch && !fromOption && !fromList) return
   if (fromSearch && ['Home', 'End'].includes(event.key)) return
+  // The virtual list can scroll inline without changing its row geometry.
+  // Do not steal search caret movement or text selection.
+  const list = optionsListEl.value
+  if (state.isOpen.value && state.virtualEnabled.value && !props.cascade && list &&
+      !event.shiftKey && (event.key === 'ArrowLeft' || event.key === 'ArrowRight') && list.scrollWidth > list.clientWidth) {
+    const right = event.key === 'ArrowRight'
+    const input = fromSearch ? event.target as HTMLInputElement : null
+    const edge = input && input.ownerDocument.defaultView?.getComputedStyle(input).direction === 'rtl' ? !right : right
+    const atEdge = !input || input.selectionStart === input.selectionEnd && input.selectionStart === (edge ? input.value.length : 0)
+    if (atEdge) {
+      const before = list.scrollLeft
+      list.scrollLeft += Math.max(1, list.clientWidth / 2) * (right ? 1 : -1)
+      if (list.scrollLeft !== before) { event.preventDefault(); return }
+    }
+  }
   if (typeaheadMode.value && state.isOpen.value && props.nullable && !props.multiple) {
     if (event.key === 'Home' || (event.key === 'ArrowUp' && state.highlightedIndex.value === 0)) {
       event.preventDefault(); state.highlightedIndex.value = -1; return
