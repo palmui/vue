@@ -1,5 +1,5 @@
 <script setup lang="ts">
-import { computed, shallowRef, useAttrs, useId, useTemplateRef, watch, type StyleValue } from 'vue'
+import { computed, nextTick, shallowRef, useAttrs, useId, useTemplateRef, watch, type StyleValue } from 'vue'
 import { listenOutsideInteraction } from '@palmui/core'
 import { IconLoader2, IconSearch, IconX } from '@tabler/icons-vue'
 import Input from './Input.vue'
@@ -52,8 +52,10 @@ const attrs = useAttrs()
 const root = useTemplateRef<HTMLElement>('root')
 const control = useTemplateRef<InstanceType<typeof Input>>('control')
 const popup = useTemplateRef<HTMLElement>('popup')
+const clearAction = useTemplateRef<HTMLButtonElement>('clearAction')
 const popupId = useId()
 const open = shallowRef(false)
+let restoringFocus = false
 const expanded = computed(() => open.value && !disabled && !readonly)
 const panelContext = computed<SearchPanelContext>(() => ({ query: model.value, loading, close }))
 const canClear = computed(() => clearable && !disabled && !readonly && model.value !== '')
@@ -61,8 +63,23 @@ const { style: popupStyle, update: updatePopup } = useSelectPopup(() => control.
 
 function close() { open.value = false }
 function hasPanel() { return Boolean(slots.filters || slots.dropdown || slots.footer) }
-function show() { if (!disabled && !readonly && hasPanel()) open.value = true }
+function show() { if (!restoringFocus && !disabled && !readonly && hasPanel()) open.value = true }
 
+// Capture ownership before Vue removes Clear; restore after the DOM patch only
+// if the same live input still owns the empty query and nobody else took focus.
+watch(canClear, (visible, wasVisible, onCleanup) => {
+  const action = clearAction.value, input = control.value?.input
+  if (visible || !wasVisible || model.value !== '' || disabled || readonly || !action?.matches(':focus') || !input) return
+  let cancelled = false
+  onCleanup(() => { cancelled = true })
+  void nextTick(() => {
+    if (cancelled || action.isConnected || !input.isConnected || control.value?.input !== input || canClear.value || model.value !== '' || disabled || readonly || input.matches(':disabled')) return
+    const document = input.ownerDocument, active = document.activeElement
+    if (active && active !== document.body && active !== document.documentElement) return
+    restoringFocus = true
+    try { input.focus({ preventScroll: true }) } finally { restoringFocus = false }
+  })
+})
 watch(() => disabled || readonly, inactive => { if (inactive) close() })
 watch(popup, (element, previous, onCleanup) => {
   if (!element && previous) close()
@@ -135,7 +152,7 @@ defineExpose({
         <slot v-else name="leading"><IconSearch :size="16" aria-hidden="true" /></slot>
       </template>
       <template v-if="canClear || ($slots.shortcut && !model)" #trailing>
-        <button v-if="canClear" type="button" class="palm-ui-input-action palm-ui-search-input__clear" :aria-label="clearLabel" @click="clear">
+        <button v-if="canClear" ref="clearAction" type="button" class="palm-ui-input-action palm-ui-search-input__clear" :aria-label="clearLabel" @click="clear">
           <slot name="clear"><IconX :size="16" aria-hidden="true" /></slot>
         </button>
         <slot v-else name="shortcut" />
