@@ -44,7 +44,8 @@ function previewError(event: Event) {
       <span class="palm-ui-image-upload__badge palm-ui-image-upload__size">{{ size }}</span>
       <span v-if="item.status === 'uploading' && item.progress !== null" class="palm-ui-image-upload__badge palm-ui-image-upload__percent" aria-hidden="true">{{ Math.round(item.progress) }}%</span>
     </div>
-    <span role="status" :class="item.status === 'error' || item.status === 'cancelled' ? 'palm-ui-image-upload__status' : 'palm-ui-file-upload__sr-only'">
+    <span role="status" :class="item.status === 'queued' && !canRetry ? 'palm-ui-file-upload__sr-only' : 'palm-ui-image-upload__status'"
+      :data-error="item.status === 'error' || undefined" :data-cancelled="item.status === 'cancelled' || undefined">
       {{ item.status === 'queued' && !canRetry ? labels.selected : labels[item.status] }}
     </span>
     <IconButton class="palm-ui-file-upload__action palm-ui-image-upload__remove" variant="secondary" size="sm"

@@ -1,0 +1,18 @@
+<!doctype html>
+<html lang="ru" data-palm-theme="midnight">
+<head><meta charset="utf-8"><title>Vue upload presentation contracts</title>
+<style>body{margin:0;padding:24px;min-width:0;background:var(--palm-color-bg-canvas);color:var(--palm-color-text-primary)}#host{width:min(640px,100%);margin-block:16px}</style>
+</head><body class="palm-ui"><button type="button" id="before">Before</button><main id="host"></main><button type="button" id="after">After</button>
+<script type="module">
+import {createApp,h,shallowRef,nextTick} from 'vue';
+import {FileUpload,FileDropzone,ImageUpload} from '@palmui/vue-upload';
+import '@palmui/tokens/palm.css';import '@palmui/styles/index.css';import '@palmui/upload/styles.css';
+const params=new URLSearchParams(location.search);
+document.documentElement.dataset.palmTheme=params.get('theme')||'midnight';
+const mode=params.get('mode')||'field',tasks=[],events=[],disabled=shallowRef(false);
+const upload=(file,ctx)=>new Promise((resolve,reject)=>tasks.push({file,ctx,resolve,reject}));
+const Control={field:FileUpload,dropzone:FileDropzone,images:ImageUpload}[mode];
+createApp({setup:()=>()=>h(Control,{label:'Upload',multiple:true,autoUpload:false,disabled:disabled.value,
+ ...(params.has('selection')?{}:{upload}),onSuccess:(file,result)=>events.push(['success',file.name,result]),onError:file=>events.push(['error',file.name])})}).mount('#host');
+await nextTick();window.api={tasks,events,disable:value=>{disabled.value=value}};document.body.dataset.ready='true';
+</script></body></html>

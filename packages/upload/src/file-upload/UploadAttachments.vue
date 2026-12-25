@@ -28,7 +28,7 @@ function iconFor(file: File) {
         </span>
         <div class="palm-ui-file-upload__details">
           <span class="palm-ui-file-upload__filename">{{ item.file.name }}</span>
-          <span role="status" :class="item.status === 'error' || item.status === 'cancelled' ? 'palm-ui-file-upload__meta' : 'palm-ui-file-upload__sr-only'"
+          <span role="status" :class="item.status === 'queued' && !canRetry ? 'palm-ui-file-upload__sr-only' : 'palm-ui-file-upload__meta'"
             :data-error="item.status === 'error' || undefined">
             {{ item.status === 'queued' && !canRetry ? labels.selected : labels[item.status] }}
           </span>
