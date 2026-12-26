@@ -1,7 +1,7 @@
 <script setup lang="ts">
-import { computed, useId } from 'vue'
+import { computed, onMounted, onScopeDispose, useId, useTemplateRef } from 'vue'
 import ChoiceChips from './ChoiceChips.vue'
-import { ratingOptions, ratingTone as resolveRatingTone } from '@palmui/choice'
+import { mountRatingFocusScroll, ratingOptions, ratingTone as resolveRatingTone } from '@palmui/choice'
 import type { ChoiceChipsValue } from './choice-chips.types.js'
 
 const {
@@ -20,6 +20,13 @@ const {
   maxLabel?: string | undefined
 }>()
 const model = defineModel<number | null>({ default: null })
+const root = useTemplateRef<HTMLDivElement>('root')
+let stopFocusScroll: (() => void) | undefined
+onMounted(() => {
+  const options = root.value?.querySelector<HTMLElement>('.palm-ui-rating-picker__options')
+  if (options) stopFocusScroll = mountRatingFocusScroll(options)
+})
+onScopeDispose(() => stopFocusScroll?.())
 const labelId = useId()
 const endpointsId = `${labelId}-endpoints`
 const nps = computed(() => variant === 'nps')
@@ -33,7 +40,7 @@ function select(value: ChoiceChipsValue) {
 </script>
 
 <template>
-  <div class="palm-ui-rating-picker" :data-scale="variant">
+  <div ref="root" class="palm-ui-rating-picker" :data-scale="variant">
     <span :id="labelId" class="palm-ui-rating-picker__label">{{ label }}</span>
     <ChoiceChips
       class="palm-ui-rating-picker__options"

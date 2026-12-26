@@ -1,0 +1,35 @@
+<!doctype html>
+<html lang="en" data-palm-theme="midnight">
+<head><meta charset="utf-8"><title>Rating focus scroll</title></head>
+<body><main id="app"></main><script type="module">
+import '@palmui/tokens/palm.css';
+import '@palmui/styles/base.css';
+import '@palmui/choice/styles.css';
+import { createApp, h, shallowRef, nextTick } from 'vue';
+import { RatingPicker } from '@palmui/vue-choice';
+const q = new URLSearchParams(location.search);
+document.documentElement.style.fontSize = q.get('text') + 'px';
+const value = shallowRef(7), changes = [];
+const app = createApp({ setup: () => () => h('section', {dir:q.get('dir'),style:{width:q.get('width')+'px',overflow:'hidden',margin:'16px'}}, [
+  h('button', {id:'before',type:'button'}, 'Before'),
+  h(RatingPicker, {variant:'compact',label:'Rating',bordered:true,modelValue:value.value,'onUpdate:modelValue':v=>{value.value=v;changes.push(v)}}),
+]) });
+app.mount('#app');
+await nextTick();
+document.getElementById('before').focus();
+window.readRating = () => {
+  const options = document.querySelector('.palm-ui-rating-picker__options');
+  const box = options.getBoundingClientRect();
+  const start = box.left + options.clientLeft, end = start + options.clientWidth;
+  const items = [...options.querySelectorAll('button')].map(button => {
+    const label = button.querySelector('.palm-ui-choice-chip__label');
+    const range = document.createRange(); range.selectNodeContents(label);
+    const rect = range.getBoundingClientRect();
+    const hit = document.elementFromPoint((rect.left+rect.right)/2,(rect.top+rect.bottom)/2);
+    return {value:Number(label.textContent),checked:button.getAttribute('aria-checked'),focus:document.activeElement===button,
+      left:rect.left-start,right:end-rect.right,hit:button.contains(hit)};
+  });
+  return {value:value.value,changes:[...changes],items};
+};
+document.body.dataset.ready='true';
+</script></body></html>
