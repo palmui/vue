@@ -37,7 +37,6 @@ const query = shallowRef('')
 const focused = shallowRef<string>()
 const filter = computed(() => searchable ? query.value.trim().toLocaleLowerCase() : '')
 const opened = computed(() => new Set(expandedModel.value ?? localExpanded.value))
-const selected = computed(() => new Set(selectedModel.value ?? localSelected.value))
 const checked = computed(() => new Set(checkedModel.value ?? localChecked.value))
 const loadRevision = shallowRef(0)
 const loadedForCheck = new Set<TreeNode>()
@@ -56,6 +55,15 @@ function createLoader() {
   })
 }
 let loader = createLoader()
+const selected = computed(() => {
+  const keys = selectedModel.value ?? localSelected.value
+  if (selectionMode !== 'single') return new Set(keys)
+  // Use the independent loader's registered topology, not visible rows.
+  // Pending controlled keys may become known after a lazy load.
+  void loadRevision.value
+  const key = keys.find(key => loader.has(key))
+  return new Set(key === undefined ? [] : [key])
+})
 function childrenFor(node: TreeNode) {
   void loadRevision.value
   return loader.children(node)

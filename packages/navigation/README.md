@@ -37,6 +37,8 @@ For a navigation-only entry point, import `NavMenu` and `NavMenuPanel` from `@pa
 | Pagination | total, modelValue/defaultPage, variant (numbered/compact), animated, disabled, showPrevious, showNext, hrefForPage and localized labels. |
 | TreeView | Nested items, selection, expansion, filtering and optional async child loading. |
 
+TreeView defaults to single selection: the effective selection is the first key in `selectedKeys` or `defaultSelectedKeys` that is known to the loaded tree, in caller order. Pending keys can become known after lazy loading. Programmatic normalization does not mutate the supplied model or emit an update. Multiple selection retains its existing ordered, unique keys, including pending keys.
+
 Lazy tree loaders receive an abort signal. Replacing the items or loader invalidates the load cache; duplicate IDs are rejected. Filtering covers loaded nodes.
 
 **Reference:** [nav-menu](https://github.com/palmui/palmui.github.io/blob/main/docs/components/nav-menu.md) · [tabs](https://github.com/palmui/palmui.github.io/blob/main/docs/components/tabs.md) · [pagination](https://github.com/palmui/palmui.github.io/blob/main/docs/components/pagination.md) · [tree-view](https://github.com/palmui/palmui.github.io/blob/main/docs/components/tree-view.md) · [Native API](https://github.com/palmui/navigation)

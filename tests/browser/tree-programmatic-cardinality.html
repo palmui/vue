@@ -1,0 +1,56 @@
+<!doctype html>
+<html lang="en" data-palm-theme="midnight">
+<meta charset="utf-8"><title>Vue TreeView programmatic selection contract</title>
+<style>
+#fixture .palm-ui-tree__list { width:400px; }
+#fixture .palm-ui-tree__list[data-virtual] { height:320px; }
+#fixture .palm-ui-tree__row { box-sizing:border-box;height:56px; }
+#fixture .palm-ui-tree__list[data-virtual] .palm-ui-tree__item { padding-block-end:0;gap:0; }
+</style>
+<body><main id="fixture"></main>
+<script type="module">
+import '@palmui/tokens/palm.css'
+import '@palmui/styles/index.css'
+import '@palmui/navigation/styles.css'
+import {createApp,h,shallowRef,nextTick} from 'vue'
+import {TreeView} from '@palmui/vue-navigation'
+const host=document.querySelector('#fixture')
+let app,model,selectionMode,updates,activated,resolveLoad
+const row=key=>host.querySelector('[data-tree-key="'+key+'"] [role=treeitem]')
+window.treeSelection={
+  async mount({mode,controlled,virtual,initial}){
+    app?.unmount()
+    updates=[];activated=[]
+    model=shallowRef(initial)
+    selectionMode=shallowRef(mode)
+    const items=[
+      {id:'a',label:'Alpha'},{id:'b',label:'Beta'},
+      {id:'parent',label:'Parent',children:[{id:'hidden',label:'Hidden child'}]},
+      {id:'lazy',label:'Lazy',hasChildren:true}
+    ]
+    const loadChildren=()=>new Promise(resolve=>{resolveLoad=resolve})
+    app=createApp({render:()=>h(TreeView,{
+      items,loadChildren,...(selectionMode.value==='default'?{}:{selectionMode:selectionMode.value}),
+      ...(controlled?{selectedKeys:model.value}:{defaultSelectedKeys:initial}),
+      ...(virtual?{virtual:{height:320}}:{}),
+      'onUpdate:selectedKeys':keys=>{updates.push([...keys]);if(controlled)model.value=keys},
+      onActivate:node=>activated.push(node.id)
+    },{label:({node,selected})=>h('span',{'data-slot-selected':String(selected)},node.label)})})
+    app.mount(host)
+    await nextTick()
+  },
+  async setKeys(keys){model.value=keys;await nextTick()},
+  async setMode(mode){selectionMode.value=mode;await nextTick()},
+  focus:key=>row(key).focus(),
+  resolveLazy:()=>resolveLoad([{id:'future',label:'Future'}]),
+  loadPending:()=>typeof resolveLoad==='function',
+  read:()=>({model:[...model.value],updates:[...updates],activated:[...activated],
+    multiple:host.querySelector('[role=tree]').getAttribute('aria-multiselectable'),
+    rows:Object.fromEntries([...host.querySelectorAll('[role=treeitem]')].map(el=>[
+      el.closest('[data-tree-key]').dataset.treeKey,
+      [el.getAttribute('aria-selected'),el.querySelector('[data-slot-selected]').dataset.slotSelected]
+    ]))}),
+  destroy:()=>app?.unmount()
+}
+document.body.dataset.ready='true'
+</script></body></html>
