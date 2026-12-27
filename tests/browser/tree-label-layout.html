@@ -1,0 +1,23 @@
+<!doctype html><html lang="en" data-palm-theme="midnight">
+<meta charset="utf-8"><title>Vue TreeView label visibility</title>
+<body class="palm-ui"><script type="module">
+import '@palmui/tokens/palm.css'
+import '@palmui/styles/index.css'
+import '@palmui/navigation/tree-view.css'
+import {createApp,h,shallowRef,nextTick} from 'vue'
+import {TreeView} from '@palmui/vue-navigation'
+window.mountTreeLabelAudit=async({dir,width,font,depth,virtual,selectionMode})=>{
+  document.documentElement.style.fontSize=font+'px';document.body.style.margin='16px'
+  const before=document.createElement('button'),after=document.createElement('button'),host=document.createElement('div')
+  before.id='before';before.textContent='Before';after.id='after';after.textContent='After'
+  host.dir=dir;host.style.width=width+'px';document.body.append(before,host,after)
+  const expanded=Array.from({length:depth},(_,i)=>'group-'+i)
+  let items=[{id:'alpha',label:'Alpha'},{id:'beta',label:'Beta'}]
+  for(let i=depth-1;i>=0;i--)items=[{id:expanded[i],label:'G'+(i+1),children:items}]
+  const changes=[],checked=shallowRef([]),selected=shallowRef([])
+  const app=createApp({render:()=>h(TreeView,{items,label:'Tree',selectionMode,defaultExpandedKeys:expanded,virtual:virtual?{height:240}:undefined,checkedKeys:checked.value,selectedKeys:selected.value,'onUpdate:checkedKeys':keys=>{checked.value=keys;changes.push([...keys])},'onUpdate:selectedKeys':keys=>{selected.value=keys;changes.push([...keys])}})})
+  app.mount(host);await nextTick()
+  window.treeLabelAudit={read:()=>({changes:[...changes],checked:checked.value,selected:selected.value}),destroy:()=>app.unmount()}
+}
+document.body.dataset.ready='true'
+</script></body></html>

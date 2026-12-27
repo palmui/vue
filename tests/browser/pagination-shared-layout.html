@@ -1,0 +1,20 @@
+<!doctype html><html lang="en" data-palm-theme="midnight">
+<meta charset="utf-8"><title>Vue Pagination layout and paint</title>
+<body class="palm-ui"><script type="module">
+import '@palmui/tokens/palm.css'
+import '@palmui/styles/index.css'
+import '@palmui/navigation/pagination.css'
+import {createApp,h,shallowRef,nextTick} from 'vue'
+import {Pagination} from '@palmui/vue-navigation'
+window.mountVuePaginationAudit=async({dir,width,arrows,theme,font=16,initialPage=3,total:initialTotal=5})=>{
+  document.documentElement.dataset.palmTheme=theme;document.documentElement.style.fontSize=font+'px';document.body.style.margin='16px'
+  const before=document.createElement('button'),host=document.createElement('div'),after=document.createElement('button')
+  before.id='before';before.textContent='Before';after.id='after';after.textContent='After';host.style.width=width+'px';document.body.append(before,host,after)
+  const model=shallowRef(initialPage),total=shallowRef(initialTotal),changes=[]
+  const app=createApp({render:()=>h(Pagination,{id:'pagination',dir,total:total.value,modelValue:model.value,animated:false,showPrevious:arrows,showNext:arrows,labels:{previous:'Previous',next:'Next',page:'Page',of:'of'},'onUpdate:modelValue':value=>{changes.push(value);model.value=value}})})
+  app.mount(host);await nextTick()
+  const root=host.querySelector('nav')
+  window.paginationPaintAudit={read:()=>({page:model.value,changes:[...changes],status:root.querySelector('[role=status]').textContent}),set:async(count,value)=>{total.value=count;model.value=value;await nextTick()},destroy:()=>app.unmount()}
+}
+document.body.dataset.ready='true'
+</script></body></html>
