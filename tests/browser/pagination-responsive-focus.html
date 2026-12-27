@@ -1,0 +1,26 @@
+<!doctype html><html lang="en" data-palm-theme="midnight">
+<meta charset="utf-8"><title>Vue responsive Pagination focus continuity</title>
+<body class="palm-ui"><script type="module">
+import '@palmui/tokens/palm.css'
+import '@palmui/styles/index.css'
+import '@palmui/navigation/pagination.css'
+import styles from '@palmui/styles/index.css?raw'
+import pagination from '@palmui/navigation/pagination.css?raw'
+import {createApp,h,shallowRef,nextTick} from 'vue'
+import {Pagination} from '@palmui/vue-navigation'
+import {mountPaginationResizeAudit} from './pagination-responsive-focus-fixture.mjs'
+window.mountPaginationResponsiveAudit=options=>mountPaginationResizeAudit(options,async(host,scenario,changes)=>{
+  const model=shallowRef(scenario.page??6)
+  const app=createApp({render:()=>h(Pagination,{
+    dir:scenario.dir,modelValue:model.value,total:12,
+    showPrevious:scenario.arrows&&scenario.singleArrow!=='next',showNext:scenario.arrows&&scenario.singleArrow!=='previous',
+    animated:false,hrefForPage:scenario.links?value=>'#page-'+value:undefined,
+    labels:{previous:'Previous',next:'Next',page:'Page',of:'of'},
+    'onUpdate:modelValue':value=>{changes.push(value);model.value=value}
+  })})
+  app.mount(host)
+  await nextTick()
+  return {root:host.querySelector('nav'),page:()=>model.value,destroy:()=>app.unmount()}
+},styles+'\n'+pagination)
+document.body.dataset.ready='true'
+</script></body></html>

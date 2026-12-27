@@ -3,7 +3,7 @@ import { IconChevronLeft, IconChevronRight, IconDots } from '@tabler/icons-vue'
 import { computed, nextTick, onMounted, onScopeDispose, shallowRef, useTemplateRef, watch } from 'vue'
 import { activeElementInTree, canRestoreFocus } from '@palmui/core'
 import type { PaginationProps } from './pagination.types.js'
-import { pageCount, clampPage as clampPageValue, paginationItems, pageKey, createPaginationDigits } from '@palmui/navigation'
+import { pageCount, clampPage as clampPageValue, paginationItems, pageKey, createPaginationDigits, observePaginationResponsiveFocus } from '@palmui/navigation'
 
 const {
   total, modelValue, defaultPage = 1, variant = 'numbered', animated = true, disabled, hrefForPage, labels,
@@ -67,14 +67,17 @@ const ofText = computed(() => labels?.of ?? 'из')
 const status = computed(() => labels?.status?.(page.value, count.value) ?? `${pageText.value} ${page.value} ${ofText.value} ${count.value}`)
 const initialDigits = String(page.value).split('')
 let disposeDigits: (() => void) | undefined
+let disposeResponsiveFocus: (() => void) | undefined
 onMounted(() => {
+  const navigation = nav.value
+  if (navigation) disposeResponsiveFocus = observePaginationResponsiveFocus(navigation, () => focusCurrent(navigation))
   const host = digitHost.value
   if (!host) return
   const motion = createPaginationDigits(host)
   const stop = watch([page, () => animated], ([value, enabled]) => motion.update(value, enabled), { immediate: true, flush: 'post' })
   disposeDigits = () => { stop(); motion.destroy() }
 })
-onScopeDispose(() => disposeDigits?.())
+onScopeDispose(() => { disposeResponsiveFocus?.(); disposeDigits?.() })
 
 let requestRevision = 0
 let pendingPage: number | undefined
