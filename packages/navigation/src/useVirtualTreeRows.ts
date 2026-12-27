@@ -1,5 +1,5 @@
 import { computed, nextTick, shallowRef, watch, type Ref } from 'vue'
-import { treeOffsets, treeIndexAt, treeWindowIndices, type TreeRow as NavigationTreeRow, type TreeLoadState } from '@palmui/navigation'
+import { treeOffsets, treeIndexAt, treeWindowIndices, treeRowInViewport, type TreeRow as NavigationTreeRow, type TreeLoadState } from '@palmui/navigation'
 import type { TreeNode } from './tree-view.types.js'
 type TreeRow = NavigationTreeRow<TreeNode>
 
@@ -52,7 +52,9 @@ export function useVirtualTreeRows(
 
   watch(rows, (current, previousRows) => {
     const previous = sizeById.value
-    if (!previous.size) return
+    const topologyChanged = current.length !== previousRows.length
+      || current.some((row, i) => row.node.id !== previousRows[i]?.node.id)
+    if (!height.value || (!previous.size && !topologyChanged)) return
     // A row can still have an element when a concurrent scroll will remove
     // it in this patch. Keep its old size only if it can be remeasured.
     const nextWindow = new Set(rendered.value.map(({ row }) => row.node.id))
@@ -81,29 +83,43 @@ export function useVirtualTreeRows(
       }
       retained.set(key, size)
     }
-    if (retained.size === previous.size) return
     const host = viewport.value
-    const preserve = invalidated && host && current.length === previousRows.length
-      && current.every((row, i) => row.node.id === previousRows[i]?.node.id)
+    // The rendered window still describes the previous topology. Capture
+    // its logical anchor and actual focus before the Vue patch moves rows.
+    const preserve = (invalidated || topologyChanged) && host && height.value && previousRows.length > 0
     const top = host?.scrollTop ?? 0
     const oldOffsets = preserve ? treeOffsets(previousRows.map(row => row.node.id), previous, estimatedHeight) : undefined
     const index = oldOffsets ? treeIndexAt(oldOffsets, top) : undefined
+    const anchor = index === undefined ? undefined : previousRows[index]?.node.id
+    const focusKey = topologyChanged && host ? focusedRowKey(host) : undefined
+    const focusIndex = focusKey === undefined ? -1 : previousRows.findIndex(row => row.node.id === focusKey)
+    const focusWasVisible = !!(host && oldOffsets && focusIndex >= 0
+      && treeRowInViewport(oldOffsets[focusIndex]!, oldOffsets[focusIndex + 1]!, top, host.clientHeight))
     const revision = scrollRevision
-    for (const key of measuredLoadState.keys()) {
-      if (!retained.has(key)) measuredLoadState.delete(key)
+    if (retained.size !== previous.size) {
+      for (const key of measuredLoadState.keys()) {
+        if (!retained.has(key)) measuredLoadState.delete(key)
+      }
+      sizeById.value = retained
     }
-    sizeById.value = retained
-    if (host && index !== undefined && oldOffsets) {
+    if (host && index !== undefined && oldOffsets && anchor !== undefined) {
       const delta = top - oldOffsets[index]!
       void nextTick(() => {
         if (viewport.value !== host || !height.value || rows.value !== current
           || scrollRevision !== revision || host.scrollTop !== top) return
-        const size = offsets.value[index + 1]! - offsets.value[index]!
-        host.scrollTop = offsets.value[index]! + Math.max(0, Math.min(delta, size - 1))
-        readViewport()
+        restoreAnchor(host, anchor, delta)
+        if (focusWasVisible && focusKey !== undefined && focusedRowKey(host) === focusKey) reveal(focusKey)
+        else readViewport()
       })
     }
   })
+
+  function restoreAnchor(host: HTMLElement, key: string, delta: number) {
+    const index = indices.value.get(key)
+    if (index === undefined) return
+    const size = offsets.value[index + 1]! - offsets.value[index]!
+    host.scrollTop = offsets.value[index]! + Math.max(0, delta < size ? delta : size - 1)
+  }
 
   function reveal(key: string) {
     const host = viewport.value
@@ -155,11 +171,8 @@ export function useVirtualTreeRows(
       // a focused row that the user has deliberately scrolled out of view.
       const focusKey = focusedRowKey(host)
       const focusIndex = focusKey === undefined ? undefined : indices.value.get(focusKey)
-      const focusWasVisible = focusIndex !== undefined && host.clientHeight > 0
-        && (offsets.value[focusIndex + 1]! - offsets.value[focusIndex]! > host.clientHeight
-          ? Math.abs(offsets.value[focusIndex]! - top) < 1
-          : offsets.value[focusIndex]! >= top - 1
-            && offsets.value[focusIndex + 1]! <= top + host.clientHeight + 1)
+      const focusWasVisible = focusIndex !== undefined
+        && treeRowInViewport(offsets.value[focusIndex]!, offsets.value[focusIndex + 1]!, top, host.clientHeight)
       const width = entries.find(entry => entry.target === host)?.contentRect.width ?? viewportWidth
       const measurements = new Map(sizeById.value)
       let changed = false
@@ -189,11 +202,7 @@ export function useVirtualTreeRows(
       sizeById.value = measurements
       void nextTick(() => {
         if (observer !== current || scrollRevision !== revision || rows.value !== currentRows || anchor === undefined || host.scrollTop !== top) return
-        const index = indices.value.get(anchor)
-        if (index !== undefined) {
-          const size = offsets.value[index + 1]! - offsets.value[index]!
-          host.scrollTop = offsets.value[index]! + Math.max(0, delta < size ? delta : size - 1)
-        }
+        restoreAnchor(host, anchor, delta)
         if (focusWasVisible && focusKey !== undefined && focusedRowKey(host) === focusKey) reveal(focusKey)
         else readViewport()
       })

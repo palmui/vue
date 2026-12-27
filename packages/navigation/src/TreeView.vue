@@ -4,7 +4,7 @@ import { IconCheck, IconChevronRight, IconFile, IconFolder, IconFolderOpen, Icon
 import { Button } from '@palmui/vue-primitives'
 import { SearchInput } from '@palmui/vue-forms'
 import { activeElementInTree, canRestoreFocus } from '@palmui/core'
-import { createTreeLoader, filterTree, createTreeCheckIndex, visibleTreeRows, type TreeRow as NavigationTreeRow } from '@palmui/navigation'
+import { createTreeLoader, filterTree, createTreeCheckIndex, visibleTreeRows, treeElementInViewport, type TreeRow as NavigationTreeRow } from '@palmui/navigation'
 import type { TreeNode, TreeViewLabels, TreeViewProps } from './tree-view.types.js'
 import { useVirtualTreeRows } from './useVirtualTreeRows.js'
 
@@ -194,7 +194,7 @@ function trackActiveRow(event: FocusEvent) {
   const row = (target as HTMLElement | null)?.closest?.<HTMLElement>('[data-tree-key]')
   activeRow.value = row && tree.value?.contains(row) ? row.dataset.treeKey : undefined
 }
-watch(rows, async (_visible, previous, onCleanup) => {
+watch(rows, async (visible, previous, onCleanup) => {
   const host = tree.value
   const key = activeRow.value
   if (!host || key === undefined) return
@@ -202,6 +202,9 @@ watch(rows, async (_visible, previous, onCleanup) => {
   if (!previousFocus || !host.contains(previousFocus)) return
   const parents = new Map(previous.map(row => [row.node.id, row.parent]))
   if (!parents.has(key)) return
+  const topologyChanged = visible.length !== previous.length || visible.some((row, i) => row.node.id !== previous[i]?.node.id)
+  const staticFocusWasVisible = !virtualHeight.value && topologyChanged
+    && previousFocus.getAttribute('role') === 'treeitem' && treeElementInViewport(previousFocus)
   let cancelled = false
   onCleanup(() => { cancelled = true })
   await nextTick()
@@ -212,7 +215,12 @@ watch(rows, async (_visible, previous, onCleanup) => {
     // disappears. Preserve a surviving control; otherwise focus its own row.
     if (previousFocus.isConnected && host.contains(previousFocus)
       && previousFocus.getClientRects().length && !previousFocus.matches(':disabled')
-      && !previousFocus.closest('[hidden],[inert]')) return
+      && !previousFocus.closest('[hidden],[inert]')) {
+      if (staticFocusWasVisible && activeElementInTree(host) === previousFocus && !treeElementInViewport(previousFocus)) {
+        previousFocus.scrollIntoView({ block: 'nearest', inline: 'nearest' })
+      }
+      return
+    }
     focusRow(key)
     return
   }

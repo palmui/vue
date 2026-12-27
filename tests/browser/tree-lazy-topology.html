@@ -1,0 +1,21 @@
+<!doctype html><html lang="en" data-palm-theme="midnight">
+<meta charset="utf-8"><title>Vue TreeView lazy topology focus and anchor</title>
+<body class="palm-ui"><script type="module">
+import '@palmui/tokens/palm.css'
+import '@palmui/styles/index.css'
+import '@palmui/navigation/tree-view.css'
+import {createApp,h,shallowRef,nextTick} from 'vue'
+import {TreeView} from '@palmui/vue-navigation'
+window.mountTopologyAudit=async({dir,width,virtual,branch})=>{
+  document.body.style.margin='16px'
+  const before=document.createElement('button'),after=document.createElement('button'),host=document.createElement('div')
+  before.id='before';before.textContent='Before';after.id='after';after.textContent='After';host.dir=dir;host.style.width=width+'px';document.body.append(before,host,after)
+  const items=Array.from({length:60},(_,i)=>({id:'r'+i,label:'Item '+(i+1),...(i===branch?{hasChildren:true}:{})}))
+  let release,requests=0;const changes=[],selected=shallowRef([])
+  const loadChildren=()=>{requests++;return new Promise(resolve=>{release=resolve})}
+  const app=createApp({render:()=>h(TreeView,{items,label:'Tree',defaultExpandedKeys:['r'+branch],selectionMode:'single',virtual:virtual?{height:240}:undefined,selectedKeys:selected.value,loadChildren,'onUpdate:selectedKeys':keys=>{selected.value=keys;changes.push([...keys])}})})
+  app.mount(host);await nextTick()
+  window.topologyAudit={state:()=>({selected:[...selected.value],changes:[...changes],requests}),release:count=>release(Array.from({length:count},(_,i)=>({id:'c'+i,label:'Child '+i}))),destroy:()=>app.unmount()}
+}
+document.body.dataset.ready='true'
+</script></body></html>
