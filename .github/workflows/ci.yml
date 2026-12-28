@@ -58,7 +58,7 @@ jobs:
       - uses: actions/checkout@11bd71901bbe5b1630ceea73d27597364c9af683
         with:
           repository: palmui/navigation
-          ref: 1cac3f90ac45b3d8eb7e1eb9280367bf7a325252
+          ref: 5264f603845fd6399022f642393aee0ae9632dea
           path: .dependencies/navigation
           persist-credentials: false
       - uses: actions/checkout@11bd71901bbe5b1630ceea73d27597364c9af683
@@ -207,7 +207,7 @@ jobs:
           npx playwright test --browser=webkit tests/browser/pagination-shared-layout.spec.mjs --grep 'indicator aligns'
           npx playwright test --browser=webkit --workers=1 tests/browser/tabs-external-selection.spec.mjs tests/browser/tabs-dynamic-focus.spec.mjs
           npx playwright test --browser=webkit --workers=1 tests/browser/tabs-forced-text.spec.mjs tests/browser/tabs-selected-cue.spec.mjs --grep ordinary
-          npx playwright test --browser=webkit --workers=1 tests/browser/nav-menu-current-cue.spec.mjs --grep ordinary
+          npx playwright test --browser=webkit --workers=1 tests/browser/nav-menu-current-cue.spec.mjs tests/browser/nav-menu-focus-cue.spec.mjs --grep ordinary
           npx playwright test --browser=webkit --workers=1 tests/browser/tree-label-layout.spec.mjs tests/browser/tree-lazy-topology.spec.mjs
       - name: Verify nested shadow interactions in Firefox and WebKit
         run: npx playwright test --config playwright.shadow.config.mjs
