@@ -6,14 +6,14 @@ import '@palmui/styles/base.css'
 import '@palmui/navigation/tabs.css'
 import {createApp,h,shallowRef,nextTick} from 'vue'
 import {Tabs} from '@palmui/vue-navigation'
-window.mountTabAudit=async({dir,width})=>{
+window.mountTabAudit=async({dir,width,variant="underline"})=>{
   document.body.style.margin='16px'
   const before=document.createElement('button'),after=document.createElement('button'),host=document.createElement('div')
   before.id='before';before.textContent='Before';after.id='after';after.textContent='After'
   host.dir=dir;host.style.width=width+'px';document.body.append(before,host,after)
   const items=['Alpha','Beta','Gamma','Delta','Epsilon'].map((label,i)=>({label,value:String(i)}))
   const value=shallowRef('0'),changes=[]
-  const app=createApp({render:()=>h(Tabs,{items,label:'Tabs',modelValue:value.value,animateContent:false,'onUpdate:modelValue':next=>{value.value=next;changes.push(next)}},{default:({value})=>h('button',{},'Action '+value)})})
+  const app=createApp({render:()=>h(Tabs,{items,variant,label:'Tabs',modelValue:value.value,animateContent:false,'onUpdate:modelValue':next=>{value.value=next;changes.push(next)}},{default:({value})=>h('button',{},'Action '+value)})})
   app.mount(host);await nextTick()
   window.tabAudit={set:next=>{value.value=next},state:()=>({value:value.value,changes:[...changes]}),destroy:()=>app.unmount()}
 }
