@@ -46,7 +46,7 @@ jobs:
       - uses: actions/checkout@11bd71901bbe5b1630ceea73d27597364c9af683
         with:
           repository: palmui/popover
-          ref: 2c80f606f54e1fc9669e04e41f75b3e54356286a
+          ref: 62b2006c63c29ab97090099943d0b4f2f3e048ae
           path: .dependencies/popover
           persist-credentials: false
       - uses: actions/checkout@11bd71901bbe5b1630ceea73d27597364c9af683
@@ -209,6 +209,8 @@ jobs:
           npx playwright test --browser=webkit --workers=1 tests/browser/tabs-forced-text.spec.mjs tests/browser/tabs-selected-cue.spec.mjs --grep ordinary
           npx playwright test --browser=webkit --workers=1 tests/browser/nav-menu-current-cue.spec.mjs tests/browser/nav-menu-focus-cue.spec.mjs --grep ordinary
           npx playwright test --browser=webkit --workers=1 tests/browser/tree-label-layout.spec.mjs tests/browser/tree-lazy-topology.spec.mjs
+      - name: Verify Table row radio menu selection paint in WebKit
+        run: npx playwright test --browser=webkit --workers=1 tests/browser/table-radio-menu.spec.mjs
       - name: Verify nested shadow interactions in Firefox and WebKit
         run: npx playwright test --config playwright.shadow.config.mjs
       - name: Retain shadow regression traces
