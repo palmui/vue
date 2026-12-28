@@ -36,6 +36,8 @@ const days: BookingDay[] = [{ date: '2026-12-10', slots: [{ id: 'morning', label
 | TimeSlotPicker | v-model: string or null (default null). Required slots; label, emptyLabel, unavailableLabel, variant (soft/solid), layout (grid/list), columns, disabled, required, name, form. |
 | AppointmentBooking | v-model: AppointmentSelection or null; v-model:view: week (default) or month. Required days; initialDate, locale (ru), timeZone, weekStartsOn (1), showConfirm (true), disabled, pending, error and labels. |
 
+TimeSlotPicker form reset restores its initial slot if it is still available; otherwise it emits null when the model changes. It never selects a replacement automatically. A later reset can restore the initial slot if it becomes available again.
+
 Both expose a slot named `slot` with `{ slot, selected }`. A TimeSlot has string id, label and optional description/disabled. A BookingDay has a civil date (YYYY-MM-DD) and readonly slots. AppointmentSelection is {date, slotId}; slotId is nullable. The confirm event emits AppointmentRequest with date, slot and optional timeZone. The application must revalidate availability and perform the actual reservation. Use the compatible engine required by the date-picker package for month view.
 
 **Reference:** [booking](https://github.com/palmui/palmui.github.io/blob/main/docs/components/booking.md) · [Native API](https://github.com/palmui/booking)
