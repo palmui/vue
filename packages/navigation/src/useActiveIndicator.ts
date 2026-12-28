@@ -8,6 +8,7 @@ export function useActiveIndicator(
   revision: MaybeRefOrGetter<unknown> = undefined,
   selector = '[role="tab"]',
   retainPosition = false,
+  revealTarget: (host: HTMLElement, selected: HTMLElement) => HTMLElement = (_, selected) => selected,
 ) {
   const position = shallowRef<IndicatorRect | null>(null)
   const visible = shallowRef(false)
@@ -26,7 +27,7 @@ export function useActiveIndicator(
       const update = () => {
         frame = undefined
         // Retained geometry must never scroll the viewport or act as a selection.
-        if (button) revealHorizontalTarget(viewport, button)
+        if (button) revealHorizontalTarget(viewport, revealTarget(host, button))
         if (!button && !lastButton) return
         const next = measureIndicatorRect(host, target)
         if (!next) { reset(); return }

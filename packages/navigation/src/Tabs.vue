@@ -1,7 +1,7 @@
 <script setup lang="ts">
 import { computed, nextTick, useId, useTemplateRef, watch } from 'vue'
 import type { TabsProps, TabItem } from './tabs/types.js'
-import { tabStop as resolveTabStop, nextTab } from '@palmui/navigation'
+import { tabStop as resolveTabStop, nextTab, tabRevealTarget } from '@palmui/navigation'
 import { useActiveIndicator } from './useActiveIndicator.js'
 import { useContentMotion } from './useContentMotion.js'
 
@@ -18,7 +18,7 @@ const { animating } = useContentMotion(content, model, activeIndex, () => props.
 const tabStop = computed(() => resolveTabStop(props.items, model.value))
 const buttonFor = (value: string) => buttons.value?.find(button => button.dataset.value === value) ?? null
 const revision = computed(() => JSON.stringify([props.items.map(item => [item.value, item.label, item.disabled]), props.variant, props.size, props.fullWidth]))
-const { position } = useActiveIndicator(root, () => buttonFor(model.value), revision)
+const { position } = useActiveIndicator(root, () => buttonFor(model.value), revision, '[role="tab"]', false, tabRevealTarget)
 const indicatorStyle = computed(() => position.value ? { '--palm-tabs-x': `${position.value.x}px`, '--palm-tabs-y': `${position.value.y}px`, '--palm-tabs-width': `${position.value.width}px`, '--palm-tabs-height-rect': `${position.value.height}px` } : undefined)
 function activate(item: TabItem, event: MouseEvent) {
   if (!event.defaultPrevented && !item.disabled && !(event.currentTarget as HTMLElement).matches(':disabled')) model.value = item.value
