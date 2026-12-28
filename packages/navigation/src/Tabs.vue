@@ -1,7 +1,8 @@
 <script setup lang="ts">
 import { computed, nextTick, useId, useTemplateRef, watch } from 'vue'
 import type { TabsProps, TabItem } from './tabs/types.js'
-import { tabStop as resolveTabStop, nextTab, tabRevealTarget } from '@palmui/navigation'
+import { activeElementInTree, canRestoreFocus } from '@palmui/core'
+import { tabStop as resolveTabStop, nextTab, tabRevealTarget, revealHorizontalTarget } from '@palmui/navigation'
 import { useActiveIndicator } from './useActiveIndicator.js'
 import { useContentMotion } from './useContentMotion.js'
 
@@ -23,6 +24,38 @@ const indicatorStyle = computed(() => position.value ? { '--palm-tabs-x': `${pos
 function activate(item: TabItem, event: MouseEvent) {
   if (!event.defaultPrevented && !item.disabled && !(event.currentTarget as HTMLElement).matches(':disabled')) model.value = item.value
 }
+// Capture the actual focused button before Vue disables, removes or moves
+// its keyed DOM node. Selection remains exclusively parent-owned.
+watch(() => props.items.map(item => [item.value, item.disabled]), (_, __, onCleanup) => {
+  const host = root.value
+  if (!host) return
+  const active = activeElementInTree(host)
+  const previous = buttons.value?.find(button => button === active)
+  if (!previous) return
+  const key = previous.dataset.value
+  let canceled = false, redirected = false
+  const scopes = new Set([host.ownerDocument, host.getRootNode()])
+  const onFocusIn = () => { if (!canRestoreFocus(host, previous)) redirected = true }
+  const dispose = () => { for (const scope of scopes) scope.removeEventListener('focusin', onFocusIn, true) }
+  for (const scope of scopes) scope.addEventListener('focusin', onFocusIn, true)
+  onCleanup(() => { canceled = true; dispose() })
+  void nextTick(() => {
+    dispose()
+    if (canceled || redirected || root.value !== host || !canRestoreFocus(host, previous)) return
+    const surviving = key === undefined ? null : buttonFor(key)
+    const usable = surviving && !surviving.matches(':disabled') ? surviving : null
+    const stop = resolveTabStop(props.items.map(item => ({ ...item, disabled: item.disabled || !!buttonFor(item.value)?.matches(':disabled') })), model.value)
+    const fallback = stop < 0 ? null : buttonFor(props.items[stop]!.value)
+    const target = usable ?? fallback
+    if (!target) { if (!host.hasAttribute('tabindex')) host.tabIndex = -1; host.focus({ preventScroll: true }); return }
+    if (activeElementInTree(host) === target) return
+    target.focus({ preventScroll: true })
+    if (activeElementInTree(host) === target) {
+      const viewport = host.parentElement?.classList.contains('palm-ui-tabs-scroll') ? host.parentElement : host
+      revealHorizontalTarget(viewport, target)
+    }
+  })
+})
 watch(model, (next, _, onCleanup) => {
   const body = panel.value, host = root.value
   if (!body || !host) return

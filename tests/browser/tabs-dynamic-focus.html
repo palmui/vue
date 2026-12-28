@@ -1,0 +1,38 @@
+<!doctype html><html lang="en" data-palm-theme="midnight">
+<meta charset="utf-8"><title>Vue Tabs dynamic focus</title>
+<body class="palm-ui"><script type="module">
+import '@palmui/tokens/palm.css'
+import '@palmui/styles/base.css'
+import '@palmui/navigation/tabs.css'
+import {createApp,h,shallowRef,nextTick} from 'vue'
+import {Tabs} from '@palmui/vue-navigation'
+window.mountTabMutationAudit=async({dir,width})=>{
+  document.body.style.margin='16px'
+  const before=document.createElement('button'),after=document.createElement('button'),host=document.createElement('div')
+  before.id='before';before.textContent='Before';after.id='after';after.textContent='After'
+  host.dir=dir;host.style.width=width+'px';document.body.append(before,host,after)
+  const items=shallowRef(['Alpha','Beta','Gamma','Delta','Epsilon'].map((label,i)=>({label,value:String(i)})))
+  const value=shallowRef('0'),changes=[]
+  const app=createApp({render:()=>h(Tabs,{items:items.value,label:'Tabs',modelValue:value.value,animateContent:false,'onUpdate:modelValue':next=>{value.value=next;changes.push(next)}},{default:({value})=>h('button',{},'Action '+value)})})
+  app.mount(host);await nextTick()
+  let handoffs=0
+  function handoff(blur=false){after.focus();if(document.activeElement===after)handoffs++;if(blur)after.blur()}
+  async function update(reason){
+    const original=items.value
+    if(reason==='handoff-blur'){
+      const observer=new MutationObserver(()=>{observer.disconnect();handoff(true)})
+      observer.observe(host.querySelector('[data-value="1"]'),{attributes:true,attributeFilter:['disabled']})
+    }
+    if(reason==='equal')items.value=original.map(item=>({...item}))
+    else if(reason==='remove-select')items.value=original.filter(item=>item.value!=='1')
+    else if(reason==='reorder')items.value=[original[0],...original.slice(2),original[1]]
+    else if(reason==='reorder-other')items.value=[original[0],original[1],original[4],original[3],original[2]]
+    else items.value=original.map(item=>reason==='all-disabled'||item.value==='1'?{...item,disabled:true}:item)
+    if(reason==='disable-select'||reason==='remove-select'||reason==='handoff'||reason==='handoff-blur')value.value='2'
+    if(reason==='handoff')handoff()
+    await nextTick()
+  }
+  window.tabMutationAudit={update,state:()=>({value:value.value,changes:[...changes]}),handoffs:()=>handoffs,destroy:()=>app.unmount()}
+}
+document.body.dataset.ready='true'
+</script></body></html>
