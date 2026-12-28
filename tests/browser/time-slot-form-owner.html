@@ -1,0 +1,32 @@
+<!doctype html><html lang="en" data-palm-theme="midnight"><head><meta charset="utf-8"><title>Time slot form ownership</title></head><body><script type="module">
+import {createApp,h,shallowRef,nextTick} from 'vue';
+import {TimeSlotPicker} from '@palmui/vue-booking';
+import '@palmui/tokens/palm.css';
+import '@palmui/styles/index.css';
+import '@palmui/booking/styles.css';
+const slots=[{id:'a',label:'09:00'},{id:'b',label:'10:00'}];
+window.mountPicker=async function(detached){
+ const host=document.createElement('main'),oldForm=document.createElement('form'),oldReset=document.createElement('button');
+ oldReset.type='reset';oldReset.textContent='Old reset';oldForm.append(oldReset);
+ document.body.append(oldForm);
+ if(!detached)oldForm.append(host);
+ const model=shallowRef('a'),component=shallowRef(null),events=[];
+ const app=createApp({render:()=>h(TimeSlotPicker,{ref:component,slots,name:'slot',modelValue:model.value,'onUpdate:modelValue':v=>{events.push(v);model.value=v;}})});
+ app.mount(host);await nextTick();
+ window.probe={host,oldForm,oldReset,model,component,events,app,field:host.querySelector('fieldset')};
+};
+window.movePicker=destination=>{
+ const p=window.probe;
+ let doc=document,tree=document,frame=null;
+ if(destination.endsWith('-shadow')){
+  const shadowHost=document.createElement('section');document.body.append(shadowHost);
+  tree=shadowHost.attachShadow({mode:destination==='open-shadow'?'open':'closed'});
+ }else if(destination==='iframe'){
+  frame=document.createElement('iframe');frame.style.cssText='width:640px;height:400px;border:0';document.body.append(frame);doc=frame.contentDocument;tree=doc;
+ }
+ const form=doc.createElement('form'),reset=doc.createElement('button');reset.type='reset';reset.textContent='New reset';
+ form.append(reset);(tree===doc?doc.body:tree).append(form);form.append(p.host);
+ Object.assign(p,{form,reset,frame});
+};
+document.body.dataset.ready='true';
+</script></body></html>

@@ -1,5 +1,5 @@
 <script setup lang="ts">
-import { computed, nextTick, useId, useTemplateRef } from 'vue'
+import { computed, nextTick, onUpdated, useId, useTemplateRef } from 'vue'
 import { IconCheck } from '@tabler/icons-vue'
 import { useFormReset } from '@palmui/vue-core'
 import { selectedTimeSlot, timeSlotColumns, hasAvailableSlots } from '@palmui/booking'
@@ -26,10 +26,13 @@ function restoreChecks(): void {
 }
 function select(slot: TimeSlot): void {
   if (disabled || slot.disabled) return
+  refreshFormOwner()
   model.value = slot.id
   void nextTick(restoreChecks)
 }
-useFormReset(field, () => { model.value = selectedTimeSlot(slots, initial)?.id ?? null; void nextTick(restoreChecks) }, () => form, { state: () => [model.value], restore: restoreChecks })
+const refreshFormOwner = useFormReset(field, () => { model.value = selectedTimeSlot(slots, initial)?.id ?? null; void nextTick(restoreChecks) }, () => form, { state: () => [model.value], restore: restoreChecks })
+onUpdated(refreshFormOwner)
+defineExpose({ refreshFormOwner })
 </script>
 
 <template>
