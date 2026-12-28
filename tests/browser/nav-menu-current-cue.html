@@ -1,0 +1,31 @@
+<!doctype html><html lang="en" data-palm-theme="midnight">
+<meta charset="utf-8"><title>Vue NavMenu current cue</title>
+<body class="palm-ui"><script type="module">
+import '@palmui/tokens/palm.css'
+import '@palmui/styles/base.css'
+import '@palmui/navigation/nav-menu.css'
+import {createApp,h,shallowRef,nextTick} from 'vue'
+import {NavMenu} from '@palmui/vue-navigation/nav-menu'
+
+window.mountNavCue=async({theme,indicator,nested=false,disabled=false})=>{
+  document.documentElement.dataset.palmTheme=theme
+  document.body.style.margin='16px'
+  const before=document.createElement('button'),after=document.createElement('button'),host=document.createElement('div')
+  before.id='before';before.textContent='Before';after.id='after';after.textContent='After'
+  host.style.width='640px';document.body.append(before,host,after)
+  const items=['Alpha','Beta','Gamma','Delta','Epsilon'].map((label,i)=>{
+    const destination=document.createElement('div')
+    destination.id='destination-'+i;destination.textContent='Destination '+i;document.body.append(destination)
+    if(nested&&i===0)return {value:String(i),label,disabled,panel:{groups:[{items:[{value:'child',label:'Child',href:'#destination-0'}]}]}}
+    return {value:String(i),label,href:'#destination-'+i}
+  })
+  const value=shallowRef(nested?'child':'0'),selections=[],updates=[]
+  const app=createApp({render:()=>h(NavMenu,{items,label:'Navigation',indicator,mobileBreakpoint:600,modal:false,modelValue:value.value,
+    onSelect:(item,event)=>selections.push({value:item.value,trusted:event.isTrusted,prevented:event.defaultPrevented}),
+    'onUpdate:modelValue':v=>{value.value=v;updates.push(v)}})})
+  app.mount(host);await nextTick()
+  window.navCue={set:v=>{value.value=v},read:()=>({value:value.value,selections:[...selections],updates:[...updates]}),destroy:()=>app.unmount()}
+}
+document.body.dataset.ready='true'
+</script></body></html>
+
