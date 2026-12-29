@@ -100,7 +100,7 @@ jobs:
       - uses: actions/checkout@11bd71901bbe5b1630ceea73d27597364c9af683
         with:
           repository: palmui/filters
-          ref: 3d7688f60e13a020f1d56fe0b405a298e2047828
+          ref: 66a2aac4f9406ab26fc58481a39280614a7bea70
           path: .dependencies/filters
           persist-credentials: false
       - uses: actions/checkout@11bd71901bbe5b1630ceea73d27597364c9af683
@@ -211,6 +211,8 @@ jobs:
           npx playwright test --browser=webkit --workers=1 tests/browser/tree-label-layout.spec.mjs tests/browser/tree-lazy-topology.spec.mjs
       - name: Verify Table row radio menu selection paint in WebKit
         run: npx playwright test --browser=webkit --workers=1 tests/browser/table-radio-menu.spec.mjs
+      - name: Verify filter calendar years and radio focus in WebKit
+        run: npx playwright test --browser=webkit --workers=1 tests/browser/filters.spec.mjs tests/browser/filters-option-check.spec.mjs --grep 'date chips keep|ordinary, accent'
       - name: Verify nested shadow interactions in Firefox and WebKit
         run: npx playwright test --config playwright.shadow.config.mjs
       - name: Retain shadow regression traces

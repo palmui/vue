@@ -25,6 +25,40 @@ test('Vue filter calendar retains a partial range until the second date and comm
  await expect(page.locator('.palm-ui-filter-calendar-host')).toHaveCount(0);
  await expect(popup).toHaveCount(0);
 });
+for(const locale of ['th-TH','th-TH-u-ca-gregory']){
+  test(`Vue date chips keep the editor's Gregorian year after switching to ${locale}`,async({page})=>{
+    await page.clock.setFixedTime(new Date('2026-12-14T12:00:00Z'));
+    await page.evaluate(()=>window.api.setMode('apply'));
+    await page.getByRole('button',{name:'Add',exact:true}).click();
+    await page.getByRole('button',{name:'Date',exact:true}).click();
+    const popup=page.locator('.palm-ui-data-filters__popup');
+    const apply=popup.getByRole('button',{name:'Apply',exact:true});
+    await popup.getByRole('button',{name:'Saturday, December 12, 2026'}).click();
+    await expect(apply).toBeDisabled();
+    await popup.getByRole('button',{name:'Friday, December 18, 2026'}).click();
+    await page.evaluate(locale=>window.api.setLocale(locale),locale);
+    const checkRange=async()=>{
+      await expect(popup.getByRole('grid',{name:/ธันวาคม.*2026/})).toBeVisible();
+      for(const day of [12,18]){
+        const cell=popup.getByRole('gridcell',{selected:true}).filter({hasText:new RegExp('^'+day+'$')});
+        await expect(cell.getByRole('button')).toHaveAccessibleName(new RegExp(day+'.*ธันวาคม.*2026'));
+      }
+    };
+    await checkRange();
+    expect(await read(page)).toEqual({model:{combinator:'and',rules:[]},events:[],proposals:[]});
+    await apply.click();
+    const {model}=await read(page);
+    expect(model.rules).toEqual([{kind:'rule',id:expect.any(String),field:'date',operator:'between',value:['2026-12-12','2026-12-18']}]);
+    const chip=page.getByRole('button',{name:/^Edit Date/});
+    const range=/12.*ธ.*2026.*18.*ธ.*2026/;
+    await expect(chip).toHaveText(range);
+    await expect(chip).toHaveAccessibleName(range);
+    await chip.click();
+    await checkRange();
+    expect(await read(page)).toEqual({model,events:[model],proposals:[model]});
+  });
+}
+
 test('apply mode keeps reset changes in draft until explicit confirmation',async({page})=>{
  const model={combinator:'and',rules:[{kind:'rule',id:'published',field:'status',operator:'eq',value:'published'}]};
  await page.evaluate(model=>{window.api.setMode('apply');window.api.setModel(model)},model);
