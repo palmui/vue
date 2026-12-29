@@ -1,0 +1,27 @@
+<!doctype html>
+<html lang="en"><head><meta charset="utf-8"><title>Poll and route progress</title></head>
+<body><main id="container"></main><button id="outside">Outside</button>
+<script type="module">
+const container = document.getElementById('container')
+const events = []
+const params = new URLSearchParams(location.search)
+const tree = params.get('tree')
+const parent = tree === 'closed' || tree === 'open' ? container.attachShadow({ mode: tree }) : container
+const host = document.createElement('div')
+parent.append(host)
+const options = [{ id: 'one', label: 'One', votes: 1 }, { id: 'two', label: 'Two', votes: 2 }]
+const poll = {
+  question: 'Choose', options, locale: 'en', labels: { results: 'Results' },
+  modelValue: params.has('controlled') ? null : undefined,
+  onVote: id => events.push(['vote', id]),
+}
+const progress = { active: false, delay: 100, finishDelay: 150 }
+import { createApp, h, reactive, nextTick } from 'vue'
+import { Poll, RouteProgress } from '@palmui/vue-feedback'
+const route = params.has('progress')
+const props = reactive(route ? progress : { ...poll, 'onUpdate:modelValue': id => events.push(['change', id]) })
+const app = createApp({ render: () => h(route ? RouteProgress : Poll, props) })
+app.mount(host)
+window.api = { host, events, update: async patch => { Object.assign(props, patch); await nextTick() }, destroy: () => app.unmount() }
+document.body.dataset.ready = 'true'
+</script></body></html>

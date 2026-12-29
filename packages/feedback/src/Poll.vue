@@ -35,14 +35,17 @@ function vote(option: PollOption) {
 
 watch(result, async (revealed, _, onCleanup) => {
   const host = root.value
-  const document = host?.ownerDocument
-  if (!host || !document || !host.contains(document.activeElement)) return
+  if (!host) return
+  const tree = host.getRootNode() as Document | ShadowRoot
+  const focused = tree.activeElement
+  if (!host.contains(focused)) return
   let cancelled = false
   onCleanup(() => { cancelled = true })
   await nextTick()
   if (cancelled || !host.isConnected) return
-  const active = document.activeElement
-  if (active !== document.body && !host.contains(active)) return
+  const document = host.ownerDocument
+  // Leave newer focus alone, including focus moved outside the shadow root.
+  if (tree.activeElement !== focused && document.activeElement && document.activeElement !== document.body) return
   const target = revealed ? results.value : host.querySelector<HTMLButtonElement>('button:not(:disabled)')
   target?.focus({ preventScroll: true })
 })

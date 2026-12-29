@@ -94,7 +94,7 @@ jobs:
       - uses: actions/checkout@11bd71901bbe5b1630ceea73d27597364c9af683
         with:
           repository: palmui/feedback
-          ref: aec68180647e808a6a5f4aa058f513be41c0cb4f
+          ref: a6c61aa962f042f377856cb08db0e29c0b615cc5
           path: .dependencies/feedback
           persist-credentials: false
       - uses: actions/checkout@11bd71901bbe5b1630ceea73d27597364c9af683
@@ -112,7 +112,7 @@ jobs:
       - uses: actions/checkout@11bd71901bbe5b1630ceea73d27597364c9af683
         with:
           repository: palmui/color-picker
-          ref: d4ba5b217f6abc4791f2a96673542626beeaf946
+          ref: 7340b615b9df9adc65dc6ce84f5de171b2af8872
           path: .dependencies/color-picker
           persist-credentials: false
       - uses: actions/checkout@11bd71901bbe5b1630ceea73d27597364c9af683
@@ -213,6 +213,10 @@ jobs:
         run: npx playwright test --browser=webkit --workers=1 tests/browser/table-radio-menu.spec.mjs
       - name: Verify filter calendar years and radio focus in WebKit
         run: npx playwright test --browser=webkit --workers=1 tests/browser/filters.spec.mjs tests/browser/filters-option-check.spec.mjs --grep 'date chips keep|ordinary, accent'
+      - name: Verify the Color Picker editor in WebKit
+        run: npx playwright test --browser=webkit --workers=1 tests/browser/color-picker --grep-invert 'forced keyboard opacity'
+      - name: Verify Poll focus and Route Progress timing in WebKit
+        run: npx playwright test --browser=webkit --workers=1 tests/browser/poll-focus.spec.mjs tests/browser/route-deadlines.spec.mjs
       - name: Verify nested shadow interactions in Firefox and WebKit
         run: npx playwright test --config playwright.shadow.config.mjs
       - name: Retain shadow regression traces

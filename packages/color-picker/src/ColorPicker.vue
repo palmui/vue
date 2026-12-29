@@ -1,7 +1,6 @@
 <script setup lang="ts">
 import { IconChevronDown, IconMinus } from '@tabler/icons-vue'
-import { ColorPicker as PickerEngine } from '@shelamkoff/color-picker'
-import { normalizeColor as toHex, colorPickerLabels, applyColorPickerLabels } from '@palmui/color-picker'
+import { normalizeColor as toHex, colorPickerLabels, createColorPickerEditor, type ColorPickerEditor } from '@palmui/color-picker'
 import { computed, shallowRef, useId, useTemplateRef, watch } from 'vue'
 import { useAnchoredPopover } from '@palmui/vue-popover'
 import { listenOutside } from '@palmui/popover'
@@ -22,7 +21,7 @@ const color = computed(() => toHex(model.value))
 const valueLabel = computed(() => color.value ?? copy.value.empty)
 
 
-let engine: PickerEngine | undefined
+let engine: ColorPickerEditor | undefined
 let focusPending = false
 
 function close(restoreFocus = false) {
@@ -33,8 +32,8 @@ function close(restoreFocus = false) {
   if (restoreFocus) trigger.value?.focus({ preventScroll: true })
 }
 
-function toggle() {
-  if (blocked.value) return
+function toggle(event: MouseEvent) {
+  if (event.defaultPrevented || blocked.value) return
   if (open.value) close()
   else {
     focusPending = true
@@ -48,8 +47,6 @@ function commit(value: string | null) {
   close(true)
 }
 
-function syncLabels(element: HTMLElement) { applyColorPickerLabels(element, locale) }
-
 function handleEscape(event: KeyboardEvent) {
   if (event.defaultPrevented || event.key !== 'Escape' || event.isComposing) return
   event.preventDefault()
@@ -59,8 +56,9 @@ function handleEscape(event: KeyboardEvent) {
 
 watch(content, (mount, _, onCleanup) => {
   if (!mount || !root.value) return
-  const picker: PickerEngine = new PickerEngine({
-    onApply: value => { if (engine === picker) commit(toHex(value)) },
+  const picker: ColorPickerEditor = createColorPickerEditor({
+    locale,
+    onApply: value => { if (engine === picker) commit(value) },
     onRemove: () => { if (engine === picker && clearable) commit(null) },
   })
   engine = picker
@@ -74,7 +72,6 @@ watch(content, (mount, _, onCleanup) => {
   onCleanup(release)
   try {
     mount.append(picker.element)
-    syncLabels(picker.element)
     picker.open(color.value && model.value ? model.value : '#808080')
     removeOutside = listenOutside(root.value, () => { if (engine === picker) close() })
   } catch (error) {
@@ -86,7 +83,7 @@ watch(content, (mount, _, onCleanup) => {
 watch(model, value => {
   if (open.value && engine) engine.open(color.value && value ? value : '#808080')
 })
-watch(() => locale, () => { if (engine) syncLabels(engine.element) })
+watch(() => locale, next => engine?.setLocale(next))
 watch(blocked, blocked => { if (blocked) close() })
 
 const { style } = useAnchoredPopover(popup, content, trigger, open, 'center', () => close(), () => {

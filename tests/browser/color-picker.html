@@ -1,0 +1,35 @@
+<!doctype html>
+<html lang="en" data-palm-theme="midnight">
+<head><meta charset="utf-8"><title>Vue Color Picker</title></head>
+<body><main id="host" style="padding: 24px"></main>
+<script type="module">
+import { createApp, h, reactive } from 'vue'
+import { ColorPicker } from '@palmui/vue-color-picker'
+import '@palmui/tokens/palm.css'
+import '@palmui/styles/index.css'
+import '@palmui/popover/dropdown-menu.css'
+import '@palmui/color-picker/styles.css'
+
+const container = document.querySelector('#host')
+const mode = new URLSearchParams(location.search).get('tree')
+let host = container
+if (mode === 'open' || mode === 'closed') {
+  const tree = container.attachShadow({ mode })
+  host = document.createElement('div')
+  tree.append(...Array.from(document.querySelectorAll('style'), style => style.cloneNode(true)), host)
+}
+const props = reactive({ label: 'Color', clearable: true, modelValue: '#ff0000' })
+const events = []
+createApp({
+  render: () => h(ColorPicker, {
+    ...props,
+    'onUpdate:modelValue': value => {
+      events.push(value)
+      props.modelValue = value
+    },
+  }),
+}).mount(host)
+window.api = { props, events, host }
+document.body.dataset.ready = 'true'
+</script>
+</body></html>
