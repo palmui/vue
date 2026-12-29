@@ -64,7 +64,8 @@ function selectTime(value: string | null): void {
   const next = selectBookingTime(index.value, model.value, value, locked.value)
   if (next !== model.value) model.value = next
 }
-function confirm(): void {
+function confirm(event: MouseEvent): void {
+  if (event.defaultPrevented) return
   const request = bookingRequest(index.value, model.value, timeZone, locked.value)
   if (request) emit('confirm', request)
 }
@@ -88,7 +89,7 @@ function confirm(): void {
           </div>
           <div class="palm-ui-appointment-booking__days">
             <button v-for="day in weekDays" :key="key(day)" type="button" :aria-label="fullDate.format(day)"
-              :aria-pressed="key(day) === model?.date" :disabled="locked || !enabled.has(key(day))" @click="selectDate(day)">
+              :aria-pressed="key(day) === model?.date" :disabled="locked || !enabled.has(key(day))" @click="!$event.defaultPrevented && selectDate(day)">
               <span>{{ shortDay.format(day) }}</span><strong>{{ day.getDate() }}</strong>
             </button>
           </div>

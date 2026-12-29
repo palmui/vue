@@ -61,3 +61,68 @@ test('Vue booking navigates across an absent civil day and confirms the selected
   await expect(confirm).toBeDisabled();
   expect(await read()).toEqual({selected:{date:'2011-12-29',slotId:null},proposals:[firstSelection,dateSelection,finalSelection],requests:[request]});
 });
+
+for (const activation of ['pointer','keyboard']) {
+  test(`Vue booking respects a canceled ${activation} Confirm activation`,async({page})=>{
+    await page.goto('/tests/browser/booking-week.html');
+    await expect(page.locator('body')).toHaveAttribute('data-ready','true');
+    await page.getByRole('radio',{name:'09:00'}).check();
+    const confirm=page.getByRole('button',{name:'Confirm appointment'});
+    await expect(confirm).toBeEnabled();
+    await confirm.evaluate(button=>{
+      const app=button.closest('#app');
+      app.addEventListener('click',event=>event.preventDefault(),{once:true,capture:true});
+      app.addEventListener('click',event=>{
+        window.api.confirmClick={trusted:event.isTrusted,canceled:event.defaultPrevented};
+      },{once:true});
+    });
+    const activate=()=>activation==='pointer'?confirm.click():confirm.press('Enter');
+    const read=()=>page.evaluate(()=>({
+      click:window.api.confirmClick,selected:window.api.selected(),proposals:window.api.proposals,requests:window.api.requests,
+    }));
+    await activate();
+    const selection={date:'2011-12-23',slotId:'slot'};
+    const unchanged={click:{trusted:true,canceled:true},selected:selection,proposals:[selection],requests:[]};
+    expect(await read()).toEqual(unchanged);
+    await expect(confirm).toBeEnabled();
+    await activate();
+    expect(await read()).toEqual({
+      ...unchanged,requests:[{date:'2011-12-23',slot:{id:'slot',label:'09:00'},timeZone:'Pacific/Apia'}],
+    });
+  });
+}
+
+for (const view of ['week','month']) {
+  test(`Vue booking respects a canceled ${view} date click`,async({page})=>{
+    await page.goto('/tests/browser/booking-week.html');
+    await expect(page.locator('body')).toHaveAttribute('data-ready','true');
+    await page.evaluate(view=>window.api.setView(view),view);
+    const time=page.getByRole('radio',{name:'09:00'});
+    const confirm=page.getByRole('button',{name:'Confirm appointment'});
+    const day=view==='week'
+      ? page.getByRole('button',{name:'Thursday, December 29, 2011',exact:true})
+      : page.locator('.sdp-calendar__day:not(.is-outside)').filter({hasText:/^29$/});
+    await time.check();
+    await day.evaluate(button=>{
+      const app=button.closest('#app');
+      app.addEventListener('click',event=>event.preventDefault(),{once:true,capture:true});
+      app.addEventListener('click',event=>{
+        window.api.dateClick={trusted:event.isTrusted,canceled:event.defaultPrevented};
+      },{once:true});
+    });
+    const read=()=>page.evaluate(()=>({
+      click:window.api.dateClick,selected:window.api.selected(),proposals:window.api.proposals,requests:window.api.requests,
+    }));
+    const initial={date:'2011-12-23',slotId:'slot'};
+    const canceled={click:{trusted:true,canceled:true},selected:initial,proposals:[initial],requests:[]};
+    await day.click();
+    expect(await read()).toEqual(canceled);
+    await expect(time).toBeChecked();
+    await expect(confirm).toBeEnabled();
+    await day.click();
+    const selected={date:'2011-12-29',slotId:null};
+    expect(await read()).toEqual({...canceled,selected,proposals:[initial,selected]});
+    await expect(time).not.toBeChecked();
+    await expect(confirm).toBeDisabled();
+  });
+}
