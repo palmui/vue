@@ -25,7 +25,7 @@ for(const mode of ['document','open','closed']){
       }
       const observer=new MutationObserver(record)
       observer.observe(host,{childList:true})
-      arrow.addEventListener('blur',()=>{calls++;destroy()},{once:true})
+      window.onCarouselRemoval(arrow,()=>{calls++;destroy()})
       try{
         await api.update({items:api.items.map(item=>({...item,title:'Replacement '+item.title}))})
         // Drain Vue's asynchronous rebuild and the engine's first layout frames.

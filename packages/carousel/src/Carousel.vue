@@ -3,7 +3,7 @@ import { computed, nextTick, onScopeDispose, shallowRef, useTemplateRef, watch }
 import { activeElementInTree, canRestoreFocus } from '@palmui/core'
 import { IconPlayerPauseFilled, IconPlayerPlayFilled } from '@tabler/icons-vue'
 import type { AutoScrollPlugin, AutoScrollState, Carousel as CarouselEngine, CarouselPlugin, ControlsPlugin, SlideData } from '@shelamkoff/carousel'
-import { carouselOptions, createCarouselSlide, withCarouselArrowLayout, type CarouselItem, type CarouselProps } from '@palmui/carousel'
+import { carouselOptions, createCarouselPlayback, createCarouselSlide, withCarouselArrowLayout, withCarouselNavigationFocus, type CarouselItem, type CarouselProps } from '@palmui/carousel'
 
 const props = withDefaults(defineProps<CarouselProps>(), {
   label: 'Carousel',
@@ -33,6 +33,7 @@ const autoScroll = shallowRef<AutoScrollPlugin>()
 const scrollState = shallowRef<AutoScrollState>()
 const scrollControls = shallowRef<HTMLElement>()
 const ready = shallowRef(false)
+const intent = createCarouselPlayback()
 const playing = shallowRef(false)
 const currentId = shallowRef<string>()
 const currentIndex = computed(() => Math.max(0, props.items.findIndex(item => item.id === currentId.value)))
@@ -60,8 +61,16 @@ const itemsSnapshot = computed<readonly CarouselItem[]>(previous => {
 type Model = ReturnType<typeof carouselOptions>
 const controlOptions = computed<Model['controls']>(previous => {
   const current = normalized.value.controls
-  const labels = current.labels ? reuseRecord({ ...current.labels },previous?.labels) : undefined
-  return reuseRecord({ ...current, ...(labels ? { labels } : {}) },previous)
+  // Controls.update merges individual labels. Resolve missing translations
+  // to the same defaults as a fresh Carousel 2.0 interval player.
+  const labels = reuseRecord({
+    play: current.labels?.play ?? 'Play autoplay',
+    pause: current.labels?.pause ?? 'Pause autoplay',
+    progress: current.labels?.progress ?? 'Time elapsed on this slide',
+    counter: current.labels?.counter ?? 'Slide',
+    controls: current.labels?.controls ?? 'Carousel controls',
+  }, previous?.labels)
+  return reuseRecord({ ...current, labels }, previous)
 })
 const continuousOptions = computed<Model['continuous']>(previous => reuseRecord(normalized.value.continuous,previous))
 const engineOptions = computed<Model['engine']>(previous => reuseRecord(normalized.value.engine,previous))
@@ -73,6 +82,7 @@ watch([host, itemsSnapshot, expanding, showArrows, navigation, thumbnailPosition
   () => props.autoplay, () => props.autoplayMode, interval, () => props.pauseOnHover, () => props.pauseOnFocus, () => props.pauseOnInteraction,
   () => props.mouseDrag, () => props.parallax],
 async ([element, items, expand, arrows, nav, thumbPosition, autoplay, mode, delay, pauseOnHover, pauseOnFocus, pauseOnInteraction, mouseDrag, parallax], _, onCleanup) => {
+  const autoStart = intent.configure(props)
   if (disposed || !element || host.value !== element || !items.length) { pendingFocus = undefined; return }
   if (pendingFocus?.host !== element) pendingFocus = undefined
 
@@ -108,17 +118,19 @@ async ([element, items, expand, arrows, nav, thumbPosition, autoplay, mode, dela
   const reducedMotion = element.ownerDocument.defaultView?.matchMedia('(prefers-reduced-motion: reduce)').matches
   const plugins: CarouselPlugin[] = [createKeyboard(), createSwipe({ mouse: mouseDrag })]
   if (arrows && items.length > 1) plugins.push(withCarouselArrowLayout(createArrows()))
-  if (items.length > 1 && nav === 'dots') plugins.push(createDots())
-  if (items.length > 1 && nav === 'thumbnails') plugins.push(createThumbnails({ position: thumbPosition }))
+  if (items.length > 1 && nav === 'dots') plugins.push(withCarouselNavigationFocus(createDots()))
+  if (items.length > 1 && nav === 'thumbnails') plugins.push(withCarouselNavigationFocus(createThumbnails({ position: thumbPosition })))
   if (parallax && !reducedMotion) plugins.push(createParallax({ factor: 0.08 }))
   const canPlay = autoplay && items.length > 1
   const continuous = canPlay && mode === 'continuous'
-    ? createAutoScroll({ ...continuousOptions.value, pauseOnHover, pauseOnFocus, pauseOnInteraction }) : undefined
+    ? createAutoScroll({ ...continuousOptions.value, pauseOnHover, pauseOnFocus, pauseOnInteraction, autoStart }) : undefined
   const player = canPlay && mode === 'interval'
     ? createAutoplay({ interval: delay, pauseOnHover, pauseOnFocus, pauseOnInteraction }) : undefined
   const playback = continuous ? undefined : createControls(controlOptions.value)
-  if (continuous) plugins.push(continuous)
-  if (player) plugins.push(player)
+  const playbackPlugin = continuous ?? player
+  // The fallback image can temporarily cover the engine host during a rebuild.
+  // Its parent remains hovered while Vue replaces the slides.
+  if (playbackPlugin) plugins.push(intent.bind(element.parentElement ?? element, playbackPlugin, props))
   if (playback) plugins.push(playback)
   const carousel = new Engine(element, slides, { ...engineOptions.value, startIndex, plugins })
   if (cancelled || disposed || host.value !== element) { carousel.destroy(); return }
@@ -126,7 +138,6 @@ async ([element, items, expand, arrows, nav, thumbPosition, autoplay, mode, dela
   controls.value = playback
   autoScroll.value = continuous
   scrollControls.value = continuous ? element.querySelector<HTMLElement>(':scope > .carousel') ?? undefined : undefined
-  if (player && reducedMotion) player.stop()
   const isCurrent = () => !cancelled && !disposed && host.value === element && engine.value === carousel
   const syncSelection = () => { if (isCurrent()) currentId.value = items[carousel.getRealIndex()]?.id }
   syncSelection()
@@ -170,7 +181,7 @@ watch(continuousOptions, options => autoScroll.value?.update(options), { flush: 
       <div class="carousel__controls" role="group" :aria-label="labels?.controls ?? 'Carousel controls'">
         <button type="button" class="carousel__play-pause" :disabled="scrollState.reducedMotion"
           :aria-label="playing ? labels?.pause ?? 'Pause continuous scrolling' : labels?.play ?? 'Play continuous scrolling'"
-          @click="autoScroll?.toggle()">
+          @click="!$event.defaultPrevented && autoScroll?.toggle()">
           <IconPlayerPauseFilled v-if="playing" class="carousel__play-pause-icon" aria-hidden="true" />
           <IconPlayerPlayFilled v-else class="carousel__play-pause-icon" aria-hidden="true" />
         </button>

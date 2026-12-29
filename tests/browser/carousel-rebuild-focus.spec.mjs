@@ -21,7 +21,7 @@ for(const mode of ['document','open','closed']){
           const audit=window.rebuildFocusAudit
           audit.outside.textContent='External focus target'
           document.body.append(audit.outside)
-          if(handoff)next.addEventListener('blur',()=>{audit.calls++;audit.outside.focus()},{once:true})
+          if(handoff)window.onCarouselRemoval(next,()=>{audit.calls++;audit.outside.focus()})
         },handoff)
         await page.evaluate(()=>api.update({items:api.items.map(item=>({...item,title:'Updated '+item.title}))}))
         await expect.poll(()=>page.evaluate(()=>{
