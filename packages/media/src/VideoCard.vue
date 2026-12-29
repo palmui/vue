@@ -64,6 +64,22 @@ watch([() => props.src, () => props.provider, () => props.mode ?? 'native', () =
   dialogOpen.value = false
 })
 
+function primaryAction(root: HTMLElement) {
+  return root.querySelector<HTMLElement>('button.palm-ui-video-card__tile-icon, button.palm-ui-video-card__trigger, button.palm-ui-video-card__watch, button.palm-ui-video-embed__play:not([inert])') ?? root
+}
+
+watch(variant, () => {
+  const root = card.value
+  if (!root || inlineActive.value || dialogOpen.value) return
+  const focused = localActiveElement(root)
+  if (!focused || focused === root || focused !== primaryAction(root)) return
+  void nextTick(() => {
+    if (card.value === root && !inlineActive.value && !dialogOpen.value && focusIsLost(root)) {
+      primaryAction(root).focus({ preventScroll: true })
+    }
+  })
+})
+
 function requestPlayback(active: boolean) {
   if (active && presentation.value.playback === 'dialog') {
     if (!dialogOpen.value) {
@@ -76,6 +92,7 @@ function requestPlayback(active: boolean) {
 }
 
 function playFromCard(event: MouseEvent) {
+  if (event.defaultPrevented) return
   if (presentation.value.playback === 'dialog') (event.currentTarget as HTMLButtonElement).focus({ preventScroll: true })
   else card.value?.focus({ preventScroll: true })
   requestPlayback(true)
@@ -99,8 +116,7 @@ function afterDialogClose() {
     if (!root || dialogOpen.value) return
     const focused = localActiveElement(root)
     if (!focusIsLost(root) && focused !== root && !focused?.closest('.palm-ui-video-card__dialog')) return
-    const target = root.querySelector<HTMLElement>('button.palm-ui-video-card__tile-icon, button.palm-ui-video-card__trigger, button.palm-ui-video-card__watch, .palm-ui-video-embed__play:not([inert])') ?? root
-    target.focus({ preventScroll: true })
+    primaryAction(root).focus({ preventScroll: true })
   })
 }
 </script>

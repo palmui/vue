@@ -13,6 +13,7 @@ const localValue = shallowRef(props.defaultValue)
 const descriptionId = useId()
 const root = useTemplateRef<HTMLElement>('root')
 const failedImages = reactive(new Set<string>())
+let restoring: HTMLButtonElement | undefined
 const expanded = computed(() => expandedGalleryId(props.items, props.modelValue ?? localValue.value))
 const sources = computed(() => { validateGalleryItems(props.items); return new Map(props.items.map(item => [item.id, resolveImageSource(item.image)])) })
 watch(sources, value => {
@@ -33,7 +34,9 @@ watch(() => props.items, async (_, __, onCleanup) => {
   const panels = [...host.querySelectorAll<HTMLButtonElement>('[data-gallery-key]')]
   const target = panels.find(button => button.dataset.galleryKey === key)
     ?? panels.find(button => button.dataset.galleryKey === expanded.value)
-  target?.focus({ preventScroll: true })
+  restoring = target
+  try { target?.focus({ preventScroll: true }) }
+  finally { restoring = undefined }
 })
 
 function activate(id: string) {
@@ -48,11 +51,12 @@ function hover(event: PointerEvent, id: string) {
 
 function moveFocus(event: KeyboardEvent, index: number) {
   if (event.defaultPrevented || event.isComposing || event.altKey || event.ctrlKey || event.metaKey || event.shiftKey) return
-  const next = galleryFocusIndex(event.key, index, props.items.length)
+  const group = (event.currentTarget as HTMLButtonElement).parentElement
+  if (!group) return
+  const next = galleryFocusIndex(event.key, index, props.items.length, group.ownerDocument.defaultView?.getComputedStyle(group))
   if (next === undefined) return
   event.preventDefault()
-  const button = event.currentTarget as HTMLButtonElement
-  button.parentElement?.querySelectorAll<HTMLButtonElement>(':scope > button')[next]?.focus()
+  group.querySelectorAll<HTMLButtonElement>(':scope > button')[next]?.focus()
 }
 
 function hideFailedImage(event: Event) {
@@ -76,8 +80,8 @@ function hideFailedImage(event: Event) {
           :aria-pressed="expanded === item.id"
           :aria-describedby="expanded === item.id && item.description ? `${descriptionId}-${index}` : undefined"
           @pointerenter="hover($event, item.id)"
-          @focus="activate(item.id)"
-          @click="activate(item.id)"
+          @focus="$event.currentTarget !== restoring && activate(item.id)"
+          @click="!$event.defaultPrevented && activate(item.id)"
           @keydown="moveFocus($event, index)"
         >
           <img

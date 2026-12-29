@@ -39,7 +39,7 @@ function hideFailedImage(event: Event) {
     @pointerenter="preview"
     @pointerleave="hovered = false"
     @pointercancel="hovered = false"
-    @click="pinned = !pinned"
+    @click="!$event.defaultPrevented && (pinned = !pinned)"
   >
     <span class="palm-ui-image-color-reveal__frame">
       <template v-if="!fallback">

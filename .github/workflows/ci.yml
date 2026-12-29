@@ -34,7 +34,7 @@ jobs:
       - uses: actions/checkout@11bd71901bbe5b1630ceea73d27597364c9af683
         with:
           repository: palmui/styles
-          ref: 5dd954639bee93d3b7afb54457c8f4a374dbf7e9
+          ref: aa3375339c9f39e8657e5196ef515ddf33851477
           path: .dependencies/styles
           persist-credentials: false
       - uses: actions/checkout@11bd71901bbe5b1630ceea73d27597364c9af683
@@ -106,7 +106,7 @@ jobs:
       - uses: actions/checkout@11bd71901bbe5b1630ceea73d27597364c9af683
         with:
           repository: palmui/cards
-          ref: 897afb8e98931458876d39fcf2fda5eb6c70ddf3
+          ref: 244840f30109e6cf35168e693f4dd0dbb5104c6d
           path: .dependencies/cards
           persist-credentials: false
       - uses: actions/checkout@11bd71901bbe5b1630ceea73d27597364c9af683
@@ -136,7 +136,7 @@ jobs:
       - uses: actions/checkout@11bd71901bbe5b1630ceea73d27597364c9af683
         with:
           repository: palmui/media
-          ref: e0e6eb1f0365d434294c035179bf91647be11537
+          ref: a00699f9c13b37f9e76962cae226f47f7b26c691
           path: .dependencies/media
           persist-credentials: false
       - uses: actions/checkout@11bd71901bbe5b1630ceea73d27597364c9af683

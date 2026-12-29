@@ -47,10 +47,10 @@ function select(id: string) {
   emit('update:modelValue', id)
 }
 
-function reveal() {
+function reveal(preserveFocus = true) {
   const viewport = list.value
   const row = viewport?.querySelector<HTMLElement>('[aria-current="true"]')
-  if (viewport && row) revealVideoPlaylistRow(viewport, row, props.layout)
+  if (viewport && row) revealVideoPlaylistRow(viewport, row, props.layout, preserveFocus)
 }
 
 watch([rows, () => active.value?.id], ([, nextId], [, previousId], onCleanup) => {
@@ -70,11 +70,13 @@ watch([rows, () => active.value?.id], ([, nextId], [, previousId], onCleanup) =>
     target?.focus({ preventScroll: true })
   })
 })
-watch([() => active.value?.id, list, () => props.layout, rows], reveal, { flush: 'post' })
+watch([() => active.value?.id, list, () => props.layout, rows], ([id], [previous]) => {
+  reveal(id === previous)
+}, { flush: 'post' })
 watch(list, (viewport, _, onCleanup) => {
   const Observer = viewport?.ownerDocument.defaultView?.ResizeObserver
   if (!viewport || !Observer) return
-  const observer = new Observer(reveal)
+  const observer = new Observer(() => reveal())
   observer.observe(viewport)
   onCleanup(() => observer.disconnect())
 }, { flush: 'post' })
@@ -99,7 +101,7 @@ watch(list, (viewport, _, onCleanup) => {
               type="button"
               class="palm-ui-video-playlist__row"
               :aria-current="item.id === active?.id ? 'true' : undefined"
-              @click="select(item.id)"
+              @click="!$event.defaultPrevented && select(item.id)"
             >
               <span class="palm-ui-video-playlist__marker" aria-hidden="true">
                 <IconPlayerPlayFilled v-if="item.id === active?.id" :size="14" />

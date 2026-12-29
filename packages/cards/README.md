@@ -39,3 +39,22 @@ const saved = ref(false);
 **Reference:** [profile-card](https://github.com/palmui/palmui.github.io/blob/main/docs/components/profile-card.md) · [Native API](https://github.com/palmui/cards)
 
 License: UNLICENSED.
+
+## Multiple Vue applications
+
+ProfileCard uses Vue's `useId()` to label the article with its heading. If separate applications mount in the same document or share a shadow root, set a distinct, stable [ID prefix](https://vuejs.org/api/application.html#app-config-idprefix) on each application before mounting. Cards in a single application already share a counter.
+
+```ts
+import { createApp } from 'vue'
+import { ProfileCard } from '@palmui/vue-cards'
+
+const directory = createApp(ProfileCard, { name: 'Ada Lovelace' })
+directory.config.idPrefix = 'directory'
+directory.mount('#directory')
+
+const sidebar = createApp(ProfileCard, { name: 'Grace Hopper' })
+sidebar.config.idPrefix = 'sidebar'
+sidebar.mount('#sidebar')
+```
+
+For server rendering, set the same prefix on each corresponding `createSSRApp` instance before rendering on the server and before hydration in the browser.

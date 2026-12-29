@@ -51,10 +51,10 @@ watch(photo, image => {
     </dl>
 
     <footer class="palm-ui-profile-card__actions">
-      <Button class="palm-ui-profile-card__contact" @click="emit('contact')">
+      <Button class="palm-ui-profile-card__contact" @click="!$event.defaultPrevented && emit('contact')">
         <template #leading><IconMail :size="18" /></template>{{ contactLabel }}
       </Button>
-      <IconButton variant="secondary" :label="saveLabel" :aria-pressed="saved" @click="saved = !saved">
+      <IconButton variant="secondary" :label="saveLabel" :aria-pressed="saved" @click="!$event.defaultPrevented && (saved = !saved)">
         <IconBookmarkFilled v-if="saved" :size="18" />
         <IconBookmark v-else :size="18" />
       </IconButton>

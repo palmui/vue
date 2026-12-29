@@ -1,7 +1,27 @@
 <!doctype html><html lang="en" data-palm-theme="midnight"><head><meta charset="utf-8"><title>Link and profile adapters</title></head><body><main id="app" style="padding:80px"></main><button id="outside">Outside</button><script type="module">
 import {createApp,h,shallowRef} from 'vue';import {Link} from '@palmui/vue-popover';import {ProfileCard} from '@palmui/vue-cards';
 import '@palmui/tokens/palm.css';import '@palmui/styles/index.css';import '@palmui/popover/link-preview.css';
+const profileOptions = shallowRef({})
 const href=shallowRef('/docs?x=1'),image=shallowRef('/missing-profile.svg'),saved=shallowRef(false),acceptSaved=shallowRef(false),events=[];
-createApp({setup(){return()=>h('div',[h('p',[h(Link,{href:href.value,target:'_blank',rel:'nofollow opener',external:true,preview:true,previewLabels:{preview:'Preview',copy:'Copy',copied:'Copied',copyError:'Copy failed'}},{default:()=> 'Documentation'})]),h(ProfileCard,{name:'Profile',imageSrc:image.value,verified:true,verifiedLabel:'Verified',stats:[{label:'Rating',value:4.9,kind:'rating'}],saveLabel:'Save',contactLabel:'Contact',saved:saved.value,'onUpdate:saved':value=>{events.push(value);if(acceptSaved.value)saved.value=value;},onContact:()=>events.push('contact')})])}}).mount('#app');
-window.api={href,image,saved,acceptSaved,events};document.body.dataset.ready='true';
+createApp({setup(){return()=>h('div',[h('p',[h(Link,{href:href.value,target:'_blank',rel:'nofollow opener',external:true,preview:true,previewLabels:{preview:'Preview',copy:'Copy',copied:'Copied',copyError:'Copy failed'}},{default:()=> 'Documentation'})]),h(ProfileCard,{name:'Profile',imageSrc:image.value,verified:true,verifiedLabel:'Verified',stats:[{label:'Rating',value:4.9,kind:'rating'}],saveLabel:'Save',contactLabel:'Contact',...profileOptions.value,saved:saved.value,'onUpdate:saved':value=>{events.push(value);if(acceptSaved.value)saved.value=value;},onContact:()=>events.push('contact')})])}}).mount('#app');
+window.api={href,image,saved,acceptSaved,events,profileOptions, mountProfiles(mode) {
+  const parent = document.body.appendChild(document.createElement('section'))
+  const tree = mode === 'document' ? parent : parent.attachShadow({ mode })
+  const mounts = ['First profile', 'Second profile'].map((initial, index) => {
+    const name = shallowRef(initial)
+    const app = createApp({ render: () => h(ProfileCard, { name: name.value }) })
+    app.config.idPrefix = 'directory-' + index
+    app.mount(tree.appendChild(document.createElement('div')))
+    return { app, name }
+  })
+  return {
+    names: () => [...tree.querySelectorAll('article')].map(article => {
+      const id = article.getAttribute('aria-labelledby')
+      const target = article.getRootNode().getElementById(id)
+      return [article.contains(target), target?.textContent]
+    }),
+    rename: () => { mounts[0].name.value = 'Updated profile' },
+    destroy: () => { mounts.forEach(({ app }) => app.unmount()); parent.remove() },
+  }
+}};document.body.dataset.ready='true';
 </script></body></html>
