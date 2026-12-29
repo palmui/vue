@@ -1,0 +1,173 @@
+import { test, expect } from './coverage-fixture.mjs';
+
+async function mount(page, variant = 'card', shadow = false) {
+  await page.emulateMedia({ reducedMotion: 'reduce' });
+  await page.goto('/tests/browser/checklist-focus.html?variant=' + variant + (shadow ? '&shadow' : ''));
+  await expect(page.locator('body')).toHaveAttribute('data-ready', 'true');
+  await page.locator('#before').focus();
+}
+
+async function reach(page, count) {
+  for (let i = 0; i < count; i++) await page.keyboard.press('Tab');
+}
+
+async function settledFocus(page) {
+  return page.evaluate(async () => {
+    // A disabled input can still be active until the browser's next rendering step.
+    await new Promise(resolve => requestAnimationFrame(() => requestAnimationFrame(() => resolve())));
+    const { host } = window.api;
+    const active = host.getRootNode().activeElement;
+    return active?.getAttribute('aria-label') || active?.textContent?.trim() || null;
+  });
+}
+
+const events = page => page.evaluate(() => window.api.events);
+const checkbox = page => page.getByRole('checkbox', { name: 'Profile' });
+
+for (const variant of ['card', 'inline']) {
+  for (const details of [true, false]) {
+    test(`checklist ${variant}, details ${details} keeps temporary completion focus and recovers on permanent completion`, async ({ page }) => {
+      await mount(page, variant);
+      await page.evaluate(async details => {
+        const { update, items } = window.api;
+        if (!details) {
+          window.api.items = [{ id: 'a', title: 'Profile' }, ...items.slice(1)];
+          await update({ items: window.api.items });
+        }
+      }, details);
+      await reach(page, 1);
+      await expect(checkbox(page)).toBeFocused();
+      await page.evaluate(() => window.api.update({ modelValue: ['a'] }));
+      await expect(checkbox(page)).toBeChecked();
+      await expect(checkbox(page)).toBeEnabled();
+      await expect(checkbox(page)).toBeFocused();
+      await page.evaluate(() => window.api.update({ modelValue: [] }));
+      await expect(checkbox(page)).not.toBeChecked();
+      await page.evaluate(() => {
+        const { update, items: [a, b, c] } = window.api;
+        return update({ items: [{ ...a, done: true }, b, c] });
+      });
+      await expect(checkbox(page)).toBeChecked();
+      await expect(checkbox(page)).toBeDisabled();
+      await expect(page.getByRole('progressbar')).toHaveAttribute('aria-valuenow', '2');
+      const target = await settledFocus(page);
+      if (details) {
+        expect(target).toBe('Profile');
+        await expect(page.getByRole('button', { name: 'Profile', exact: true })).toBeFocused();
+      } else {
+        expect(target).toBe('Setup');
+        await expect(page.getByRole('region', { name: 'Setup' })).toBeFocused();
+      }
+      await reach(page, 1);
+      await expect(page.getByRole('checkbox', { name: 'Team' })).toBeFocused();
+      expect(await events(page)).toEqual([]);
+    });
+  }
+}
+
+for (const [index, name] of ['checkbox', 'disclosure', 'action'].entries()) {
+  for (const removal of ['details', 'row']) {
+    test(`checklist focuses a surviving control after removing ${removal} from the focused ${name}`, async ({ page }) => {
+      await mount(page);
+      await reach(page, index + 1);
+      const target = [checkbox(page), page.getByRole('button', { name: 'Profile', exact: true }),
+        page.getByRole('button', { name: 'Edit profile' })][index];
+      await expect(target).toBeFocused();
+      await page.evaluate(removal => {
+        const { update, items: [a, b, c] } = window.api;
+        return update({ items: removal === 'row' ? [b, c] : [{ id: a.id, title: a.title }, b, c] });
+      }, removal);
+      const panel = page.getByRole('region', { name: 'Setup' });
+      expect(await settledFocus(page)).toBe(removal === 'row' ? 'Setup' : 'Profile');
+      await expect(removal === 'row' ? panel : checkbox(page)).toBeFocused();
+      await reach(page, 1);
+      await expect(page.getByRole('checkbox', { name: 'Team' })).toBeFocused();
+      expect(await events(page)).toEqual([]);
+    });
+  }
+}
+
+for (const shadow of [false, true]) {
+  test(`checklist retains the same action across immutable edits, closed shadow ${shadow}`, async ({ page }) => {
+    await mount(page, 'card', shadow);
+    await reach(page, 3);
+    expect(await settledFocus(page)).toBe('Edit profile');
+    await page.evaluate(() => {
+      const { host } = window.api;
+      window.original = host.getRootNode().activeElement;
+    });
+    for (const edit of ['unrelated', 'copy', 'title', 'label']) {
+      await page.evaluate(edit => {
+        const { update, items: [a, b, c] } = window.api;
+        const next = edit === 'unrelated' ? [a, { ...b }, c] :
+          [{ ...a, title: edit === 'title' ? 'Edited profile' : a.title,
+            action: edit === 'label' ? { label: 'Update profile' } : a.action }, b, c];
+        return update({ items: next });
+      }, edit);
+      expect(await settledFocus(page)).toBe(edit === 'label' ? 'Update profile' : 'Edit profile');
+      expect(await page.evaluate(() => window.api.host.getRootNode().activeElement === window.original)).toBe(true);
+    }
+    await reach(page, 1);
+    expect(await settledFocus(page)).toBe('Team');
+    expect(await events(page)).toEqual([]);
+  });
+}
+
+test('checklist keeps focus outside, and handles a disabled checkbox inside closed shadow', async ({ page }) => {
+  await mount(page, 'card', true);
+  await reach(page, 1);
+  const mark = index => page.evaluate(index => {
+    const { update, items } = window.api;
+    return update({ items: items.map((item, i) => i === index ? { ...item, done: true } : item) });
+  }, index);
+  await mark(1);
+  expect(await settledFocus(page)).toBe('Profile');
+  await mark(0);
+  expect(await settledFocus(page)).toBe('Profile');
+  expect(await page.evaluate(() => window.api.host.getRootNode().activeElement?.tagName)).toBe('BUTTON');
+  await page.locator('#after').focus();
+  await mark(1);
+  await expect(page.locator('#after')).toBeFocused();
+  expect(await events(page)).toEqual([]);
+});
+
+test('checklist keeps the active secondary link through sibling edits and falls back when it goes away', async ({ page }) => {
+  await mount(page);
+  await page.evaluate(() => {
+    const { update, items: [a, b, c] } = window.api;
+    return update({ items: [{ ...a, secondaryAction: { label: 'Read guide', href: '/guide' } }, b, c] });
+  });
+  await reach(page, 4);
+  const link = page.getByRole('link', { name: 'Read guide' });
+  await expect(link).toBeFocused();
+  await page.evaluate(() => {
+    const { update, items: [a, b, c] } = window.api;
+    return update({ items: [{ ...a, action: undefined, description: 'More', secondaryAction: { label: 'Guide', href: '/more' } }, b, c] });
+  });
+  const retained = page.getByRole('link', { name: 'Guide' });
+  await expect(retained).toBeFocused();
+  await expect(retained).toHaveAttribute('href', /\/more$/);
+  await page.evaluate(() => window.api.update({ items: window.api.items }));
+  expect(await settledFocus(page)).toBe('Profile');
+  await expect(page.getByRole('button', { name: 'Profile', exact: true })).toBeFocused();
+  await reach(page, 1);
+  await expect(page.getByRole('button', { name: 'Edit profile' })).toBeFocused();
+  expect(await events(page)).toEqual([]);
+});
+
+test('checklist closes the active action on completion without moving an existing disclosure focus', async ({ page }) => {
+  await mount(page);
+  await reach(page, 3);
+  await expect(page.getByRole('button', { name: 'Edit profile' })).toBeFocused();
+  await page.evaluate(() => window.api.update({ modelValue: ['a'] }));
+  const disclosure = page.getByRole('button', { name: 'Profile', exact: true });
+  await expect(disclosure).toHaveAttribute('aria-expanded', 'false');
+  await expect(disclosure).toBeFocused();
+  await page.evaluate(() => {
+    const { update, items: [a, b, c] } = window.api;
+    return update({ items: [{ ...a, done: true }, b, c] });
+  });
+  expect(await settledFocus(page)).toBe('Profile');
+  await expect(disclosure).toBeFocused();
+  expect(await events(page)).toEqual([]);
+});

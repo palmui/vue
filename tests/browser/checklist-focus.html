@@ -1,0 +1,43 @@
+<!doctype html>
+<html lang="en" data-palm-theme="midnight"><head><meta charset="utf-8"><title>Checklist focus</title>
+<style>body { background:var(--palm-color-bg-canvas); } main { width:320px; }</style></head>
+<body><button id="before">Before</button><main></main><button id="after">After</button>
+<script type="module">
+import '@palmui/tokens/palm.css'
+import '@palmui/styles/index.css'
+import '@palmui/modal/styles.css'
+import '@palmui/feedback/styles.css'
+import { createApp, h, nextTick, reactive } from 'vue'
+import { SetupChecklist } from '@palmui/vue-feedback'
+
+const params = new URLSearchParams(location.search)
+const container = document.querySelector('main')
+const host = document.createElement('div')
+const root = params.has('shadow') ? container.attachShadow({ mode: 'closed' }) : container
+root.append(host)
+const events = []
+const items = [
+  { id: 'a', title: 'Profile', description: 'Add name', action: { label: 'Edit profile' } },
+  { id: 'b', title: 'Team', description: 'Invite a member' },
+  { id: 'c', title: 'Project', done: true },
+]
+const options = {
+  items, title: 'Setup', variant: params.get('variant') || 'card', position: 'inline',
+  collapsible: false, dismissible: false,
+  onAction: item => events.push(['action', item.id]),
+  onSecondaryAction: item => events.push(['secondary', item.id]),
+  onComplete: () => events.push('complete'),
+}
+const props = reactive({ ...options, modelValue: [], 'onUpdate:modelValue': ids => {
+  events.push(ids)
+  props.modelValue = ids
+} })
+const app = createApp({ render: () => h(SetupChecklist, props) })
+app.mount(host)
+async function update(patch) {
+  Object.assign(props, patch)
+  await nextTick()
+}
+window.api = { host, items, events, update }
+document.body.dataset.ready = 'true'
+</script></body></html>

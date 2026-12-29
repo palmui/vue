@@ -1,5 +1,5 @@
 <script setup lang="ts">
-import { computed, nextTick, shallowRef, useId, useTemplateRef, watch } from 'vue'
+import { computed, nextTick, onBeforeUpdate, onUpdated, shallowRef, useId, useTemplateRef, watch } from 'vue'
 import { resolveFeedbackHref, checklistProgress, toggleChecklistItem, checklistLabels } from '@palmui/feedback'
 import { IconCheck, IconChevronDown, IconX } from '@tabler/icons-vue'
 import { Button } from '@palmui/vue-primitives'
@@ -68,12 +68,29 @@ watch(completeIds, (ids, previous) => {
   if (task && ids.has(task) && !previous.has(task)) requestedTask.value = undefined
 })
 
-watch(activeTask, (_, previous) => {
-  const row = [...(list.value?.children ?? [])].find(element => element.getAttribute('data-task-id') === previous)
-  const details = row?.querySelector('.palm-ui-setup-checklist__details')
-  if (details?.contains(details.ownerDocument.activeElement)) {
-    row?.querySelector<HTMLElement>('.palm-ui-setup-checklist__trigger')?.focus({ preventScroll: true })
-  }
+let previousFocus: { control: Element; row: Element } | undefined
+onBeforeUpdate(() => {
+  const tree = list.value?.getRootNode() as Document | ShadowRoot | undefined
+  const control = tree?.activeElement
+  const row = control?.closest('[data-task-id]')
+  previousFocus = control && row && list.value?.contains(row) ? { control, row } : undefined
+})
+
+onUpdated(() => {
+  const previous = previousFocus
+  previousFocus = undefined
+  const host = list.value
+  if (!previous || !host?.isConnected) return
+  const { control, row } = previous
+  if (control.isConnected && !control.matches(':disabled') && !control.closest('[inert]')) return
+  const tree = host.getRootNode() as Document | ShadowRoot
+  const document = host.ownerDocument
+  // A disabled input may still be active. Leave any newer focus alone.
+  if (tree.activeElement !== control && document.activeElement && document.activeElement !== document.body) return
+  const survivingRow = host.contains(row) ? row : null
+  const target = survivingRow?.querySelector<HTMLButtonElement>('.palm-ui-setup-checklist__trigger') ??
+    survivingRow?.querySelector<HTMLInputElement>('input:enabled') ?? panel.value
+  target?.focus({ preventScroll: true })
 })
 
 watch(expanded, (open) => {
