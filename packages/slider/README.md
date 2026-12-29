@@ -4,6 +4,8 @@ Single-value and multi-thumb sliders with elastic and track presentations.
 
 Requires Vue 3.5+ and compatible Palm UI 0.1.0 packages. See [installation](https://github.com/palmui/vue#installation) for source-built packages.
 
+For a source build, use [the Slider revision tested with this adapter](https://github.com/palmui/slider/commit/da12d78e8916b871da6e080e2910fe29a0f250eb) or a compatible build. The track presentation uses `createTrackLayout`, `trackThumbHit` and the matching stylesheet from the same package.
+
 ## Usage
 
 ```ts

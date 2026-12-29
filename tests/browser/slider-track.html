@@ -1,0 +1,38 @@
+<!doctype html>
+<html lang="en" data-palm-theme="midnight">
+<meta charset="utf-8">
+<title>Track slider geometry and interaction</title>
+<body><main id="fixture" class="palm-ui"></main>
+<script type="module">
+import {createApp, h, shallowRef, nextTick} from 'vue'
+import {Slider} from '@palmui/vue-slider'
+import '@palmui/tokens/palm.css'
+import '@palmui/styles/index.css'
+import '@palmui/slider/styles.css'
+
+window.startSlider = options => {
+  const { initial, dir, ...settings } = options
+  const model = shallowRef(initial)
+  const props = shallowRef(settings)
+  const updates = [], commits = []
+  const app = createApp({ render: () => h('form', { dir, style: { width: '288px' } }, [
+    h('button', { type: 'button', id: 'before' }, 'Before'),
+    h(Slider, {
+      label: 'Price', variant: 'track', name: 'price', thumbLabels: ['Minimum', 'Maximum'],
+      minStepsBetweenThumbs: 1, ...props.value, modelValue: model.value,
+      'onUpdate:modelValue': v => { updates.push(v); model.value = v },
+      onCommit: v => commits.push(v),
+    }),
+  ]) })
+  app.mount('#fixture')
+  window.slider = {
+    read: () => [model.value, updates, commits],
+    set: async (value, patch) => {
+      model.value = value
+      props.value = { ...props.value, ...patch }
+      await nextTick()
+    },
+    unmount: () => app.unmount(),
+  }
+}
+</script></body></html>

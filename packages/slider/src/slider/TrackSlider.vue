@@ -1,8 +1,8 @@
 <script setup lang="ts">
-import { computed, nextTick, shallowRef, useAttrs, useId, useTemplateRef, useModel, watch, onScopeDispose } from 'vue'
+import { computed, nextTick, onMounted, onUpdated, shallowRef, useAttrs, useId, useTemplateRef, useModel, watch, onScopeDispose } from 'vue'
 import { useFormReset } from '@palmui/vue-core'
 import { clampNumber } from '@palmui/forms/number'
-import { thumbBounds, trackBounds, trackIndex, trackPositions, trackValue } from '@palmui/slider'
+import { createTrackLayout, thumbBounds, trackBounds, trackIndex, trackPositions, trackThumbHit, trackValue } from '@palmui/slider'
 import type { SliderMark, SliderProps, SliderValue } from './types.js'
 
 defineOptions({ inheritAttrs: false })
@@ -193,7 +193,7 @@ function rtl(element: Element) { return element.ownerDocument.defaultView?.getCo
 function keyboard(event: KeyboardEvent, index: number) {
   if (event.isComposing || event.altKey || event.ctrlKey || event.metaKey || event.defaultPrevented) return
   const current = positions.value[index]!
-  const horizontalDirection = props.orientation === 'horizontal' && rtl(event.currentTarget as Element) ? -1 : 1
+  const horizontalDirection = props.orientation === 'horizontal' && axis.value && rtl(axis.value) ? -1 : 1
   const stride = (event.shiftKey ? 10 : 1) * (props.inverted ? -1 : 1)
   const directions: Record<string, number> = { ArrowRight: horizontalDirection, ArrowLeft: -horizontalDirection, ArrowUp: 1, ArrowDown: -1 }
   const direction = directions[event.key]
@@ -244,13 +244,9 @@ function start(event: PointerEvent) {
   }
   const { min, max } = bounds.value
   const ratio = measure(event)
-  const thumb = source.closest<HTMLElement>('[data-slider-thumb]')
-  // Touch hit testing can target the closest input even outside its bounds.
-  const hit = thumb?.getBoundingClientRect()
-  const hitsThumb = hit && event.clientX >= hit.left && event.clientX <= hit.right
-    && event.clientY >= hit.top && event.clientY <= hit.bottom
-  const index = hitsThumb ? Number(thumb?.dataset.sliderThumb) : nearest(min + clampNumber(ratio, 0, 1) * (max - min))
-  const offset = hitsThumb && max > min ? (values.value[index]! - min) / (max - min) - ratio : 0
+  const hit = trackThumbHit([...rail.value.querySelectorAll<HTMLElement>(':scope > [data-slider-thumb]')], event)
+  const index = hit >= 0 ? hit : nearest(min + clampNumber(ratio, 0, 1) * (max - min))
+  const offset = hit >= 0 && max > min ? (values.value[index]! - min) / (max - min) - ratio : 0
   event.preventDefault()
   inputFor(index)?.focus({ preventScroll: true })
   if (interactionLocked() || gesture) return
@@ -315,7 +311,14 @@ watch(values, current => {
   if (gesture && !sameValues(current, gesture.expected)) cancel()
 })
 watch([bounds, locked, gap, () => props.orientation, () => props.inverted, () => positions.value.length], cancel)
-onScopeDispose(() => { disposed = true; cancel() })
+let layout: ReturnType<typeof createTrackLayout> | undefined
+onMounted(() => {
+  if (!axis.value || !rail.value) return
+  layout = createTrackLayout(axis.value, rail.value)
+  layout.refresh()
+})
+onUpdated(() => layout?.refresh())
+onScopeDispose(() => { disposed = true; cancel(); layout?.destroy() })
 function syncInputs() {
   values.value.forEach((value, index) => {
     const input = inputFor(index)

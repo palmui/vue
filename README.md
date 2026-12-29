@@ -55,4 +55,10 @@ import { Button } from '@palmui/vue-primitives';
 
 For each additional CSS family, import its independent `@palmui/<family>/styles.css` after tokens and shared styles. See the individual package guide for cross-family styles, optional engines, events, slots and API details. No Vue component CSS is bundled by the aggregate entry point. Store subscriptions and widget engines start on the client; provide matching initial values for hydration where relevant.
 
+## Functional browser coverage
+
+`npm run test:browser` runs the full browser suite. The separate Chromium coverage run uses the functional spec list in [playwright.coverage.config.mjs](playwright.coverage.config.mjs). It includes the Slider and TreeView contracts for input, commit ownership, selection, layout, and resource cleanup. The TreeView focus paint matrix, production heap tests and separate performance workloads stay in the regular test lanes.
+
+`npm run test:browser:coverage` lists the selection once and runs it in three sequential Playwright shards to limit temporary trace storage. It reconciles the selected test IDs with both the combined results and the captures. The CI artifact includes `coverage/browser/inventory.json` with each captured test's ID, file, line and title, the skipped tests and a list of spec files excluded from coverage. Coverage of the compiled modules alone cannot establish that every browser scenario ran.
+
 License: the Vue package manifests declare UNLICENSED. Individual native packages may have different licenses; see their repositories.

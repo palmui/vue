@@ -76,7 +76,7 @@ jobs:
       - uses: actions/checkout@11bd71901bbe5b1630ceea73d27597364c9af683
         with:
           repository: palmui/slider
-          ref: abaf7894767ce7372932ea8ffaa16ad4f6dd3351
+          ref: da12d78e8916b871da6e080e2910fe29a0f250eb
           path: .dependencies/slider
           persist-credentials: false
       - uses: actions/checkout@11bd71901bbe5b1630ceea73d27597364c9af683

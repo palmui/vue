@@ -29,6 +29,7 @@ export const test = base.extend({
       await page.coverage.startJSCoverage({ resetOnNavigation: false });
       await use();
       entries = (await page.coverage.stopJSCoverage()).filter(entry => vueModuleKey(entry.url, root, inventory));
+      await writeFile(info.outputPath('test-id.txt'), info.testId);
       if (entries.length) await writeFile(info.outputPath('browser-coverage.json'), JSON.stringify(entries));
       // Never obscure a behavioral failure with a secondary reporting error.
       if (!entries.length && info.status === 'passed') throw new Error('No Vue workspace module coverage captured: ' + info.title);
