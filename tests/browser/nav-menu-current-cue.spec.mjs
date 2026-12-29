@@ -21,15 +21,17 @@ async function geometry(page){
   })
 }
 
-async function measure(page,images,rect){
-  return page.evaluate(async({images,rect})=>{
-    async function pixels(base64){
+async function measure(page,images,rect,viewportCrop){
+  return page.evaluate(async({images,rect,viewportCrop})=>{
+    async function pixels(base64,crop){
       const image=new Image();image.src='data:image/png;base64,'+base64;await image.decode()
       const canvas=document.createElement('canvas');canvas.width=image.width;canvas.height=image.height
       const ctx=canvas.getContext('2d');ctx.drawImage(image,0,0)
-      return {width:image.width,height:image.height,data:ctx.getImageData(0,0,canvas.width,canvas.height).data}
+      const {x,y,width,height}=crop??{x:0,y:0,width:image.width,height:image.height}
+      if(x+width>image.width||y+height>image.height)throw new Error('NavMenu crop extends beyond the captured frame')
+      return {width,height,data:ctx.getImageData(x,y,width,height).data}
     }
-    const p=Object.fromEntries(await Promise.all(Object.entries(images).map(async([name,base64])=>[name,await pixels(base64)])))
+    const p=Object.fromEntries(await Promise.all(Object.entries(images).map(async([name,base64])=>[name,await pixels(base64,name==='swatch'?null:viewportCrop)])))
     const rgb=(p,x,y)=>[...p.data.slice((y*p.width+x)*4,(y*p.width+x)*4+3)]
     const equal=(a,b)=>a.every((v,i)=>v===b[i])
     const near=(a,b)=>a.every((v,i)=>Math.abs(v-b[i])<=3)
@@ -89,7 +91,7 @@ async function measure(page,images,rect){
     }
     return {swatches,idle:label(p.idle),selected:cue(p.selected),keyboard:cue(p.keyboard),focusPixels,
       hoverOther:cue(p.hoverOther),selectedRestored:same(p.selected,p.selectedRestored),idleRestored:same(p.idle,p.idleRestored)}
-  },{images,rect})
+  },{images,rect,viewportCrop})
 }
 
 for(const theme of themes)for(const indicator of indicators)for(const palette of ['ordinary','forced-light','forced-dark']){
@@ -140,7 +142,10 @@ for(const theme of themes)for(const indicator of indicators)for(const palette of
       expect(box).not.toBeNull()
       const clip={x:Math.floor(box.x),y:Math.floor(box.y),width:Math.ceil(box.x+box.width)-Math.floor(box.x),height:Math.ceil(box.y+box.height)-Math.floor(box.y)}
       const rect={left:box.x-clip.x,top:box.y-clip.y,right:box.x+box.width-clip.x,bottom:box.y+box.height-clip.y}
-      const capture=async()=> (await page.screenshot({clip,scale:'css',animations:'disabled'})).toString('base64')
+      // Chromium can rasterize the rounded outline differently at the edge
+      // of a clipped screenshot. Read the same pixels from the viewport.
+      const viewportCrop=browserName==='chromium'&&!forced&&indicator==='pill'?clip:null
+      const capture=async()=> (await page.screenshot({clip:viewportCrop?undefined:clip,scale:'css',animations:'disabled'})).toString('base64')
       const swatch=(await page.locator('#system-swatches').screenshot({scale:'css'})).toString('base64')
       const textOnlyForced=forced&&indicator==='none'
       if(textOnlyForced)await expect(beta).toHaveCSS('color',await page.locator('#system-swatches span').nth(4).evaluate(el=>getComputedStyle(el).backgroundColor))
@@ -207,7 +212,7 @@ for(const theme of themes)for(const indicator of indicators)for(const palette of
       await before.focus();await frames(page)
       expect(await geometry(page)).toEqual(original)
       const keyboard=await capture()
-      const result=await measure(page,{swatch,idle,selected,focused,hoverOther,selectedRestored,idleRestored,keyboard,...(selectionReference?{selectionReference}:{})},rect)
+      const result=await measure(page,{swatch,idle,selected,focused,hoverOther,selectedRestored,idleRestored,keyboard,...(selectionReference?{selectionReference}:{})},rect,viewportCrop)
       expect(result.selectedRestored,'selected crop restored after hover').toBe(true)
       expect(result.idleRestored,'idle crop restored after silent selection').toBe(true)
       expect(result.idle.readable,'actual idle link glyph contrast').toBeGreaterThanOrEqual(10)
