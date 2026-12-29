@@ -1,0 +1,21 @@
+<!doctype html>
+<html lang="en" data-palm-theme="midnight">
+<head><meta charset="utf-8"><title>Comment subscription</title>
+<style>body { background:var(--palm-color-bg-canvas); } main { display:inline-block; padding:8px; }</style></head>
+<body><button id="before">Before</button><main></main><button id="after">After</button>
+<script type="module">
+import '@palmui/tokens/palm.css'
+import '@palmui/styles/index.css'
+import '@palmui/feedback/styles.css'
+import { createApp, h, ref } from 'vue'
+import { CommentSubscriptionButton } from '@palmui/vue-feedback'
+
+const events = []
+const subscribed = ref(false)
+createApp({ render: () => h(CommentSubscriptionButton, {
+  label: 'Subscribe', modelValue: subscribed.value,
+  'onUpdate:modelValue': value => { subscribed.value = value; events.push(value) },
+}) }).mount('main')
+window.api = { events, get subscribed() { return subscribed.value } }
+document.body.dataset.ready = 'true'
+</script></body></html>

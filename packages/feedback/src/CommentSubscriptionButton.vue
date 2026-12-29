@@ -22,12 +22,18 @@ watch([subscribed, () => animate], ([active, motion], [previous]) => {
 function toggle() {
   if (!disabled && !pending) subscribed.value = !subscribed.value
 }
+
+// Listen on the stable button so a replaced icon cannot cancel its successor's ring.
+function finishRing(event: AnimationEvent) {
+  if (event.animationName === 'palm-ui-comment-subscription-ring') ringing.value = false
+}
 </script>
 
 <template>
   <IconButton class="palm-ui-comment-subscription" effect="scale-fill" :label="label" :disabled="disabled || pending"
-    :aria-pressed="subscribed" :aria-busy="pending || undefined" @click="toggle">
+    :aria-pressed="subscribed" :aria-busy="pending || undefined" @click="toggle"
+    @animationend="finishRing" @animationcancel="finishRing">
     <IconBell :key="revision" class="palm-ui-comment-subscription__icon" :data-ringing="ringing || undefined"
-      aria-hidden="true" @animationend="ringing = false" />
+      aria-hidden="true" />
   </IconButton>
 </template>

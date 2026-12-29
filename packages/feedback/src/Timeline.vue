@@ -1,5 +1,6 @@
 <script setup lang="ts">
 import { computed, shallowRef, useId } from 'vue'
+import { useTimelineFocus } from './useTimelineFocus.js'
 import { groupTimelineEvents, toggleTimelineKey, timelineLabels } from '@palmui/feedback'
 import { IconAlertCircle, IconCheck, IconChevronDown, IconPointFilled } from '@tabler/icons-vue'
 import { Avatar } from '@palmui/vue-primitives'
@@ -42,15 +43,17 @@ function toggle(id: string) {
 function loadMore() {
   if (!loading && hasMore) emit('load-more')
 }
+
+useTimelineFocus(() => loading, () => hasMore, expanded)
 </script>
 
 <template>
-  <div class="palm-ui-timeline" :data-variant="variant" :data-time-position="timePosition" :aria-busy="loading || undefined">
+  <div ref="root" class="palm-ui-timeline" :data-variant="variant" :data-time-position="timePosition" :aria-busy="loading || undefined">
     <section v-for="([key, group], index) in groups" :key="key ?? 'ungrouped'" class="palm-ui-timeline__group"
       :aria-labelledby="group.label ? `${instanceId}-day-${index}` : undefined">
       <h3 v-if="group.label" :id="`${instanceId}-day-${index}`" class="palm-ui-timeline__day" :data-sticky="stickyDays || undefined">{{ group.label }}</h3>
       <ol class="palm-ui-timeline__list" role="list">
-        <li v-for="{ item, date, time } in group.entries" :key="item.id" class="palm-ui-timeline__event"
+        <li v-for="{ item, date, time } in group.entries" :key="item.id" class="palm-ui-timeline__event" :data-event-id="item.id"
           :data-status="item.status" :aria-current="item.status === 'current' ? 'step' : undefined">
           <div class="palm-ui-timeline__marker" aria-hidden="true">
             <slot name="marker" v-bind="context(item)">
@@ -67,13 +70,13 @@ function loadMore() {
               <slot name="title" v-bind="context(item)">{{ item.title }}</slot>
               <IconChevronDown :size="16" aria-hidden="true" />
             </button>
-            <div v-else class="palm-ui-timeline__title"><slot name="title" v-bind="context(item)">{{ item.title }}</slot></div>
+            <div v-else class="palm-ui-timeline__title" tabindex="-1"><slot name="title" v-bind="context(item)">{{ item.title }}</slot></div>
             <span v-if="item.status" class="palm-ui-timeline__status">{{ copy[item.status] }}</span>
             <div v-if="item.description || $slots.description" class="palm-ui-timeline__description">
               <slot name="description" v-bind="context(item)">{{ item.description }}</slot>
             </div>
             <Transition name="palm-ui-timeline-details">
-              <div v-if="expandable(item)" v-show="expanded.has(item.id)" :id="detailsId(item.id)" class="palm-ui-timeline__details">
+              <div v-if="expandable(item)" v-show="expanded.has(item.id)" :inert="!expanded.has(item.id)" :id="detailsId(item.id)" class="palm-ui-timeline__details">
                 <slot name="details" v-bind="context(item)">{{ item.details }}</slot>
               </div>
             </Transition>
@@ -81,10 +84,10 @@ function loadMore() {
         </li>
       </ol>
     </section>
-    <p v-if="loading" class="palm-ui-timeline__message" role="status">{{ copy.loading }}</p>
-    <div v-else-if="!items.length" class="palm-ui-timeline__message"><slot name="empty">{{ copy.empty }}</slot></div>
+    <p v-if="loading" ref="message" class="palm-ui-timeline__message" role="status" tabindex="-1">{{ copy.loading }}</p>
+    <div v-else-if="!items.length" ref="message" class="palm-ui-timeline__message" tabindex="-1"><slot name="empty">{{ copy.empty }}</slot></div>
     <slot name="footer" :loading="loading" :load-more="loadMore">
-      <Button v-if="hasMore" size="sm" variant="secondary" :disabled="loading" @click="loadMore">{{ copy.loadMore }}</Button>
+      <Button v-if="hasMore" ref="more" size="sm" variant="secondary" :disabled="loading" @click="loadMore">{{ copy.loadMore }}</Button>
     </slot>
   </div>
 </template>

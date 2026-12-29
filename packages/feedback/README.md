@@ -41,6 +41,12 @@ const active = ref(false);
 
 Consent storage is optional and the application is responsible for enforcing selected categories. Tour finish/skip requires accepted dismissal. Timeline grouping depends on platform Intl data. Poll results are supplied by the application, not a voting service.
 
+### Timeline keyboard navigation
+
+When a focused **Load more** button is disabled for loading, focus moves to the loading message. Once loading finishes, the first new event in display order receives focus, or the button receives focus again for a retry. If the button disappears without new events, focus moves to the last event or the empty message. These handoffs stop as soon as the user moves elsewhere. Event titles without a disclosure and status messages stay out of the Tab order. The application manages focus for a custom footer.
+
+Keep event IDs stable across changes to grouping or time zone. The component restores the corresponding disclosure or detail control when a day group changes. Give controls in the details slot stable IDs if their order can change. Closing a focused detail returns focus to its disclosure.
+
 ### Notifications
 
 Install the independent [Notifys](https://github.com/Shelamkoff/notifys) 2.x engine, then load its styles followed by the adapter CSS:

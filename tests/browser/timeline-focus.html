@@ -1,0 +1,39 @@
+<!doctype html>
+<html lang="en" data-palm-theme="midnight">
+<head><meta charset="utf-8"><title>Timeline keyboard navigation</title></head>
+<body><button id="before">Before</button><main></main><button id="after">After</button>
+<script type="module">
+import '@palmui/tokens/palm.css'
+import '@palmui/styles/index.css'
+import '@palmui/feedback/styles.css'
+import { createApp, h, nextTick, reactive } from 'vue'
+import { Timeline } from '@palmui/vue-feedback'
+
+const events = []
+const items = ['Alpha', 'Beta', 'Gamma', 'Delta'].map(title => ({ id: title, title, details: 'Details ' + title }))
+const props = reactive({
+  items, hasMore: true, labels: { loadMore: 'More', loading: 'Loading', empty: 'Empty' },
+  'onUpdate:expandedKeys': keys => events.push(keys),
+  onLoadMore() { events.push('request'); props.loading = true },
+})
+const grouped = new URLSearchParams(location.search).has('grouped')
+if (grouped) {
+  const dates = ['19T23', '20T00', '20T01', '20T02']
+  Object.assign(props, {
+    items: items.map((item, i) => ({
+      ...item, date: '2026-12-' + dates[i] + ':30:00Z', status: i === 1 ? 'current' : undefined,
+    })),
+    hasMore: false, expandedKeys: ['Beta'], locale: 'en-US', timeZone: 'UTC',
+    now: '2026-12-20T12:00:00Z', groupByDay: true,
+  })
+}
+const slots = grouped ? {
+  details: ({ item }) => h('div', [h('button', item.details), h('button', 'Edit ' + item.title)]),
+} : undefined
+createApp({ render: () => h(Timeline, props, slots) }).mount('main')
+window.api = {
+  events, items, expanded: () => props.expandedKeys,
+  update: async patch => { Object.assign(props, patch); await nextTick() },
+}
+document.body.dataset.ready = 'true'
+</script></body></html>
