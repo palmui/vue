@@ -1,7 +1,7 @@
 <script setup lang="ts">
 import { computed, shallowRef, watch } from 'vue'
 import { IconChevronLeft, IconChevronRight } from '@tabler/icons-vue'
-import { createBookingIndex, bookingWeek, bookingWeekDates, bookingWeekBounds, shiftBookingWeek, parseCivilDate as parse, formatCivilDate as key, normalizeWeekStart, selectedTimeSlot, bookingLabels, selectBookingDate, selectBookingTime, bookingRequest } from '@palmui/booking'
+import { createBookingIndex, bookingWeek, bookingWeekDates, bookingWeekBounds, clampBookingWeek, shiftBookingWeek, parseCivilDate as parse, formatCivilDate as key, normalizeWeekStart, selectedTimeSlot, bookingLabels, selectBookingDate, selectBookingTime, bookingRequest } from '@palmui/booking'
 import { Button, IconButton } from '@palmui/vue-primitives'
 import { DatePicker, type DatePickerOptions } from '@palmui/vue-date-picker'
 import TimeSlotPicker from './TimeSlotPicker.vue'
@@ -22,10 +22,14 @@ const first = computed(() => index.value.first)
 const last = computed(() => index.value.last)
 const enabled = computed(() => index.value.enabled)
 const date = computed(() => parse(model.value?.date))
-const baseline = computed(() => date.value ?? parse(initialDate) ?? first.value)
+const specifiedDate = computed(() => date.value ?? parse(initialDate))
+const baseline = computed(() => specifiedDate.value ?? first.value)
 const week = shallowRef<Date>()
-watch([baseline, () => view.value, startDay, index], () => {
-  week.value = bookingWeek(index.value, model.value, initialDate, startDay.value)
+watch([() => specifiedDate.value?.getTime(), view, startDay, index], ([anchor, display, start, available], previous) => {
+  const [oldAnchor, oldDisplay, oldStart] = previous
+  const sameViewportInputs = anchor === oldAnchor && display === oldDisplay && start === oldStart
+  const retained = sameViewportInputs ? clampBookingWeek(available, week.value, start) : undefined
+  week.value = retained ?? bookingWeek(available, model.value, initialDate, start)
 }, { immediate: true })
 const weekDays = computed(() => bookingWeekDates(week.value, startDay.value).map(day => day.date))
 const weekBounds = computed(() => bookingWeekBounds(index.value, week.value, startDay.value))
@@ -34,7 +38,10 @@ const chosen = computed(() => selectedTimeSlot(slots.value, model.value?.slotId)
 const locked = computed(() => disabled || pending)
 const copy = computed(() => bookingLabels(locale, labels))
 const shortDay = computed(() => new Intl.DateTimeFormat(locale, { weekday: 'short' }))
-const fullDate = computed(() => new Intl.DateTimeFormat(locale, { weekday: 'long', day: 'numeric', month: 'long', year: 'numeric' }))
+const fullDate = computed(() => new Intl.DateTimeFormat(locale, {
+  weekday: 'long', day: 'numeric', month: 'long', year: 'numeric',
+  ...(view.value === 'month' ? { calendar: 'gregory' } : {}),
+}))
 const weekRange = computed(() => {
   const firstDay = weekDays.value[0], lastDay = weekDays.value.at(-1)
   if (!firstDay || !lastDay) return ''

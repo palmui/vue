@@ -1,0 +1,39 @@
+<!doctype html>
+<html lang="en" data-palm-theme="midnight">
+<head><meta charset="utf-8"><title>Booking refresh and availability</title></head>
+<body>
+  <button id="before" type="button">Before</button>
+  <main id="app"></main>
+  <button id="after" type="button">After</button>
+  <script type="module">
+    import '@palmui/tokens/palm.css';
+    import '@palmui/styles/index.css';
+    import '@palmui/date-picker/styles.css';
+    import '@palmui/booking/styles.css';
+    import {createApp,h,shallowRef} from 'vue';
+    import {AppointmentBooking,TimeSlotPicker} from '@palmui/vue-booking';
+
+    const events=[],requests=[];
+    const appointment=shallowRef({locale:'en-US',view:'week',timeZone:'Europe/Stockholm',
+      days:['2026-07-14','2026-07-21','2026-07-28'].map(date=>({date,slots:[{id:'a',label:'09:00'}]})),
+      modelValue:{date:'2026-07-14',slotId:'a'},
+    });
+    const picker=shallowRef(null);
+    const update=patch=>{appointment.value={...appointment.value,...patch};};
+    const app=createApp({render:()=>picker.value
+      ? h(TimeSlotPicker,{...picker.value,'onUpdate:modelValue':value=>{events.push(value);picker.value={...picker.value,modelValue:value};}})
+      : h(AppointmentBooking,{...appointment.value,'onUpdate:modelValue':value=>{events.push(value);update({modelValue:value});},
+        onConfirm:request=>requests.push(request),
+      })});
+    app.mount('#app');
+    window.audit={update,read:()=>({value:appointment.value.modelValue,events,requests}),events,
+      setSlots(variant,description,disabled){
+        picker.value={variant,modelValue:'a',slots:['09:00','10:00','11:00'].map((label,i)=>({
+          id:['a','b','c'][i],label,disabled:i===1&&disabled,...(description?{description:'30 min'}:{}),
+        }))};
+      },
+    };
+    document.body.dataset.ready='true';
+  </script>
+</body>
+</html>

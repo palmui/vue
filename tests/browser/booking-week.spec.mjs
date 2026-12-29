@@ -126,3 +126,130 @@ for (const view of ['week','month']) {
     await expect(confirm).toBeDisabled();
   });
 }
+
+async function openBookingAudit(page){
+  await page.goto('/tests/browser/booking-refresh.html');
+  await expect(page.locator('body')).toHaveAttribute('data-ready','true');
+}
+
+for(const locale of ['th-TH','th-TH-u-ca-gregory','en-US']){
+  test('Vue booking dates use one calendar in each view for '+locale,async({page})=>{
+    await openBookingAudit(page);
+    const update=patch=>page.evaluate(patch=>window.audit.update(patch),patch);
+    const summary=page.locator('.palm-ui-appointment-booking__summary');
+    const weekRange=page.locator('.palm-ui-appointment-booking__week-nav [aria-live]');
+    await update({locale});
+    const weekYear=locale==='th-TH'?'2569':'2026';
+    await expect(weekRange).toContainText(weekYear);
+    await expect(summary).toContainText(weekYear);
+    await update({view:'month'});
+    await expect(page.locator('.sdp-calendar__caption')).toContainText('2026');
+    await expect(page.locator('.sdp-calendar__day:not(.is-outside)').filter({hasText:/^14$/})).toHaveAccessibleName(/2026/);
+    await expect(summary).toContainText('2026');
+    await page.getByRole('button',{name:'Confirm appointment'}).click();
+    expect(await page.evaluate(()=>window.audit.read())).toEqual({
+      value:{date:'2026-07-14',slotId:'a'},events:[],requests:[
+        {date:'2026-07-14',slot:{id:'a',label:'09:00'},timeZone:'Europe/Stockholm'},
+      ],
+    });
+    await update({view:'week'});
+    await expect(summary).toContainText(weekYear);
+  });
+}
+
+for(const refresh of ['same availability','replacement slot','later bounds','earlier bounds','explicit date','unavailable day']){
+  test('Vue week refresh reconciles the browsed week for '+refresh,async({page})=>{
+    await openBookingAudit(page);
+    const dates=['2026-07-14','2026-07-21','2026-07-28'];
+    const days=dates.map(date=>({date,slots:[{id:'a',label:'09:00'}]}));
+    await page.getByRole('button',{name:'Next week'}).click();
+    const middle=page.getByRole('button',{name:'Tuesday, July 21, 2026'});
+    await middle.focus();
+    if(refresh==='replacement slot') days[1].slots=[{id:'b',label:'10:00'}];
+    if(refresh==='unavailable day') days[1].slots=[];
+    const next={date:dates[2],slotId:null};
+    const patch=refresh==='later bounds'?{days:days.slice(2)}:
+      refresh==='earlier bounds'?{days:days.slice(0,1)}:refresh==='explicit date'?{days,modelValue:next}:{days};
+    const read=()=>page.evaluate(()=>window.audit.read());
+    await page.evaluate(patch=>window.audit.update(patch),patch);
+    expect(await read()).toEqual({value:refresh==='explicit date'?next:{date:dates[0],slotId:'a'},events:[],requests:[]});
+    if(refresh==='later bounds'||refresh==='explicit date'){
+      await expect(page.getByRole('button',{name:'Tuesday, July 28, 2026'})).toBeEnabled();
+      await expect(middle).toHaveCount(0);
+    }else if(refresh==='earlier bounds'){
+      await expect(page.getByRole('button',{name:'Tuesday, July 14, 2026'})).toBeEnabled();
+      await expect(middle).toHaveCount(0);
+    }else if(refresh==='unavailable day'){
+      await expect(middle).toBeDisabled();
+    }else{
+      await expect(middle).toBeFocused();
+      await page.keyboard.press('Enter');
+      const chosen={date:dates[1],slotId:null};
+      expect(await read()).toEqual({value:chosen,events:[chosen],requests:[]});
+    }
+  });
+}
+
+async function differentPixels(page, first, second){
+  return page.evaluate(async([first,second])=>{
+    async function pixels(encoded){
+      const image=new Image();
+      image.src='data:image/png;base64,'+encoded;
+      await image.decode();
+      const canvas=document.createElement('canvas');
+      canvas.width=image.width;
+      canvas.height=image.height;
+      const context=canvas.getContext('2d');
+      context.drawImage(image,0,0);
+      return context.getImageData(0,0,image.width,image.height);
+    }
+    const a=await pixels(first),b=await pixels(second);
+    if(a.width!==b.width||a.height!==b.height)throw new Error('Card bounds changed during paint comparison');
+    let changed=0;
+    for(let i=0;i<a.data.length;i+=4){
+      if(a.data[i]!==b.data[i]||a.data[i+1]!==b.data[i+1]||a.data[i+2]!==b.data[i+2]||a.data[i+3]!==b.data[i+3])changed++;
+    }
+    return changed;
+  },[first.toString('base64'),second.toString('base64')]);
+}
+
+for(const variant of ['soft','solid']){
+  for(const palette of ['ordinary','forced light','forced dark']){
+    for(const description of [false,true]){
+      test(variant+' Vue disabled card remains visible in '+palette+' with description '+description,async({page,browserName})=>{
+        test.skip(browserName!=='chromium','Uses Chromium forced-colors emulation');
+        await page.emulateMedia({forcedColors:palette==='ordinary'?'none':'active',colorScheme:palette==='forced dark'?'dark':'light'});
+        await openBookingAudit(page);
+        const setUnavailable=disabled=>page.evaluate(({variant,description,disabled})=>
+          window.audit.setSlots(variant,description,disabled),{variant,description,disabled});
+        await setUnavailable(true);
+        await page.mouse.move(1,1);
+        const unavailable=page.getByRole('radio',{name:/10:00/});
+        const card=unavailable.locator('..').locator('.palm-ui-time-slot-picker__card');
+        const capture=async()=>{
+          await page.evaluate(()=>new Promise(resolve=>requestAnimationFrame(()=>requestAnimationFrame(resolve))));
+          return card.screenshot({animations:'disabled'});
+        };
+        await expect(unavailable).toBeDisabled();
+        if(description)await expect(card).toContainText('30 min');
+        const disabled=await capture();
+        await setUnavailable(false);
+        await expect(unavailable).toBeEnabled();
+        const enabled=await capture();
+        await setUnavailable(true);
+        await expect(unavailable).toBeDisabled();
+        const restored=await capture();
+        const repeatNoise=await differentPixels(page,disabled,restored);
+        expect(await differentPixels(page,disabled,enabled)).toBeGreaterThan(Math.max(100,repeatNoise*4));
+        await page.keyboard.press('Tab');
+        await expect(page.getByRole('button',{name:'Before'})).toBeFocused();
+        await page.keyboard.press('Tab');
+        await expect(page.getByRole('radio',{name:/09:00/})).toBeFocused();
+        await page.keyboard.press('ArrowRight');
+        await expect(page.getByRole('radio',{name:/11:00/})).toBeChecked();
+        await expect(unavailable).not.toBeChecked();
+        expect(await page.evaluate(()=>window.audit.events)).toEqual(['c']);
+      });
+    }
+  }
+}
