@@ -68,7 +68,8 @@ function directionFor(column: TableColumn<Row>) {
   return activeColumn.value === column ? sort.value?.direction : undefined
 }
 
-function changeSort(column: TableColumn<Row>) {
+function changeSort(event: MouseEvent, column: TableColumn<Row>) {
+  if (event.defaultPrevented) return
   sort.value = nextTableSort(sort.value, column.key)
 }
 
@@ -118,8 +119,17 @@ function setSelected(keys: readonly TableRowKey[], checked: boolean) {
   selectedKeys.value = updateTableSelection(selected.value, keys, checked)
 }
 
-function setAllSelected(checked: boolean) {
-  setSelected(rowEntries.value.map(entry => entry.key), checked)
+// The table owns the composite selection. Standalone Checkbox reset proposals
+// must not change it, but Checkbox still reconciles to the controlled model.
+function keepCheckboxControlled() {}
+
+function changeSelection(event: Event, keys: readonly TableRowKey[]) {
+  if (event.defaultPrevented || bulkActionsPending) return
+  setSelected(keys, (event.currentTarget as HTMLInputElement).checked)
+}
+
+function setAllSelected(event: Event) {
+  changeSelection(event, rowEntries.value.map(entry => entry.key))
 }
 
 const rowControlSelector = [
@@ -149,11 +159,12 @@ function selectRowWithModifier(event: MouseEvent, key: TableRowKey) {
         <tr>
           <th v-if="selectable" class="palm-ui-table__selection" scope="col">
             <Checkbox :model-value="allSelected" :indeterminate="visibleSelection.length > 0 && !allSelected"
-              :disabled="!rowEntries.length || bulkActionsPending" :aria-label="selectAllLabel" @update:model-value="setAllSelected" />
+              :disabled="!rowEntries.length || bulkActionsPending" :aria-label="selectAllLabel"
+              @update:model-value="keepCheckboxControlled" @change="setAllSelected" />
           </th>
           <th v-for="column in columns" :key="column.key" scope="col" :data-align="column.align"
             :data-sortable="column.sortable || undefined" :aria-sort="directionFor(column)" :aria-label="column.headerAriaLabel">
-            <button v-if="column.sortable" class="palm-ui-table__sort" type="button" :data-table-sort-key="column.key" :aria-label="column.headerAriaLabel" @click="changeSort(column)">
+            <button v-if="column.sortable" class="palm-ui-table__sort" type="button" :data-table-sort-key="column.key" :aria-label="column.headerAriaLabel" @click="changeSort($event, column)">
               <span class="palm-ui-table__header-label"><slot :name="`header-${column.key}`" :column="column">{{ column.label }}</slot></span>
               <component :is="sortIcons[directionFor(column) ?? 'none']" :size="16" aria-hidden="true" />
             </button>
@@ -167,7 +178,7 @@ function selectRowWithModifier(event: MouseEvent, key: TableRowKey) {
           @click="selectRowWithModifier($event, key)">
           <td v-if="selectable" class="palm-ui-table__selection">
             <Checkbox :model-value="selected.has(key)" :disabled="bulkActionsPending" :aria-label="rowSelectionLabel?.(row) ?? `Выбрать строку ${key}`"
-              @update:model-value="setSelected([key], $event)" />
+              @update:model-value="keepCheckboxControlled" @change="changeSelection($event, [key])" />
           </td>
           <component :is="column.rowHeader ? 'th' : 'td'" v-for="{ column, value } in cells" :key="column.key"
             :scope="column.rowHeader ? 'row' : undefined" :data-align="column.align">

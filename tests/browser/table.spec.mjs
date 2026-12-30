@@ -83,3 +83,88 @@ test('Vue manual table sorting publishes proposals without reordering or committ
  await expect(row).toBeChecked();
  await expect.poll(()=>read(page)).toEqual({sort:descending,selected:[99,2],sortEvents:[ascending,ascending,descending],selectionEvents:[[99,2],[99,2]]});
 });
+
+for (const activation of ['Space', 'Enter', 'mouse']) {
+ test(`Vue table honors a canceled ${activation} click before proposing sort`, async ({page}) => {
+  const identifier = page.getByRole('button', {name:'Identifier', exact:true});
+  const sortedHeader = page.locator('thead th[aria-sort]');
+  const identifiers = page.locator('tbody tr td:nth-child(2)');
+  const byIdentifier = {key:'id', direction:'ascending'};
+  await page.evaluate(sort => {
+   api.setRows([{id:2, value:'z'}, {id:3, value:'a'}, {id:1, value:'m'}]);
+   api.setSort(sort);
+   document.getElementById('app').addEventListener('click', event => {
+    event.preventDefault();
+    api.canceledClick = {trusted:event.isTrusted, canceled:event.defaultPrevented};
+   }, {capture:true, once:true});
+  }, ascending);
+  await expect(sortedHeader).toHaveText('Value');
+  await expect(identifiers).toHaveText(['3', '1', '2']);
+
+  await identifier.focus();
+  const activate = () => activation === 'mouse' ? identifier.click() : page.keyboard.press(activation);
+  await activate();
+  expect(await page.evaluate(() => api.canceledClick)).toEqual({trusted:true, canceled:true});
+  expect(await read(page)).toEqual({sort:ascending, selected:[99], sortEvents:[], selectionEvents:[]});
+  await expect(sortedHeader).toHaveText('Value');
+  await expect(sortedHeader).toHaveAttribute('aria-sort', 'ascending');
+  await expect(identifiers).toHaveText(['3', '1', '2']);
+  await expect(identifier).toBeFocused();
+
+  await activate();
+  expect(await read(page)).toEqual({sort:byIdentifier, selected:[99], sortEvents:[byIdentifier], selectionEvents:[]});
+  await expect(sortedHeader).toHaveText('Identifier');
+  await expect(sortedHeader).toHaveAttribute('aria-sort', 'ascending');
+  await expect(identifiers).toHaveText(['1', '2', '3']);
+  await expect(identifier).toBeFocused();
+ });
+}
+
+for (const state of ['partial', 'all']) {
+ test(`Vue table keeps ${state} row selection during native form reset`, async ({page}) => {
+  await page.goto('/tests/browser/table.html?reset');
+  await expect(page.locator('body')).toHaveAttribute('data-ready', 'true');
+  const row = id => page.getByRole('checkbox', {name:'Выбрать строку '+id, exact:true});
+  const all = page.getByRole('checkbox', {name:'Выбрать все видимые строки'});
+  const notes = page.getByRole('textbox', {name:'Notes'});
+  const reset = page.getByRole('button', {name:'Reset table form'});
+  const keys = state === 'all' ? [99, 1, 2] : [99, 2];
+  await page.evaluate(keys => {
+   api.setRows([{id:1, value:'one'}, {id:2, value:'two'}]);
+   api.setSelected(keys);
+   document.getElementById('table-form').addEventListener('reset', event => {
+    api.resets = [...(api.resets ?? []), event.isTrusted];
+   });
+  }, keys);
+  const verify = async (selected, visible, events) => {
+   await expect(row(1)).toHaveJSProperty('checked', visible.includes(1));
+   await expect(row(2)).toHaveJSProperty('checked', visible.includes(2));
+   await expect(all).toHaveJSProperty('checked', visible.length === 2);
+   await expect(all).toHaveJSProperty('indeterminate', visible.length === 1);
+   await expect(page.getByRole('status', {name:'Bulk selection'})).toHaveText(JSON.stringify({keys:selected, visible, count:selected.length}));
+   expect(await read(page)).toEqual({sort:null, selected, sortEvents:[], selectionEvents:events});
+  };
+  const visible = keys.filter(key => key !== 99);
+  await verify(keys, visible, []);
+  await notes.fill('draft');
+  await page.getByRole('button', {name:'Reset other form'}).click();
+  await expect(notes).toHaveValue('draft');
+  await verify(keys, visible, []);
+
+  await page.evaluate(() => document.getElementById('table-form').addEventListener('reset', event => event.preventDefault(), {once:true}));
+  await reset.click();
+  await expect(notes).toHaveValue('draft');
+  await verify(keys, visible, []);
+
+  await reset.click();
+  await expect(notes).toHaveValue('initial');
+  // The standalone checkboxes reconcile after native reset dispatch.
+  await page.evaluate(() => new Promise(resolve => requestAnimationFrame(() => requestAnimationFrame(resolve))));
+  expect(await page.evaluate(() => api.resets)).toEqual([true, true]);
+  await verify(keys, visible, []);
+
+  await row(2).click();
+  const next = keys.filter(key => key !== 2);
+  await verify(next, visible.filter(key => key !== 2), [next]);
+ });
+}

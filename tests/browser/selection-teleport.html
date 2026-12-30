@@ -1,0 +1,72 @@
+<!doctype html>
+<html lang="en" data-palm-theme="midnight">
+<head><meta charset="utf-8"><title>Selection controls across trees</title></head>
+<body>
+  <div id="app"></div>
+  <script type="module">
+    import { createApp, h, nextTick, shallowRef, Teleport } from 'vue';
+    import { Checkbox, Radio, Switch } from '@palmui/vue-primitives';
+    import '@palmui/tokens/palm.css';
+    import '@palmui/styles/index.css';
+    import styles from '@palmui/styles/index.css?inline';
+
+    window.mountSelection = async mode => {
+      const resets = [], changes = [];
+      function makeForm(id) {
+        const host = document.createElement('section');
+        const root = mode === 'document' ? host : host.attachShadow({mode});
+        if (mode !== 'document') {
+          const sheet = new CSSStyleSheet();
+          sheet.replaceSync(styles);
+          root.adoptedStyleSheets = [sheet];
+        }
+        const form = document.createElement('form');
+        form.id = id;
+        const reset = document.createElement('button');
+        reset.type = 'reset';
+        reset.textContent = `Reset ${id}`;
+        form.append(reset);
+        form.addEventListener('reset', event => resets.push([id, event.isTrusted]));
+        root.append(form);
+        document.body.append(host);
+        return form;
+      }
+      const source = makeForm('source'), destination = makeForm('destination');
+      const target = shallowRef(source);
+      const models = { radio:shallowRef('a'), checkbox:shallowRef(false), switch:shallowRef(false) };
+      let accept = false;
+      const bind = key => ({
+        name:key, modelValue:models[key].value,
+        'onUpdate:modelValue':value => { changes.push([key, value]); if (accept) models[key].value = value; },
+      });
+      createApp({render:() => h(Teleport, {to:target.value}, [
+        h(Radio, {key:'a', ...bind('radio'), label:'A', value:'a', id:'radio-a'}),
+        h(Radio, {key:'b', ...bind('radio'), label:'B', value:'b', id:'radio-b'}),
+        h(Checkbox, {...bind('checkbox'), label:'Checkbox', value:'yes', id:'checkbox'}),
+        h(Switch, {...bind('switch'), label:'Switch', value:'on', id:'switch'}),
+      ])}).mount('#app');
+      await nextTick();
+      const inputs = [...source.querySelectorAll('input')];
+      window.selection = {
+        move:async () => { target.value = destination; await nextTick(); },
+        accept:() => { accept = true; },
+        point: id => {
+          const element = id.startsWith('reset-') ? (id === 'reset-source' ? source : destination).querySelector('button')
+            : inputs.find(input => input.id === id).closest('label');
+          element.scrollIntoView({block:'center', inline:'nearest'});
+          const {x, y, width, height} = element.getBoundingClientRect();
+          return {x:x+width/2, y:y+height/2};
+        },
+        read:() => ({
+          retained:inputs.every(input => destination.querySelector(`#${input.id}`) === input && input.form === destination),
+          checked:inputs.map(input => input.checked),
+          models:Object.fromEntries(Object.entries(models).map(([key, ref]) => [key, ref.value])),
+          changes, resets,
+          before:[...new FormData(source)], after:[...new FormData(destination)],
+        }),
+      };
+    };
+    document.body.dataset.ready = 'true';
+  </script>
+</body>
+</html>

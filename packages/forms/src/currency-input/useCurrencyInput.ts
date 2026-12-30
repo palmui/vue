@@ -174,5 +174,5 @@ export function useCurrencyInput(props: Readonly<CurrencyInputProps>, model: Ref
     }
   }
   onBeforeUnmount(() => { disposed = true; revision++ })
-  return { format, draft, formValue, composing, unavailable, beforeInput, onInput, onFocus, onBlur, onCompositionStart, onCompositionEnd, commit, decreaseDisabled, increaseDisabled, move, onStepKeydown }
+  return { format, draft, formValue, composing, unavailable, stepBounds, beforeInput, onInput, onFocus, onBlur, onCompositionStart, onCompositionEnd, commit, decreaseDisabled, increaseDisabled, move, onStepKeydown }
 }

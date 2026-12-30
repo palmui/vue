@@ -1,0 +1,30 @@
+<!doctype html>
+<html lang="en" data-palm-theme="midnight">
+<head><meta charset="utf-8"><title>Currency step bounds</title></head>
+<body>
+  <form><div id="app"></div><button type="submit">Submit</button></form>
+  <script type="module">
+    import { createApp, h, shallowRef } from 'vue';
+    import { CurrencyInput } from '@palmui/vue-forms';
+    import '@palmui/tokens/palm.css';
+    import '@palmui/styles/index.css';
+    import '@palmui/forms/styles.css';
+
+    const bounds = shallowRef({min:0.001, max:0.019});
+    const model = shallowRef(0.01);
+    const changes = [], submissions = [];
+    document.querySelector('form').addEventListener('submit', event => {
+      event.preventDefault();
+      submissions.push(new FormData(event.currentTarget).get('amount'));
+    });
+    createApp({render: () => h(CurrencyInput, {
+      label:'Amount', name:'amount', currency:'USD', locale:'en-US', precision:2,
+      steppers:'end', step:0.01, decrementLabel:'Decrease', incrementLabel:'Increase',
+      ...bounds.value, modelValue:model.value,
+      'onUpdate:modelValue':value => { changes.push(value); model.value = value; },
+    })}).mount('#app');
+    window.currency = {configure:options => bounds.value = options, read:() => ({model:model.value, changes, submissions})};
+    document.body.dataset.ready = 'true';
+  </script>
+</body>
+</html>

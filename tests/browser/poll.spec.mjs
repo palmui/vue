@@ -63,3 +63,32 @@ test('Vue poll preserves controlled voting and focuses exact results',async({pag
    expect(await read()).toEqual({selected:null,events:[...events,['change','two'],['vote','two',{id:'two',label:'Two',votes:0}]]});
   }finally{await original.dispose();}
 });
+
+for (const activation of ['Enter', 'Space', 'mouse']) {
+ test(`Vue poll suppresses both vote events after a canceled ${activation} click`, async ({page}) => {
+  await page.goto('/tests/browser/poll.html');
+  await expect(page.locator('body')).toHaveAttribute('data-ready', 'true');
+  await page.evaluate(() => {
+   api.accept.value = true;
+   document.getElementById('app').addEventListener('click', event => {
+    event.preventDefault();
+    api.canceledClick = {trusted:event.isTrusted, canceled:event.defaultPrevented};
+   }, {capture:true, once:true});
+  });
+  const one = page.getByRole('button', {name:'One', exact:true});
+  const results = page.getByRole('group', {name:'Results', exact:true});
+  const read = () => page.evaluate(() => ({selected:api.selected.value, events:api.events}));
+  await one.focus();
+  const activate = () => activation === 'mouse' ? one.click() : page.keyboard.press(activation);
+  await activate();
+  expect(await page.evaluate(() => api.canceledClick)).toEqual({trusted:true, canceled:true});
+  expect(await read()).toEqual({selected:null, events:[]});
+  await expect(one).toBeFocused();
+  await expect(results).toHaveCount(0);
+
+  await activate();
+  expect(await read()).toEqual({selected:'one', events:[['change','one'], ['vote','one',{id:'one', label:'One', votes:1}]]});
+  await expect(results).toBeFocused();
+  await expect(results.locator('[data-selected] .palm-ui-poll__label')).toHaveText('One');
+ });
+}

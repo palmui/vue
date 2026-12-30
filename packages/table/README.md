@@ -34,6 +34,8 @@ Required props: caption, columns, rows, rowKey. Columns define key, label and va
 
 Models: v-model:sort (key and direction, or null) and v-model:selectedKeys (readonly row keys). Selection retains hidden-page keys. Event: row-action({ row, key, item }). Row menus close when row data, sorting or their menu policy changes; a pending action invalidated by that update is not emitted (including same-key row replacements).
 
+Native form reset preserves the current table selection. To reset it with a form, set `v-model:selectedKeys` from the form's reset handler.
+
 Slots: cell-{key} ({ row, column, value }), header-{key} ({ column }), empty, bulk-actions ({ selectedKeys, visibleSelectedRows, count, pending, clearSelection }).
 
 **Reference:** [table](https://github.com/palmui/palmui.github.io/blob/main/docs/components/table.md) · [Native API](https://github.com/palmui/table)

@@ -1,0 +1,54 @@
+<!doctype html>
+<html lang="en" data-palm-theme="midnight">
+<head><meta charset="utf-8"><title>Timeline hydration</title></head>
+<body>
+  <main id="timeline"></main>
+  <script type="module">
+    import { createApp, createSSRApp, h, nextTick, shallowRef } from 'vue';
+    import { Timeline } from '@palmui/vue-feedback';
+    import '@palmui/tokens/palm.css';
+    import '@palmui/styles/index.css';
+    import '@palmui/feedback/styles.css';
+
+    window.mountTimeline = async ({markup, props}) => {
+      const host = document.getElementById('timeline');
+      host.innerHTML = markup;
+      const nodes = () => [...host.querySelectorAll('section, h3, li, time, button, .palm-ui-timeline__details')];
+      const original = nodes();
+      const originalIds = original.map(node => node.id);
+      const ids = originalIds.filter(Boolean);
+      const grouping = () => [...host.querySelectorAll('section')].map(section => ({
+        day:section.querySelector('h3')?.textContent,
+        rows:[...section.querySelectorAll('li')].map(item => ({
+          title:item.querySelector('button').textContent.trim(),
+          time:item.querySelector('time').textContent,
+        })),
+      }));
+      const references = () => [...host.querySelectorAll('[aria-labelledby], [aria-controls]')].every(node => {
+        const id = node.getAttribute('aria-labelledby') ?? node.getAttribute('aria-controls');
+        const target = document.getElementById(id);
+        return target && (node.tagName === 'SECTION' ? node.contains(target) : node.closest('li').contains(target));
+      });
+      const updates = [], warnings = [], expanded = shallowRef([]);
+      const render = () => h(Timeline, {...props, expandedKeys:expanded.value,
+        'onUpdate:expandedKeys':keys => { updates.push([...keys]); expanded.value = keys; },
+      });
+      const before = grouping();
+      const app = (markup ? createSSRApp : createApp)({render});
+      app.config.warnHandler = warning => warnings.push(warning);
+      app.mount(host);
+      await nextTick();
+      window.timelineAudit = {
+        updates:() => [...updates],
+        unmount:() => { app.unmount(); return host.childElementCount === 0 && original.every(node => !node.isConnected); },
+      };
+      const current = nodes();
+      return { before, after:grouping(), warnings, ids, references:references(),
+        count:current.length,
+        retained:original.length === current.length && current.every((node, i) => node === original[i]),
+        stableIds:current.every((node, i) => node.id === originalIds[i]),
+      };
+    };
+  </script>
+</body>
+</html>

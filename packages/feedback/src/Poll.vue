@@ -26,8 +26,8 @@ const percentFormat = computed(() => new Intl.NumberFormat(locale, { style: 'per
 const formattedTotal = computed(() => numberFormat.value.format(calculated.value.totalExact))
 const rows = computed(() => calculated.value.rows.map(row => ({ ...row, percentage: percentFormat.value.format(row.percentage / 100) })))
 
-function vote(option: PollOption) {
-  if (!canVoteInPoll({ disabled, pending, showResults }, voted.value, option)) return
+function vote(event: MouseEvent, option: PollOption) {
+  if (event.defaultPrevented || !canVoteInPoll({ disabled, pending, showResults }, voted.value, option)) return
   if (modelValue === undefined) localVote.value = option.id
   emit('update:modelValue', option.id)
   emit('vote', option.id, option)
@@ -73,7 +73,7 @@ watch(result, async (revealed, _, onCleanup) => {
             <span v-else-if="!result" class="palm-ui-poll__indicator" aria-hidden="true" />
           </span>
           <button v-if="!result" type="button" class="palm-ui-poll__vote" :aria-labelledby="`${id}-${index}`"
-            :disabled="disabled || row.option.disabled" :aria-disabled="pending || undefined" @click="vote(row.option)" />
+            :disabled="disabled || row.option.disabled" :aria-disabled="pending || undefined" @click="vote($event, row.option)" />
         </li>
       </ul>
       <div v-if="result" class="palm-ui-poll__footer">

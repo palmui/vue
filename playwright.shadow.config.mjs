@@ -4,7 +4,10 @@ import { defineConfig } from '@playwright/test';
 export default defineConfig({
   forbidOnly: !!process.env.CI,
   testDir: './tests/browser',
-  testMatch: ['**/audit-shadow.spec.mjs', '**/media-video.spec.mjs', '**/menu-lifecycle.spec.mjs'],
+  testMatch: [
+    '**/audit-shadow.spec.mjs', '**/media-video.spec.mjs', '**/menu-lifecycle.spec.mjs',
+    '**/selection-teleport.spec.mjs', '**/timeline-hydration.spec.mjs',
+  ],
   timeout: 30000,
   use: {
     baseURL: 'http://127.0.0.1:5174',

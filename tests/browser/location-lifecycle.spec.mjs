@@ -69,6 +69,9 @@ for(const {kind,runtime,ownership} of scenarios){
      }
      expect.soft(Math.min(...late.map(row=>row.retainedWrappers)),'detached component wrappers must not accumulate')
        .toBeLessThanOrEqual(Math.max(...early.map(row=>row.retainedWrappers)));
+     if(runtime==='production'){
+       expect.soft(late.at(-1).retainedWrappers,'retired selector and popup wrappers must be collected after the final production cycle').toBe(0);
+     }
      expect(rounds.every(row=>row.historyLength===cold.historyLength)).toBe(true);
      expect(errors).toEqual([]);
    }finally{await session.detach()}

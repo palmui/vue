@@ -41,6 +41,12 @@ const active = ref(false);
 
 Consent storage is optional and the application is responsible for enforcing selected categories. Tour finish/skip requires accepted dismissal. Timeline grouping depends on platform Intl data. Poll results are supplied by the application, not a voting service.
 
+### Timeline server rendering
+
+Pass the same explicit `locale` and `timeZone` to the server render and the first client render. When grouping by day, also capture `now` on the server and send that ISO timestamp to the client with the other props. This keeps day sections, time labels and relative labels such as “today” stable through hydration across different time zones and across midnight.
+
+A client-only Timeline can omit `timeZone` to use the browser's local zone. For a server-rendered Timeline, an application can switch to the client's preferences after hydration.
+
 ### Timeline keyboard navigation
 
 When a focused **Load more** button is disabled for loading, focus moves to the loading message. Once loading finishes, the first new event in display order receives focus, or the button receives focus again for a retry. If the button disappears without new events, focus moves to the last event or the empty message. These handoffs stop as soon as the user moves elsewhere. Event titles without a disclosure and status messages stay out of the Tab order. The application manages focus for a custom footer.
