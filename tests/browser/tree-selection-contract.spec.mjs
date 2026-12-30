@@ -43,3 +43,34 @@ for(const action of ['Space','Enter','click']){
     }finally{await page.evaluate(()=>window.treeSelectionAudit.destroy())}
   })
 }
+
+for (const mode of ['document', 'closed']) for (const controlled of [false, true]) {
+  for (const expander of [false, true]) for (const cancel of [true, false]) {
+    const title = expander ? 'expander' : 'row'
+    test('TreeView pointer ' + title + ' in ' + mode + ' controlled=' + controlled + ' canceled=' + cancel, async ({page}) => {
+      await page.goto('/tests/browser/tree-selection-contract.html?' + new URLSearchParams({mode, controlled}))
+      await expect(page.locator('body')).toHaveAttribute('data-ready', 'true')
+      const point = await page.evaluate(async ({expander, cancel}) => {
+        await treeSelectionAudit.prepare('single', expander ? 'group' : 'b', {cancel, collapsed: expander})
+        return treeSelectionAudit.point(expander)
+      }, {expander, cancel})
+      const readPointer = () => page.evaluate(() => treeSelectionAudit.pointerState())
+      const initial = await readPointer()
+      if (expander) expect(initial.expanded).toBe('false')
+      else expect(initial.states).toEqual(singleInitial)
+      await page.mouse.click(point.x, point.y)
+      await frames(page)
+      const state = await readPointer()
+      expect(state.clicks).toEqual([[true, cancel]])
+      expect(state.activated).toEqual(expander || cancel ? [] : ['b'])
+      expect(state.updates).toEqual(expander || cancel ? [] : [['b']])
+      expect(state.expansions).toEqual(expander && !cancel ? [['empty', 'group']] : [])
+      if (expander) {
+        expect(state.expanded).toBe(cancel ? 'false' : 'true')
+        expect(state.states).toEqual(cancel ? initial.states : singleInitial)
+      } else {
+        expect(state.states).toEqual(cancel ? singleInitial : {...singleInitial, a: 'false', b: 'true'})
+      }
+    })
+  }
+}

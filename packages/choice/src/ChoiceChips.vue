@@ -1,5 +1,5 @@
 <script setup lang="ts">
-import { computed, onMounted, onScopeDispose, useTemplateRef, watch } from 'vue'
+import { computed, nextTick, onMounted, onScopeDispose, useTemplateRef, watch } from 'vue'
 import { IconCheck, IconPlus } from '@tabler/icons-vue'
 import { selectedChoices, chooseChip, enabledChoices, choiceTabStop, choiceKey, createChoiceMotion } from '@palmui/choice'
 import type { ChoiceChipOption, ChoiceChipsProps, ChoiceChipsValue } from './choice-chips.types.js'
@@ -29,8 +29,17 @@ function keyboard(event: KeyboardEvent, index: number) {
   const rtl = target.ownerDocument.defaultView?.getComputedStyle(target).direction === 'rtl'
   const next = choiceKey(indices, index, event.key, rtl)
   if (next === undefined) return
-  choose(options[next]!)
-  root.value?.querySelectorAll<HTMLButtonElement>('.palm-ui-choice-chip')[next]?.focus()
+  const host = root.value
+  const destination = host?.querySelectorAll<HTMLButtonElement>(':scope > .palm-ui-choice-chip')[next]
+  const option = options[next]!
+  choose(option)
+  // A controlled parent can veto the proposal, replace an option or move focus.
+  // Wait for the accepted selection and tab stop to be rendered.
+  void nextTick(() => {
+    if (!host || root.value !== host || !host.contains(target) || !target.matches(':focus')) return
+    if (!single.value || !selected.value.has(option.value) || destination?.parentElement !== host) return
+    if (destination.tabIndex === 0 && !destination.matches(':disabled')) destination.focus()
+  })
 }
 
 let disposeMotion: (() => void) | undefined
@@ -72,7 +81,7 @@ onScopeDispose(() => disposeMotion?.())
       :disabled="disabled || option.disabled"
       :tabindex="single ? (index === tabStop ? 0 : -1) : undefined"
       :data-selected="selected.has(option.value) || undefined"
-      @click="choose(option)"
+      @click="!$event.defaultPrevented && choose(option)"
       @keydown="keyboard($event, index)"
     >
       <span v-if="option.icon || $slots.icon" class="palm-ui-choice-chip__icon" aria-hidden="true">

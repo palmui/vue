@@ -8,7 +8,9 @@ Vue 3.5+ components and composables for Palm UI, with typed props and shared des
 
 The README targets the 0.1.0 source packages. Registry availability is not assumed. To use these packages in an application, obtain matching npm archives built from trusted, pinned source checkouts and install them alongside Vue 3.5+. The [gallery bootstrap](https://github.com/palmui/palmui.github.io/blob/main/scripts/bootstrap.mjs) records the compatible source revisions, dependency build order and retained engine archives.
 
-For a source build, use Node.js 20.19+ with a compatible Vite toolchain (Node.js 24 is the gallery's documented environment). Build/pack the required independent packages in dependency order and install the matching archives into the Vue workspace. Run `npm run build` at the workspace root, then `npm pack --workspace @palmui/vue-primitives` for example, or pack the other adapters and the aggregate as required. Install the selected archives and all matching transitive Palm UI packages in the consuming project. The gallery bootstrap installs into its own application and does not retain its temporary archives.
+The source workspace uses Node.js `^20.19.0 || >=22.12.0` to match Vite and its Vue plugin. Node 21 and Node 22 before 22.12 are outside this range. CI builds Core and Modal at both lower bounds with `npm run test:source-build`. The runtime requirements of the packaged adapters are listed in their own manifests.
+
+Build and pack the required independent packages in dependency order and install the matching archives into the Vue workspace. Run `npm run build` at the workspace root, then `npm pack --workspace @palmui/vue-primitives` for example, or pack the other adapters and the aggregate as required. Install the selected archives and all matching transitive Palm UI packages in the consuming project. The gallery bootstrap installs into its own application and does not retain its temporary archives.
 
 Import the shared CSS once in the application entry point:
 

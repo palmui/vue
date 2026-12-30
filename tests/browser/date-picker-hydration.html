@@ -2,6 +2,7 @@
 <form id="external"></form><main id="host"></main>
 <script type="module">
 import {createSSRApp,h,nextTick,ref} from 'vue';
+import {pickerCase} from './picker-cases.mjs';
 import {TimePicker} from '@palmui/vue-date-picker';
 import '@palmui/tokens/palm.css';import '@palmui/styles/index.css';import '@palmui/popover/dropdown-menu.css';import '@palmui/date-picker/styles.css';
 const host=document.querySelector('#host'),form=document.querySelector('#external');
@@ -23,5 +24,47 @@ window.hydrateTime=async markup=>{
  window.hydrated={app,model,warnings,changes,submissions,original,mounted,sentinel,form,host};
  return {before,after:read(),fallback,retired:original.every(node=>!node.isConnected),owned:mounted.length===2&&mounted.every(node=>node.form===form),warnings,changes};
 };
+window.hydratePicker=async (kind, markup)=>{
+  const [component, props] = pickerCase(kind)
+  const model = ref(props.modelValue)
+  const proposals = [], changes = [], warnings = [], submissions = []
+  const sentinel = document.createElement('input')
+  sentinel.name = 'sentinel'
+  sentinel.defaultValue = 'caller'
+  form.append(sentinel)
+  const values = () => new FormData(form).getAll('value')
+  form.addEventListener('submit', event => { event.preventDefault(); submissions.push(values()) })
+  const inputs = () => [...host.querySelectorAll('input')]
+  const view = () => ({
+    fields: inputs().filter(el => el.type === 'hidden').map(el => [el.name, el.value, el.disabled]),
+    display: inputs().filter(el => el.type === 'text').map(el => el.value),
+    external: inputs().every(el => el.form === form),
+    values: values(),
+  })
+  host.innerHTML = markup
+  const original = inputs(), before = view()
+  const app = createSSRApp({render: () => h(component, {
+    ...props, modelValue: model.value,
+    'onUpdate:modelValue': value => { proposals.push(value); model.value = value },
+    onChange: (_, reason) => changes.push(reason),
+  })})
+  app.config.warnHandler = message => warnings.push(message)
+  app.mount(host)
+  await nextTick()
+  const mounted = inputs()
+  window.picker = {
+    submit() { form.requestSubmit() },
+    reset() { form.reset() },
+    read() { return {
+      ...view(), proposals: proposals.length, changes: changes.length, warnings, submissions,
+      caller: sentinel.isConnected && sentinel.form === form && new FormData(form).get('sentinel') === 'caller',
+    } },
+    unmount() {
+      app.unmount()
+      return { empty: host.childElementCount === 0, detached: mounted.every(el => !el.isConnected), ...this.read() }
+    },
+  }
+  return { before, after: view(), retired: original.every(el => !el.isConnected) }
+}
 document.body.dataset.ready='true';
 </script></body></html>

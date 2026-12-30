@@ -15,7 +15,8 @@ export function useStoreSnapshot<T>(store: ReadableStore<T>): ComputedRef<Readon
   function sync() {
     if (disposed) return;
     const next = store.getSnapshot();
-    if (!Object.is(box.value.value, next)) box.value = { value: next };
+    // The store can stop this scope from inside getSnapshot().
+    if (!disposed && !Object.is(box.value.value, next)) box.value = { value: next };
   }
   function connect() {
     if (disposed || release) return;
@@ -26,6 +27,8 @@ export function useStoreSnapshot<T>(store: ReadableStore<T>): ComputedRef<Readon
       // Read again after subscription to close the read/subscribe gap.
       sync();
     } catch (error) {
+      // Scope disposal has already run the cleanup, even if the read then throws.
+      if (disposed) throw error;
       release = undefined;
       try { stop(); } catch (cleanupError) {
         throw new AggregateError([error, cleanupError], 'Palm UI store connection failed');

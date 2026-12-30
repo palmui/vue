@@ -142,3 +142,52 @@ test('connection and rollback errors preserve both original error identities',()
  });
  scope.stop();assert.equal(releases,1);
 });
+
+for (const stage of ['initial', 'handoff', 'notification']) {
+  test('stopping a scope during the ' + stage + ' snapshot read prevents further publication', () => {
+    const snapshots = [{ value: 1 }, { value: 2 }, { value: 3 }];
+    const scope = effectScope();
+    const stopAt = { initial: 1, handoff: 2, notification: 3 }[stage];
+    let reads = 0, subscriptions = 0, releases = 0, notify;
+    const store = {
+      getSnapshot() {
+        const value = snapshots[reads++];
+        if (reads === stopAt) scope.stop();
+        return value;
+      },
+      subscribe(listener) {
+        subscriptions++;
+        notify = listener;
+        return () => { releases++; };
+      }
+    };
+    const state = scope.run(() => useStoreSnapshot(store));
+    const last = stage === 'notification' ? snapshots[1] : snapshots[0];
+    assert.equal(state.value, last);
+    if (stage === 'notification') notify();
+    assert.equal(state.value, last);
+    assert.equal(subscriptions, stage === 'initial' ? 0 : 1);
+    assert.equal(releases, subscriptions);
+    notify?.();
+    scope.stop();
+    assert.equal(state.value, last);
+    assert.equal(reads, stopAt);
+    assert.equal(releases, subscriptions);
+  });
+}
+
+test('disposal and a throwing handoff read release the subscription exactly once', () => {
+  const scope = effectScope(), failure = new Error('stopped during handoff');
+  let reads = 0, releases = 0;
+  const store = {
+    getSnapshot() {
+      if (++reads === 1) return 'initial';
+      scope.stop();
+      throw failure;
+    },
+    subscribe() { return () => { releases++; }; }
+  };
+  assert.throws(() => scope.run(() => useStoreSnapshot(store)), error => error === failure);
+  scope.stop();
+  assert.equal(releases, 1);
+});

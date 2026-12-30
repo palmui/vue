@@ -28,7 +28,12 @@ style.textContent=`
  .tree-selection-audit .palm-ui-tree__expander,.tree-selection-audit .palm-ui-tree__expander-placeholder{min-block-size:0}
 `
 scope.append(style,host)
-let app,target,selection,updates,activated
+let app,target,selection,updates,activated,expansions,cancelClick
+const clicks=[]
+host.addEventListener('click',event=>{
+  if(cancelClick)event.preventDefault()
+  clicks.push([event.isTrusted,event.defaultPrevented])
+},true)
 function destroy(){app?.unmount();app=undefined}
 function read(){
   return {
@@ -40,8 +45,10 @@ function read(){
   }
 }
 window.treeSelectionAudit={
-  async prepare(nextSelection,key){
+  async prepare(nextSelection,key,{cancel=false,collapsed=false}={}){
     destroy()
+    clicks.length=0;cancelClick=cancel;expansions=[]
+    const expanded=shallowRef(collapsed?['empty']:['group','empty'])
     selection=nextSelection;updates=[];activated=[]
     const items=[
       {id:'group',label:'Group',children:[{id:'a',label:'A'},{id:'b',label:'B'}]},
@@ -52,8 +59,9 @@ window.treeSelectionAudit={
     const field=selection==='check'?'checkedKeys':'selectedKeys'
     const initial=selection==='check'?'defaultCheckedKeys':'defaultSelectedKeys'
     app=createApp({render:()=>h(TreeView,{
-      items,selectionMode:selection,defaultExpandedKeys:['group','empty'],[initial]:['a'],
-      ...(controlled?{[field]:value.value}:{}),...(virtual?{virtual:{height:600}}:{}),
+      items,selectionMode:selection,defaultExpandedKeys:expanded.value,[initial]:['a'],
+      'onUpdate:expandedKeys':keys=>{expansions.push([...keys]);if(controlled)expanded.value=keys},
+      ...(controlled?{[field]:value.value,expandedKeys:expanded.value}:{}),...(virtual?{virtual:{height:600}}:{}),
       ['onUpdate:'+field]:keys=>{updates.push([...keys]);if(controlled)value.value=keys},
       onActivate:node=>activated.push(node.id)
     })})
@@ -66,6 +74,12 @@ window.treeSelectionAudit={
     focus.focus()
     if(host.getRootNode().activeElement!==focus)throw Error('Initial focus was not established')
   },
+  point(expander){
+    const part=target.querySelector(expander?'.palm-ui-tree__expander':'.palm-ui-tree__text')
+    const bounds=part.getBoundingClientRect()
+    return {x:bounds.x+bounds.width/2,y:bounds.y+bounds.height/2}
+  },
+  pointerState(){return {...read(),clicks,expansions,expanded:target.getAttribute('aria-expanded')}},
   click(){target.click()},
   disabledKey(key){target.dispatchEvent(new KeyboardEvent('keydown',{key,bubbles:true,cancelable:true}))},
   read,destroy

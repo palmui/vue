@@ -228,6 +228,11 @@ watch(rows, async (visible, previous, onCleanup) => {
   while (parent != null && !enabledKeys.has(parent)) parent = parents.get(parent)
   focusRow(parent ?? tabStop.value)
 })
+function clickExpander(row: TreeRow) {
+  if (row.node.disabled) return
+  focusRow(row.node.id)
+  setExpanded(row, !row.expanded)
+}
 function clickRow(row: TreeRow) {
   if (row.node.disabled) return
   focusRow(row.node.id)
@@ -290,9 +295,9 @@ function retry(node: TreeNode) {
             :aria-expanded="row.branch ? row.expanded : undefined"
             :aria-selected="selectionMode === 'single' || selectionMode === 'multiple' ? selected.has(row.node.id) : undefined"
             :aria-checked="selectionMode === 'check' ? checkedState(row.node) : undefined"
-            @focus="focused = row.node.id" @click="clickRow(row)" @keydown="onKeydown($event, row)">
+            @focus="focused = row.node.id" @click="!$event.defaultPrevented && clickRow(row)" @keydown="onKeydown($event, row)">
             <span v-if="row.branch" class="palm-ui-tree__expander" aria-hidden="true"
-              @click.stop="focusRow(row.node.disabled ? undefined : row.node.id); setExpanded(row, !row.expanded)">
+              @click.stop="!$event.defaultPrevented && clickExpander(row)">
               <IconChevronRight :size="16" />
             </span>
             <span v-else class="palm-ui-tree__expander-placeholder" aria-hidden="true" />

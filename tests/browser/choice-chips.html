@@ -1,0 +1,58 @@
+<!doctype html>
+<html lang="en" data-palm-theme="midnight">
+<meta charset="utf-8">
+<title>ChoiceChips activation</title>
+<body><button id="outside">Outside</button><main id="fixture"></main>
+<script type="module">
+import {createApp, createSSRApp, h, shallowRef} from 'vue'
+import {ChoiceChips} from '@palmui/vue-choice'
+import '@palmui/tokens/palm.css'
+import '@palmui/styles/index.css'
+import '@palmui/choice/styles.css'
+
+window.mountChoice = (action, shadow, mode, markup) => {
+  const parent = document.querySelector('#fixture')
+  const tree = shadow ? parent.attachShadow({mode: 'closed'}) : document
+  const host = document.createElement('div')
+  if (shadow) {
+    for (const style of document.head.querySelectorAll('style')) tree.append(style.cloneNode(true))
+    tree.append(host)
+  } else parent.append(host)
+  const outside = document.querySelector('#outside')
+  const selected = shallowRef(mode === 'multiple' ? ['a'] : 'a')
+  const options = shallowRef([{value: 'a', label: 'Alpha'}, {value: 'b', label: 'Beta'}])
+  const updates = [], clicks = []
+  host.addEventListener('click', event => {
+    if (action === 'cancel') event.preventDefault()
+    clicks.push([event.isTrusted, event.defaultPrevented])
+  }, true)
+  if (markup) host.innerHTML = markup
+  const originals = [...host.querySelectorAll('button')]
+  const create = markup ? createSSRApp : createApp
+  const app = create({render: () => h(ChoiceChips, {
+    label: 'Letters', mode, options: options.value, modelValue: selected.value,
+    'onUpdate:modelValue': value => {
+      updates.push(value)
+      if (action === 'reject') return
+      selected.value = value
+      if (action === 'redirect') outside.focus()
+      if (action === 'disable') options.value = [options.value[0], {...options.value[1], disabled: true}]
+      if (action === 'remove') options.value = [options.value[0], {value: 'c', label: 'Gamma'}]
+      if (action === 'unmount') app.unmount()
+    },
+  })})
+  const warnings = []
+  app.config.warnHandler = message => warnings.push(message)
+  app.mount(host)
+  const buttons = () => [...host.querySelectorAll('button')]
+  buttons()[0].focus()
+  window.readChoice = () => ({
+    updates, clicks, warnings,
+    retained: originals.length === 2 && originals.every((button, i) => button === buttons()[i]),
+    focus: document.activeElement === outside ? 'Outside' : tree.activeElement?.textContent?.trim(),
+    checked: buttons().map(button => button.getAttribute(mode === 'multiple' ? 'aria-pressed' : 'aria-checked')),
+    stops: buttons().map(button => button.tabIndex),
+    disabled: buttons().map(button => button.disabled),
+  })
+}
+</script></body></html>

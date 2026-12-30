@@ -1,0 +1,61 @@
+<!doctype html>
+<html lang="en" data-palm-theme="midnight">
+<meta charset="utf-8">
+<title>TreeView hydration</title>
+<body><main id="root"></main>
+<script type="module">
+import {createSSRApp, h, nextTick, shallowRef} from 'vue'
+import {TreeView} from '@palmui/vue-navigation'
+import '@palmui/tokens/palm.css'
+import '@palmui/styles/index.css'
+import '@palmui/navigation/styles.css'
+
+window.hydrateTree = async ({mode, markup, props}) => {
+  const root = document.querySelector('#root')
+  const container = mode === 'document' ? root : root.attachShadow({mode})
+  if (mode !== 'document') {
+    for (const style of document.head.querySelectorAll('style')) container.append(style.cloneNode(true))
+  }
+  const host = document.createElement('div')
+  container.append(host)
+  host.innerHTML = markup
+  const scope = host.getRootNode()
+  const rows = () => [...host.querySelectorAll('[role=treeitem]')]
+  const elements = row => [row, ...['aria-labelledby', 'aria-describedby'].map(attr =>
+    scope.getElementById(row.getAttribute(attr)))]
+  const original = rows().map(elements)
+  const selected = shallowRef(props.selectedKeys)
+  const updates = [], activations = [], warnings = []
+  function read() {
+    const current = rows()
+    const ids = current.flatMap(row => elements(row).map(el => el?.id))
+    return {
+      ids, updates: [...updates], activations: [...activations], warnings: [...warnings],
+      unique: ids.every(Boolean) && new Set(ids).size === ids.length,
+      same: current.length === original.length && current.every((row, i) =>
+        elements(row).every((el, j) => el === original[i][j] && el.isConnected && row.contains(el))),
+      labels: current.map(row => elements(row).slice(1).map(el => el?.textContent)),
+      selection: current.map(row => row.getAttribute('aria-selected')),
+      focus: current.indexOf(scope.activeElement),
+    }
+  }
+  const before = read()
+  const app = createSSRApp({render: () => h(TreeView, {
+    ...props, selectedKeys: selected.value,
+    'onUpdate:selectedKeys': keys => { updates.push([...keys]); selected.value = keys },
+    onActivate: item => activations.push(item.id),
+  })})
+  app.config.warnHandler = message => warnings.push(message)
+  app.mount(host)
+  await nextTick()
+  window.treeHydration = {
+    read,
+    focus() { original[1][0].focus() },
+    unmount() {
+      app.unmount()
+      return host.childElementCount === 0 && original.flat().every(el => !el.isConnected)
+    },
+  }
+  return {before, after: read()}
+}
+</script></body></html>
