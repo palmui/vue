@@ -1,6 +1,6 @@
 <script setup lang="ts">
 import { computed, nextTick, shallowRef, useAttrs, useId, useTemplateRef, watch, type StyleValue } from 'vue'
-import { listenOutsideInteraction } from '@palmui/core'
+import { activeElementInTree, canRestoreFocus, listenOutsideInteraction } from '@palmui/core'
 import { IconLoader2, IconSearch, IconX } from '@tabler/icons-vue'
 import Input from './Input.vue'
 import { useSelectPopup } from '@palmui/vue-select'
@@ -57,11 +57,26 @@ const popupId = useId()
 const open = shallowRef(false)
 let restoringFocus = false
 const expanded = computed(() => open.value && !disabled && !readonly)
-const panelContext = computed<SearchPanelContext>(() => ({ query: model.value, loading, close }))
+const panelContext = computed<SearchPanelContext>(() => ({ query: model.value, loading, close: closePanel }))
 const canClear = computed(() => clearable && !disabled && !readonly && model.value !== '')
 const { style: popupStyle, update: updatePopup } = useSelectPopup(() => control.value?.input ?? null, expanded, popup, { onAnchorHidden: close })
 
 function close() { open.value = false }
+function restoreInput(input: HTMLInputElement) {
+  restoringFocus = true
+  try { input.focus({ preventScroll: true }) } finally { restoringFocus = false }
+}
+function closePanel() {
+  const panel = popup.value, input = control.value?.input
+  const previous = panel && activeElementInTree(panel)
+  close()
+  if (!input || !previous || !panel?.contains(previous)) return
+  // The slot and its owner can both move focus while Vue retires the panel.
+  void nextTick(() => {
+    if (open.value || disabled || readonly || control.value?.input !== input || input.matches(':disabled')) return
+    if (canRestoreFocus(input, previous)) restoreInput(input)
+  })
+}
 function hasPanel() { return Boolean(slots.filters || slots.dropdown || slots.footer) }
 function show() { if (!restoringFocus && !disabled && !readonly && hasPanel()) open.value = true }
 
@@ -76,8 +91,7 @@ watch(canClear, (visible, wasVisible, onCleanup) => {
     if (cancelled || action.isConnected || !input.isConnected || control.value?.input !== input || canClear.value || model.value !== '' || disabled || readonly || input.matches(':disabled')) return
     const document = input.ownerDocument, active = document.activeElement
     if (active && active !== document.body && active !== document.documentElement) return
-    restoringFocus = true
-    try { input.focus({ preventScroll: true }) } finally { restoringFocus = false }
+    restoreInput(input)
   })
 })
 watch(() => disabled || readonly, inactive => { if (inactive) close() })

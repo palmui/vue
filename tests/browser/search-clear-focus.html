@@ -22,5 +22,26 @@ window.mountSearch=async(mode,panel,clearable=true)=>{
   dom.form.addEventListener('submit',event=>event.preventDefault());
   await nextTick();window.api={readonly,read:observe(dom,()=>model.value,events),update:async value=>{model.value=value;await nextTick()}};
 };
+
+window.mountResults = async (mode, initial, action) => {
+  const dom = elements(mode), events = [], query = shallowRef(initial)
+  createApp({ render: () => h(SearchInput, {
+    label: 'Search', name: 'query', modelValue: query.value, clearLabel: 'Clear',
+    'onUpdate:modelValue': value => { events.push(['change', value]); query.value = value },
+    onSearch: value => events.push(['search', value]),
+  }, {
+    dropdown: ({ close }) => h('button', {
+      type: 'button',
+      onClick(event) {
+        events.push(['select', event.isTrusted])
+        query.value = 'Select'
+        close()
+        if (action === 'handoff') dom.after.focus()
+      },
+    }, 'Result'),
+  }) }).mount(dom.host)
+  await nextTick()
+  window.api = { read: observe(dom, () => query.value, events), outside: () => dom.after.focus() }
+}
 document.body.dataset.ready='true';
 </script></body></html>
