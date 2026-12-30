@@ -16,6 +16,10 @@ const props = reactive({
   'onUpdate:expandedKeys': keys => events.push(keys),
   onLoadMore() { events.push('request'); props.loading = true },
 })
+if (new URLSearchParams(location.search).has('controlled')) {
+  props.expandedKeys = []
+  props['onUpdate:expandedKeys'] = keys => { events.push(keys); props.expandedKeys = keys }
+}
 const grouped = new URLSearchParams(location.search).has('grouped')
 if (grouped) {
   const dates = ['19T23', '20T00', '20T01', '20T02']

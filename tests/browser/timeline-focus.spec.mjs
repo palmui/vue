@@ -1,4 +1,5 @@
 import { test, expect } from './coverage-fixture.mjs';
+import { activate } from './activation.mjs';
 
 const button = (page, name) => page.getByRole('button', { name, exact: true });
 const events = page => page.evaluate(() => window.api.events);
@@ -156,5 +157,32 @@ for (const motion of ['reduce', 'no-preference']) {
       await expect(button(page, target === 'After' ? 'Delta' : 'Gamma')).toBeFocused();
       expect(await page.evaluate(() => [window.api.expanded(), window.api.events])).toEqual([[], []]);
     });
+  }
+}
+
+for (const method of ['pointer', 'Enter', 'Space']) {
+  for (const controlled of [false, true]) {
+    for (const target of ['Alpha', 'More']) {
+      test(`Timeline respects canceled ${method} on ${target}, controlled=${controlled}`, async ({ page }) => {
+        await page.goto('/tests/browser/timeline-focus.html' + (controlled ? '?controlled' : ''))
+        const alpha = button(page, 'Alpha')
+        const more = button(page, 'More')
+        const action = button(page, target)
+        await activate(action, method, true)
+        expect(await events(page)).toEqual([])
+        await expect(alpha).toHaveAttribute('aria-expanded', 'false')
+        await expect(page.getByText('Details Alpha')).toBeHidden()
+        await expect(more).toBeEnabled()
+        await activate(action, method)
+        if (target === 'Alpha') {
+          await expect(alpha).toHaveAttribute('aria-expanded', 'true')
+          await expect(page.getByText('Details Alpha')).toBeVisible()
+          expect(await events(page)).toEqual([['Alpha']])
+        } else {
+          await expect(page.getByRole('status')).toHaveText('Loading')
+          expect(await events(page)).toEqual(['request'])
+        }
+      })
+    }
   }
 }

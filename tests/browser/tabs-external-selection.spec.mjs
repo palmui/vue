@@ -56,3 +56,20 @@ for(const dir of ['ltr','rtl'])for(const width of [180,288,640])for(const origin
     }finally{await page.evaluate(()=>window.tabAudit.destroy())}
   })
 }
+
+for (const dir of ['ltr', 'rtl']) {
+  for (const handoff of ['local', 'after']) {
+    for (const [decision, label, value] of [['accept', 'Beta', '1'], ['reject', 'Alpha', '0'], ['redirect', 'Epsilon', '4']]) {
+      test(`Tabs keep the parent's ${handoff} focus on ${decision} in ${dir}`, async ({ page }) => {
+        await page.goto('/tests/browser/tabs-external-selection.html')
+        await page.evaluate(options => window.mountTabAudit(options), { dir, width: 288, handoff, decision })
+        await page.locator('#before').focus()
+        await page.keyboard.press('Tab')
+        await expect(tab(page, 'Alpha')).toBeFocused()
+        await page.keyboard.press(dir === 'rtl' ? 'ArrowLeft' : 'ArrowRight')
+        await expectSelection(page, label, value, ['1'])
+        await expect(page.locator('#' + handoff)).toBeFocused()
+      })
+    }
+  }
+}

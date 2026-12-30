@@ -66,7 +66,7 @@ useTimelineFocus(() => loading, () => hasMore, expanded)
           <time v-if="date" class="palm-ui-timeline__time" :datetime="date.toISOString()">{{ time }}</time>
           <div class="palm-ui-timeline__body">
             <button v-if="expandable(item)" type="button" class="palm-ui-timeline__trigger"
-              :aria-expanded="expanded.has(item.id)" :aria-controls="detailsId(item.id)" @click="toggle(item.id)">
+              :aria-expanded="expanded.has(item.id)" :aria-controls="detailsId(item.id)" @click="!$event.defaultPrevented && toggle(item.id)">
               <slot name="title" v-bind="context(item)">{{ item.title }}</slot>
               <IconChevronDown :size="16" aria-hidden="true" />
             </button>
@@ -87,7 +87,7 @@ useTimelineFocus(() => loading, () => hasMore, expanded)
     <p v-if="loading" ref="message" class="palm-ui-timeline__message" role="status" tabindex="-1">{{ copy.loading }}</p>
     <div v-else-if="!items.length" ref="message" class="palm-ui-timeline__message" tabindex="-1"><slot name="empty">{{ copy.empty }}</slot></div>
     <slot name="footer" :loading="loading" :load-more="loadMore">
-      <Button v-if="hasMore" ref="more" size="sm" variant="secondary" :disabled="loading" @click="loadMore">{{ copy.loadMore }}</Button>
+      <Button v-if="hasMore" ref="more" size="sm" variant="secondary" :disabled="loading" @click="!$event.defaultPrevented && loadMore()">{{ copy.loadMore }}</Button>
     </slot>
   </div>
 </template>

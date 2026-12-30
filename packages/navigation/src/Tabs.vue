@@ -88,8 +88,10 @@ function onKeydown(event: KeyboardEvent, current: string) {
   const rtl = (event.currentTarget as Element).ownerDocument.defaultView?.getComputedStyle(event.currentTarget as Element).direction === 'rtl'
   const next = nextTab(props.items.map(item => ({...item, disabled: item.disabled || !!buttonFor(item.value)?.matches(':disabled')})), current, event.key, rtl)
   if (!next) return
+  const origin = event.currentTarget as HTMLButtonElement
   model.value = next.value
-  buttonFor(next.value)?.focus()
+  // The parent can move focus synchronously during update:modelValue.
+  if (origin.matches(':focus')) buttonFor(next.value)?.focus()
 }
 </script>
 

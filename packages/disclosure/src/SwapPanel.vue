@@ -1,5 +1,5 @@
 <script setup lang="ts">
-import { computed, nextTick, useTemplateRef, watch, type ComponentPublicInstance } from 'vue'
+import { computed, nextTick, onMounted, onScopeDispose, useTemplateRef, watch, type ComponentPublicInstance } from 'vue'
 import { IconArrowsUpDown } from '@tabler/icons-vue'
 import { IconButton } from '@palmui/vue-primitives'
 import { swapPanelOrder } from '@palmui/disclosure'
@@ -15,6 +15,31 @@ defineSlots<{ first(): unknown; second(): unknown }>()
 const panel = useTemplateRef<ComponentPublicInstance>('panel')
 
 const order = computed(() => swapPanelOrder(swapped.value))
+
+// Removing the transition rule alone can leave a running CSS transform alive.
+// Only retire the group's own moves and icon rotation, never slotted content.
+function stopMotion() {
+  const root = panel.value?.$el as HTMLElement | undefined
+  if (!root) return
+  const elements = root.querySelectorAll(':scope > .palm-ui-swap-panel-move, :scope > .palm-ui-swap-panel__action .palm-ui-swap-panel__icon')
+  for (const element of elements) {
+    for (const animation of element.getAnimations?.() ?? []) {
+      if ('transitionProperty' in animation && animation.transitionProperty === 'transform') animation.cancel()
+    }
+  }
+}
+
+let preference: MediaQueryList | undefined
+function motionChanged() {
+  if (!animate || preference?.matches) stopMotion()
+}
+onMounted(() => {
+  const root = panel.value?.$el as HTMLElement | undefined
+  preference = root?.ownerDocument.defaultView?.matchMedia?.('(prefers-reduced-motion: reduce)')
+  preference?.addEventListener('change', motionChanged)
+})
+onScopeDispose(() => preference?.removeEventListener('change', motionChanged))
+watch(() => animate, motionChanged)
 
 watch(swapped, (_, __, onCleanup) => {
   const root = panel.value?.$el as HTMLElement | undefined
@@ -54,7 +79,7 @@ watch(swapped, (_, __, onCleanup) => {
         :aria-pressed="swapped"
         variant="secondary"
         type="button"
-        @click="swapped = !swapped"
+        @click="!$event.defaultPrevented && (swapped = !swapped)"
       >
         <IconArrowsUpDown class="palm-ui-swap-panel__icon" :size="18" />
       </IconButton>

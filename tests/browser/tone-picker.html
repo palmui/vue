@@ -1,0 +1,26 @@
+<!doctype html>
+<html lang="en" data-palm-theme="midnight">
+<head><meta charset="utf-8"><title>TonePicker selection</title></head>
+<body><button id="before">Before</button><main></main><button id="after">After</button>
+<script type="module">
+import { createApp, h, ref } from 'vue'
+import { TonePicker } from '@palmui/vue-choice'
+import '@palmui/tokens/palm.css'
+import '@palmui/styles/index.css'
+import '@palmui/choice/tone-picker.css'
+
+const params = new URLSearchParams(location.search)
+const value = ref('accent')
+const options = ['Blue', 'Accent', 'Green', 'Red'].map(label => ({
+  label, value: label.toLowerCase(), disabled: label === 'Red',
+}))
+window.proposals = []
+createApp({ render: () => h(TonePicker, {
+  label: 'Tone', options, modelValue: value.value, readonly: params.has('readonly'),
+  'onUpdate:modelValue': next => {
+    window.proposals.push(next)
+    if (!params.has('reject')) value.value = next
+    if (params.has('handoff')) document.querySelector('#after').focus()
+  },
+}) }).mount('main')
+</script></body></html>
