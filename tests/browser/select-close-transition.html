@@ -1,0 +1,32 @@
+<!doctype html>
+<html lang="en" data-palm-theme="midnight">
+<meta charset="utf-8">
+<title>Select focus while the popup closes</title>
+<style>main{width:420px;--palm-motion-duration-fast:1000ms}</style>
+<body><button id="before">Before</button><main id="fixture"></main><button id="after">After</button><script type="module">
+import '@palmui/tokens/palm.css'
+import '@palmui/styles/index.css'
+import '@palmui/select/styles.css'
+import {createApp,h,shallowRef} from 'vue'
+import {Select} from '@palmui/vue-select'
+
+const params=new URLSearchParams(location.search)
+const fixture=document.getElementById('fixture')
+const options=Array.from({length:params.has('short')?2:40},(_,value)=>({value,label:`Option ${value+1}`}))
+const model=shallowRef(0), updates=[], changes=[], tab=[]
+createApp({render:()=>h(Select,{
+  options,modelValue:model.value,label:'Options',searchable:false,virtual:params.has('virtual'),nullable:false,clearable:false,
+  'onUpdate:modelValue':value=>{updates.push(value);model.value=value},onChange:value=>changes.push(value),
+})}).mount(fixture)
+const list=()=>fixture.querySelector('[role=listbox]')
+const trigger=()=>fixture.querySelector('[role=combobox]')
+document.addEventListener('keydown',event=>{
+  if(event.key==='Tab'&&trigger().getAttribute('aria-expanded')==='false'){
+    const popup=fixture.querySelector('.palm-ui-selectbox-dropdown')
+    tab.push({trusted:event.isTrusted,triggerFocused:document.activeElement===trigger(),
+      mounted:!!popup,leaving:!!popup?.classList.contains('palm-ui-selectbox-popup-leave-active')})
+  }
+},true)
+window.selectLeaveAudit={geometry:()=>({height:list()?.clientHeight,total:list()?.scrollHeight}),state:()=>({model:model.value,updates,changes,tab})}
+document.body.dataset.ready='true'
+</script></body></html>

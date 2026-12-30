@@ -2,8 +2,15 @@ import { activeElementInTree, canRestoreFocus, listenOutsideInteraction } from '
 import { computed, nextTick, onMounted, onScopeDispose, shallowRef, watch, type Ref } from 'vue'
 import type { NavMenuItem, NavMenuLink, NavMenuProps } from './types.js'
 import { effectiveMenuValue, activeMenuRoot, openMenuItem } from '@palmui/navigation'
-const selector = 'a[href],button:not(:disabled),input:not(:disabled),select:not(:disabled),textarea:not(:disabled),[tabindex="0"]'
-export const navFocusables = (host: ParentNode | null) => [...host?.querySelectorAll<HTMLElement>(selector) ?? []].filter(el => !el.closest('[hidden],[inert]') && !!el.getClientRects().length)
+const controls = 'a[href],button:not(:disabled),input:not(:disabled),select:not(:disabled),textarea:not(:disabled)'
+const tabStopSelector = `${controls},[tabindex]`
+export const navFocusables = (host: ParentNode | null) => [...host?.querySelectorAll<HTMLElement>(`${controls},[tabindex="0"]`) ?? []].filter(el => !el.closest('[hidden],[inert]') && !!el.getClientRects().length)
+
+function isTabStop(element: HTMLElement) {
+  return element.tabIndex >= 0 && !element.matches(':disabled') && !element.closest('[hidden],[inert]') &&
+    !!element.getClientRects().length && element.ownerDocument.defaultView?.getComputedStyle(element).visibility === 'visible'
+}
+
 export function useNavMenuInteraction(props: Readonly<NavMenuProps>, root: Readonly<Ref<HTMLElement | null>>, popup: Readonly<Ref<HTMLElement | null>>, open: Ref<string | null>, mobileOpen: Ref<boolean>, activeValue: Ref<string | null>, selected: (item: NavMenuLink, event: MouseEvent) => void) {
   const isMobile = shallowRef(false), ready = shallowRef(false), hovered = shallowRef<string | null>(null)
   const openItem = computed(() => openMenuItem(props.items, open.value))
@@ -119,13 +126,21 @@ export function useNavMenuInteraction(props: Readonly<NavMenuProps>, root: Reado
   function panelKey(event: KeyboardEvent) {
     if (event.defaultPrevented || event.isComposing || event.altKey || event.ctrlKey || event.metaKey) return
     if (event.key === 'Escape') { event.preventDefault(); event.stopPropagation(); close(true); return }
-    const nodes = navFocusables(popup.value), index = nodes.indexOf(event.target as HTMLElement)
+    const nodes = navFocusables(popup.value)
+    const index = nodes.indexOf(event.target as HTMLElement)
     if (index < 0 || (event.target as HTMLElement).matches('input,select,textarea')) return
     if (['ArrowDown', 'ArrowUp', 'Home', 'End'].includes(event.key)) { event.preventDefault(); const next = event.key === 'Home' ? 0 : event.key === 'End' ? nodes.length - 1 : (index + (event.key === 'ArrowDown' ? 1 : -1) + nodes.length) % nodes.length; nodes[next]?.focus() }
     else if (event.key === 'Tab' && event.shiftKey && index === 0) { event.preventDefault(); close(true) }
     else if (event.key === 'Tab' && !event.shiftKey && index === nodes.length - 1) {
-      event.preventDefault(); const triggerNodes = triggers(), current = triggerNodes.findIndex(el => el.dataset.navTrigger === open.value)
-      const next = triggerNodes[current + 1] ?? navFocusables(root.value).find(el => el.closest('[data-nav-actions]')) ?? navFocusables((root.value?.getRootNode() as Document | ShadowRoot | undefined) ?? null).find(el => !root.value?.contains(el) && !!(root.value?.compareDocumentPosition(el)! & Node.DOCUMENT_POSITION_FOLLOWING))
+      const host = root.value
+      if (!host) return
+      event.preventDefault()
+      const triggerNodes = triggers(), current = triggerNodes.findIndex(el => el.dataset.navTrigger === open.value)
+      const actions = host.querySelector('[data-nav-actions]')
+      const next = triggerNodes.slice(current + 1).find(isTabStop) ??
+        [...actions?.querySelectorAll<HTMLElement>(tabStopSelector) ?? []].find(isTabStop) ??
+        [...(host.getRootNode() as Document | ShadowRoot).querySelectorAll<HTMLElement>(tabStopSelector)].find(el =>
+          !host.contains(el) && !!(host.compareDocumentPosition(el) & Node.DOCUMENT_POSITION_FOLLOWING) && isTabStop(el))
       const owner = focusOwner()
       publish(() => {
         close()

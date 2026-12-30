@@ -234,7 +234,7 @@ jobs:
         run: npx playwright test --browser=webkit --workers=1 tests/browser/color-picker --grep-invert 'forced keyboard opacity'
       - name: Verify Checklist and Poll focus and Route Progress timing in WebKit
         run: npx playwright test --browser=webkit --workers=1 tests/browser/checklist-focus.spec.mjs tests/browser/poll-focus.spec.mjs tests/browser/route-deadlines.spec.mjs
-      - name: Verify nested shadow interactions in Firefox and WebKit
+      - name: Verify keyboard and Shadow DOM regressions in Firefox and WebKit
         run: npx playwright test --config playwright.shadow.config.mjs
       - name: Retain shadow regression traces
         if: failure()
@@ -244,6 +244,9 @@ jobs:
           path: |
             test-results/audit-shadow-*/**
             test-results/media-video-*/**
+            test-results/nav-menu-terminal-tab-*/**
+            test-results/select-close-transition-*/**
+            test-results/tag-fieldset-*/**
           if-no-files-found: ignore
           retention-days: 7
       - name: Retain date field parity evidence

@@ -1,0 +1,29 @@
+<!doctype html>
+<html lang="en" data-palm-theme="midnight">
+<meta charset="utf-8">
+<title>Tag editing and disabled fieldsets</title>
+<body><form id="fixture"></form><script type="module">
+import '@palmui/tokens/palm.css'
+import '@palmui/styles/index.css'
+import '@palmui/forms/styles.css'
+import {createApp,h,shallowRef} from 'vue'
+import {TagInput} from '@palmui/vue-forms'
+
+const params=new URLSearchParams(location.search)
+const inherited=params.get('mode')==='inherited', explicit=params.get('mode')==='explicit'
+const disabled=shallowRef(inherited||params.has('legend'))
+const tags=shallowRef(['Alpha','Beta']), changes=[], rejected=[]
+const input=()=>h(TagInput,{
+  label:'Tags',name:'tags',editable:true,disabled:explicit,chipVariant:params.get('variant')??'solid',
+  labels:{edit:'Edit {tag}',remove:'Remove {tag}'},modelValue:tags.value,
+  'onUpdate:modelValue':value=>{changes.push(value);tags.value=value},onReject:(...event)=>rejected.push(event),
+})
+const host=document.getElementById('fixture')
+createApp({render:()=>[
+  h('button',{type:'button'},'Before'),
+  h('fieldset',{disabled:disabled.value},params.has('legend')?[h('legend',{},[input()])]:[h('legend','Settings'),input()]),
+  h('button',{type:'button'},'After'),
+]}).mount(host)
+window.fieldsetAudit={enable:()=>{disabled.value=false},state:()=>({tags:tags.value,changes,rejected,submitted:new FormData(host).getAll('tags')})}
+document.body.dataset.ready='true'
+</script></body></html>

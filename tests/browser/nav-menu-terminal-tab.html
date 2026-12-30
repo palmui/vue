@@ -1,0 +1,50 @@
+<!doctype html>
+<html lang="en" data-palm-theme="midnight">
+<meta charset="utf-8">
+<title>NavMenu terminal Tab</title>
+<body><main id="fixture"></main><script type="module">
+import '@palmui/tokens/palm.css'
+import '@palmui/styles/index.css'
+import '@palmui/navigation/styles.css'
+import '@palmui/popover/styles.css'
+import {createApp,h,shallowRef} from 'vue'
+import {NavMenu} from '@palmui/vue-navigation/nav-menu'
+
+const params=new URLSearchParams(location.search)
+const mode=params.get('mode'), position=params.get('position'), kind=params.get('kind')
+const fixture=document.getElementById('fixture')
+const tree=mode==='document'?fixture:fixture.attachShadow({mode})
+if(mode!=='document')for(const style of document.head.querySelectorAll('style'))tree.append(style.cloneNode(true))
+const host=document.createElement('div')
+const handoff=document.createElement('button')
+handoff.textContent='Application target'
+document.body.prepend(handoff)
+const button=(text,attributes={})=>h('button',{type:'button',...attributes},text)
+const candidateAttributes={
+  ordinary:{}, negative:{tabindex:-1}, hidden:{style:{visibility:'hidden'}}, disabled:{disabled:true,tabindex:0},
+}
+const candidate=()=>kind==='none'?null:button('Candidate',candidateAttributes[kind])
+const next=()=>button('Next control')
+const open=shallowRef(null), updates=[], selections=[]
+const items=[{value:'products',label:'Products',panel:{groups:[{items:[
+  {value:'first',label:'First entry'},{value:'last',label:'Last entry'},
+]}]}}]
+tree.append(host)
+createApp({render:()=>[
+  h(NavMenu, {items,label:'Catalog',mobileBreakpoint:0,indicator:'none',open:open.value,
+    'onUpdate:open':value=>{
+      updates.push(value)
+      open.value=value
+      if(value===null&&params.has('handoff'))handoff.focus()
+    },onSelect:item=>selections.push(item.value),
+  }, position==='actions'?{actions:()=>[candidate(),next()]}:{}),
+  ...(position==='outside'?[candidate(),next()]:[button('Outside after actions')]),
+]}).mount(host)
+const trigger=()=>host.querySelector('[aria-expanded]')
+window.terminalTab={
+  focusTrigger:()=>trigger().focus(),
+  read:()=>({focus:document.activeElement===handoff?handoff.textContent:host.getRootNode().activeElement?.textContent?.trim(),
+    expanded:trigger().getAttribute('aria-expanded'),updates:[...updates],selections:[...selections]}),
+}
+document.body.dataset.ready='true'
+</script></body></html>

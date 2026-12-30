@@ -219,6 +219,7 @@ function remove(index: number, fromKeyboard = false) {
 }
 
 function edit(index: number) {
+  if (!input.value || input.value.matches(':disabled')) return
   if (!state.startEdit(index)) return
   close()
   editText.value = values.value[index]!

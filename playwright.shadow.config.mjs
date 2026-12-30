@@ -6,7 +6,8 @@ export default defineConfig({
   testDir: './tests/browser',
   testMatch: [
     '**/audit-shadow.spec.mjs', '**/media-video.spec.mjs', '**/menu-lifecycle.spec.mjs',
-    '**/selection-teleport.spec.mjs', '**/timeline-hydration.spec.mjs',
+    '**/nav-menu-terminal-tab.spec.mjs', '**/select-close-transition.spec.mjs',
+    '**/selection-teleport.spec.mjs', '**/tag-fieldset.spec.mjs', '**/timeline-hydration.spec.mjs',
   ],
   timeout: 30000,
   use: {

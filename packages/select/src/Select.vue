@@ -99,6 +99,10 @@ function close(): void {
   state.isOpen.value = false
   emit('close')
 }
+function disableLeavingPopup(element: Element): void {
+  element.setAttribute('inert', '')
+  element.setAttribute('aria-hidden', 'true')
+}
 useFormReset(() => triggerEl.value ?? selectEl.value, () => {
   close()
   emit('update:modelValue', Array.isArray(initial) ? [...initial] : initial)
@@ -286,7 +290,10 @@ defineExpose({
           :aria-controls="state.isOpen.value ? state.listboxId.value : undefined"
           :aria-activedescendant="!props.cascade ? visibleActiveOptionId : undefined"
           @click="state.toggleDropdown">
-          <template v-if="typeaheadMode"><span class="palm-ui-selectbox-typeahead-value"><slot name="selection" :option="state.selectedOptions.value[0]" :display-text="displayText" :has-selection="hasSelection">{{ displayText }}</slot></span><ChevronDown :size="16" class="palm-ui-selectbox-typeahead-chevron" aria-hidden="true" /></template>
+          <template v-if="typeaheadMode">
+            <span class="palm-ui-selectbox-typeahead-value"><slot name="selection" :option="state.selectedOptions.value[0]" :display-text="displayText" :has-selection="hasSelection">{{ displayText }}</slot></span>
+            <span class="palm-ui-selectbox-typeahead-chevron" aria-hidden="true"><ChevronDown :size="16" style="display: block" /></span>
+          </template>
           <span v-else class="palm-ui-sr-only">{{ displayText }}</span>
         </button>
         <span v-if="!typeaheadMode && $slots['prefix-icon']" class="palm-ui-selectbox-prefix"><slot name="prefix-icon" /></span>
@@ -334,7 +341,7 @@ defineExpose({
       <option v-for="value in state.selectedValues.value" :key="selectValueKey(value)" :value="value" selected>{{ value }}</option>
     </select>
     <template v-else><input v-for="value in state.selectedValues.value" :key="selectValueKey(value)" type="hidden" :name="props.name" :form="props.form" :value="value" :disabled="props.disabled" /></template>
-    <Transition name="palm-ui-selectbox-popup">
+    <Transition name="palm-ui-selectbox-popup" @before-leave="disableLeavingPopup">
       <div v-if="state.isOpen.value" ref="popupEl" class="palm-ui-selectbox-dropdown" :class="[`palm-ui-selectbox-dropdown--${popup.placement.value}`, { 'palm-ui-typeahead-select-content': typeaheadMode }]" :style="popup.style.value">
         <div v-if="props.cascade" :id="state.listboxId.value" class="cascade-panel" role="dialog" :aria-label="props.listAriaLabel" tabindex="-1">
           <SelectCascadePanel :options="props.cascadeOptions" :expanded-path="cascade.expandedPath.value"
