@@ -1,0 +1,69 @@
+<!doctype html>
+<html lang="en" data-palm-theme="paper">
+<meta charset="utf-8">
+<title>Field and Input contracts</title>
+<body>
+<button id="before">Before</button>
+<form id="fixture" style="width: 420px"></form>
+<button id="after">After</button>
+<script type="module">
+import '@palmui/tokens/palm.css'
+import '@palmui/styles/index.css'
+import '@palmui/forms/styles.css'
+import { createApp, h, shallowRef, nextTick } from 'vue'
+import { Field, Input } from '@palmui/vue-forms'
+
+const query = new URLSearchParams(location.search)
+const testingLimit = query.has('limit')
+const empty = query.has('empty')
+const value = shallowRef(testingLimit ? (empty ? '' : 'abc') : 'abcdef')
+const maxlength = shallowRef(testingLimit ? (empty ? 0 : 4) : 10)
+const variant = shallowRef(query.get('variant') ?? 'standard')
+const size = shallowRef('md')
+const underlineOrigin = shallowRef('center')
+const inputEvents = [], modelUpdates = [], focusEvents = []
+const form = document.getElementById('fixture')
+createApp({
+  render: () => h(Field, {
+    label: 'Project', hint: 'Project hint', value: value.value, maxlength: maxlength.value,
+    counter: query.get('counter') ?? 'text', variant: variant.value, size: size.value,
+    underlineOrigin: underlineOrigin.value,
+  }, {
+    default: ({ id, describedBy, maxlength, invalid }) => h(Input, {
+      id, name: 'project', modelValue: value.value, maxlength, size: size.value,
+      'aria-describedby': describedBy, 'aria-invalid': invalid || undefined,
+      'onUpdate:modelValue': update => { modelUpdates.push(update); value.value = update },
+      onInput: event => inputEvents.push({ trusted: event.isTrusted, data: event.data }),
+      onFocus: () => focusEvents.push('focus'),
+      onBlur: () => focusEvents.push('blur'),
+    }),
+  }),
+}).mount(form)
+
+const input = () => form.querySelector('input')
+const original = input()
+window.fieldAudit = {
+  async clearAtLimit() { value.value = ''; maxlength.value = 0; await nextTick() },
+  async allowOne() { maxlength.value = 1; await nextTick() },
+  async changePresentation(change) {
+    if (change === 'variant') variant.value = variant.value === 'standard' ? 'underline' : 'standard'
+    if (change === 'origin') underlineOrigin.value = 'right'
+    if (change === 'size') size.value = 'lg'
+    await nextTick()
+  },
+  state() {
+    const control = input()
+    return {
+      value: control.value, model: value.value, limit: control.maxLength, submitted: new FormData(form).get('project'),
+      counter: form.querySelector('[id$="-counter"]').textContent.trim(),
+      updates: [...modelUpdates], inputEvents: [...inputEvents], focusEvents: [...focusEvents],
+      focused: document.activeElement === control, sameInput: control === original,
+      selection: [control.selectionStart, control.selectionEnd],
+      description: control.getAttribute('aria-describedby').split(' ').map(id => document.getElementById(id)?.textContent.trim()),
+    }
+  },
+}
+document.body.dataset.ready = 'true'
+</script>
+</body>
+</html>

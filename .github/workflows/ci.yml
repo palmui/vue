@@ -243,6 +243,7 @@ jobs:
           name: shadow-regression-failures
           path: |
             test-results/audit-shadow-*/**
+            test-results/field-input-contract-*/**
             test-results/media-video-*/**
             test-results/nav-menu-terminal-tab-*/**
             test-results/select-close-transition-*/**

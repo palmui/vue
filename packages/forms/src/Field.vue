@@ -22,6 +22,7 @@ const { controlId, label, labelId, hint, error, required = false, appearance = '
 const generatedId = `field-${useId()}`
 const id = computed(() => controlId ?? generatedId)
 const limit = computed(() => textLimit(maxlength))
+const hasUnderline = computed(() => variant !== 'standard')
 const showCounter = computed(() => counter !== false && limit.value !== undefined)
 const describedBy = computed(() => [error ? `${id.value}-error` : hint ? `${id.value}-hint` : '', showCounter.value ? `${id.value}-counter` : ''].filter(Boolean).join(' ') || undefined)
 </script>
@@ -29,10 +30,9 @@ const describedBy = computed(() => [error ? `${id.value}-error` : hint ? `${id.v
 <template>
   <div class="palm-ui-field" :class="[`palm-ui-field-appearance--${appearance}`, `palm-ui-field--${variant}`, size && `palm-ui-field-size--${size}`]" :data-invalid="error ? 'true' : undefined">
     <label :id="labelId" class="palm-ui-field__label" :for="id">{{ label }}<span v-if="required" class="palm-ui-field__required" aria-hidden="true"> *</span></label>
-    <slot v-if="variant === 'standard'" :id="id" :described-by="describedBy" :invalid="!!error" :maxlength="limit" />
-    <div v-else class="palm-ui-field__control">
+    <div :class="hasUnderline ? 'palm-ui-field__control' : undefined" :style="hasUnderline ? undefined : { display: 'contents' }">
       <slot :id="id" :described-by="describedBy" :invalid="!!error" :maxlength="limit" />
-      <span class="palm-ui-field__underline" :data-origin="underlineOrigin" aria-hidden="true"></span>
+      <span v-if="hasUnderline" class="palm-ui-field__underline" :data-origin="underlineOrigin" aria-hidden="true"></span>
     </div>
     <div v-if="error || hint || showCounter" class="palm-ui-field__footer">
       <span v-if="error" :id="`${id}-error`" class="palm-ui-field__error" aria-live="polite">{{ error }}</span>

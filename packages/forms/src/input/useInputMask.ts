@@ -80,7 +80,7 @@ export function useInputMask(props: Readonly<MaskProps>, model: Ref<string>, inp
     if (props.disabled || props.readonly) { sync(); return }
     const accepted = limitText(value, textLimit(props.maxlength), draft.value)
     draft.value = accepted
-    model.value = accepted
+    if (model.value !== accepted) model.value = accepted
     // An unchanged model does not trigger Vue's DOM patch (e.g. repeated excess input).
     if (input.value && input.value.value !== accepted) input.value.value = accepted
     void nextTick(() => { if (!disposed && model.value !== accepted) sync() })

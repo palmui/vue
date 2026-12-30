@@ -5,7 +5,7 @@ export default defineConfig({
   forbidOnly: !!process.env.CI,
   testDir: './tests/browser',
   testMatch: [
-    '**/audit-shadow.spec.mjs', '**/media-video.spec.mjs', '**/menu-lifecycle.spec.mjs',
+    '**/audit-shadow.spec.mjs', '**/field-input-contract.spec.mjs', '**/media-video.spec.mjs', '**/menu-lifecycle.spec.mjs',
     '**/nav-menu-terminal-tab.spec.mjs', '**/select-close-transition.spec.mjs',
     '**/selection-teleport.spec.mjs', '**/tag-fieldset.spec.mjs', '**/timeline-hydration.spec.mjs',
   ],
