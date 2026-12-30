@@ -105,7 +105,7 @@ function clear() {
 }
 
 function onKeydown(event: KeyboardEvent) {
-  if (event.defaultPrevented || event.isComposing || disabled) return
+  if (event.defaultPrevented || event.isComposing || disabled || readonly) return
   const fromInput = event.target === control.value?.input
   if (fromInput && event.key === 'Enter') emit('search', model.value)
   if (event.key !== 'Escape') return

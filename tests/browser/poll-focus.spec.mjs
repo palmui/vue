@@ -42,3 +42,40 @@ for (const tree of ['document', 'open', 'closed']) {
     await expect(page.locator('#outside')).toBeFocused();
   });
 }
+
+for (const mutation of ['disable', 'remove', 'reorder', 'handoff', 'pending']) {
+  test(`Poll preserves keyboard navigation across option updates: ${mutation}`, async ({ page }) => {
+    await mount(page, 'document', true);
+    const [a, b, c] = ['Alpha', 'Beta', 'Gamma'].map(label => ({ id: label, label, votes: 0 }));
+    const button = name => page.getByRole('button', { name, exact: true });
+    await page.evaluate(options => window.api.update({ options }), [a, b, c]);
+    await button('Alpha').focus();
+    await page.keyboard.press('Tab');
+    await expect(button('Beta')).toBeFocused();
+    const patch = {
+      disable: { options: [a, { ...b, disabled: true }, c] },
+      remove: { options: [a, c] },
+      reorder: { options: [c, b, a] },
+      handoff: { options: [a, c] },
+      pending: { pending: true },
+    }[mutation];
+    await page.evaluate(async ({ patch, mutation }) => {
+      const updated = window.api.update(patch);
+      if (mutation === 'handoff') document.querySelector('#outside').focus();
+      await updated;
+      await new Promise(resolve => requestAnimationFrame(() => requestAnimationFrame(resolve)));
+    }, { patch, mutation });
+    const [focused, next] = {
+      disable: ['Alpha', 'Gamma'], remove: ['Alpha', 'Gamma'], reorder: ['Beta', 'Alpha'],
+      handoff: ['Outside'], pending: ['Beta', 'Gamma'],
+    }[mutation];
+    await expect(button(focused)).toBeFocused();
+    if (next) {
+      await page.keyboard.press('Tab');
+      await expect(button(next)).toBeFocused();
+      await page.keyboard.press('Shift+Tab');
+      await expect(button(focused)).toBeFocused();
+    }
+    expect(await page.evaluate(() => window.api.events)).toEqual([]);
+  });
+}

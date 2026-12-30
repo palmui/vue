@@ -1,5 +1,6 @@
 <script setup lang="ts">
-import { computed, nextTick, shallowRef, useId, useTemplateRef, watch } from 'vue'
+import { computed, nextTick, onBeforeUpdate, onUpdated, shallowRef, useId, useTemplateRef, watch } from 'vue'
+import { canRestoreFocus } from '@palmui/core'
 import { IconCheck } from '@tabler/icons-vue'
 import { calculatePollResults, canVoteInPoll, DEFAULT_POLL_LABELS } from '@palmui/feedback'
 import type { PollOption, PollOptionSlot, PollProps } from './poll.types.js'
@@ -32,6 +33,22 @@ function vote(event: MouseEvent, option: PollOption) {
   emit('update:modelValue', option.id)
   emit('vote', option.id, option)
 }
+
+// A keyed vote button can lose focus when Vue moves it, even if it survives.
+const voteControl = ':scope > .palm-ui-poll__options > li > .palm-ui-poll__vote'
+let previousVote: HTMLButtonElement | undefined
+onBeforeUpdate(() => {
+  previousVote = result.value ? undefined : results.value?.querySelector<HTMLButtonElement>(voteControl + ':focus') ?? undefined
+})
+onUpdated(() => {
+  const button = previousVote, host = results.value
+  previousVote = undefined
+  if (!button || !host || result.value || !canRestoreFocus(host, button)) return
+  if (button.matches(':enabled:focus')) return
+  const target = host.contains(button) && button.matches(':enabled')
+    ? button : host.querySelector<HTMLButtonElement>(voteControl + ':enabled')
+  target?.focus({ preventScroll: true })
+})
 
 watch(result, async (revealed, _, onCleanup) => {
   const host = root.value

@@ -45,7 +45,15 @@ function toggleTask(id: string) {
   requestedTask.value = activeTask.value === id ? null : id
 }
 
+function closeFloating(event: KeyboardEvent) {
+  if (variant !== 'floating' || !expanded.value || event.defaultPrevented || event.isComposing) return
+  event.preventDefault()
+  event.stopPropagation()
+  expanded.value = false
+}
+
 function moveTaskFocus(event: KeyboardEvent) {
+  if (event.defaultPrevented || event.isComposing) return
   if (event.altKey || event.ctrlKey || event.metaKey || !(event.target instanceof HTMLButtonElement)) return
   if (!event.target.matches('.palm-ui-setup-checklist__trigger')) return
   const buttons = Array.from(list.value?.querySelectorAll<HTMLButtonElement>('.palm-ui-setup-checklist__trigger') ?? [])
@@ -108,7 +116,7 @@ watch(expanded, (open) => {
   <div v-if="!dismissed" class="palm-ui-setup-checklist" :data-variant="variant" :data-position="position">
     <Button v-if="variant === 'floating' && !expanded" ref="launcher" variant="secondary" :aria-expanded="false" @click="expanded = true">{{ title }}</Button>
     <section v-else ref="panel" class="palm-ui-setup-checklist__panel" :aria-label="title" tabindex="-1"
-      @keydown.esc="variant === 'floating' && (expanded = false)">
+      @keydown.esc="closeFloating">
       <header class="palm-ui-feedback-heading">
         <div>
           <h2>{{ title }}</h2>

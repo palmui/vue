@@ -8,6 +8,7 @@ import '@palmui/styles/index.css'
 import '@palmui/modal/styles.css'
 import '@palmui/feedback/styles.css'
 import { createApp, h, nextTick, reactive } from 'vue'
+import { Dialog } from '@palmui/vue-modal'
 import { SetupChecklist } from '@palmui/vue-feedback'
 
 const params = new URLSearchParams(location.search)
@@ -32,7 +33,10 @@ const props = reactive({ ...options, modelValue: [], 'onUpdate:modelValue': ids 
   events.push(ids)
   props.modelValue = ids
 } })
-const app = createApp({ render: () => h(SetupChecklist, props) })
+const checklist = () => h(SetupChecklist, props)
+const dialog = reactive({ modelValue: false, title: 'Settings', 'onUpdate:modelValue': open => { dialog.modelValue = open } })
+if (params.has('dialog')) document.querySelector('#before').onclick = () => { dialog.modelValue = true }
+const app = createApp({ render: params.has('dialog') ? () => h(Dialog, dialog, { default: checklist }) : checklist })
 app.mount(host)
 async function update(patch) {
   Object.assign(props, patch)

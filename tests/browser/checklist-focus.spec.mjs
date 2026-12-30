@@ -228,3 +228,68 @@ test('checklist closes the active action on completion without moving an existin
   await expect(disclosure).toBeFocused();
   expect(await events(page)).toEqual([]);
 });
+
+async function ignoredKey(page, target, key) {
+  await page.evaluate(() => document.addEventListener('keydown', event => event.preventDefault(), { once: true, capture: true }));
+  await page.keyboard.press(key);
+  await expect(target).toBeFocused();
+  const accepted = await target.evaluate((button, key) => button.dispatchEvent(
+    new KeyboardEvent('keydown', { key, bubbles: true, cancelable: true, isComposing: true })
+  ), key);
+  expect(accepted).toBe(true);
+  await expect(target).toBeFocused();
+}
+
+for (const origin of ['panel', 'checkbox', 'launcher', 'card']) {
+  test(`Checklist inside Dialog handles only its own Escape from ${origin}`, async ({ page }) => {
+    const variant = origin === 'card' ? 'card' : 'floating';
+    await page.goto('/tests/browser/checklist-focus.html?dialog&variant=' + variant);
+    await expect(page.locator('body')).toHaveAttribute('data-ready', 'true');
+    const before = page.locator('#before');
+    const dialog = page.getByRole('dialog');
+    const launcher = page.getByRole('button', { name: 'Setup', exact: true });
+    const panel = page.getByRole('region', { name: 'Setup' });
+    const lock = () => page.evaluate(() => [document.documentElement, document.body].map(node => node.style.overflowY));
+    await before.press('Enter');
+    await expect(dialog).toBeVisible();
+    if (origin === 'panel' || origin === 'checkbox') {
+      await launcher.press('Enter');
+      await expect(panel).toBeFocused();
+      const target = origin === 'panel' ? panel : checkbox(page);
+      await target.focus();
+      await ignoredKey(page, target, 'Escape');
+      await page.keyboard.press('Escape');
+      await expect(launcher).toBeFocused();
+      await expect(panel).toBeHidden();
+      await expect(dialog).toBeVisible();
+      expect(await lock()).toEqual(['hidden', 'hidden']);
+    } else {
+      await (origin === 'launcher' ? launcher : checkbox(page)).focus();
+    }
+    await page.keyboard.press('Escape');
+    await expect(dialog).toBeHidden();
+    await expect(before).toBeFocused();
+    expect(await lock()).toEqual(['', '']);
+    expect(await events(page)).toEqual([]);
+  });
+}
+
+for (const variant of ['card', 'floating']) {
+  test(`Checklist ${variant} ignores canceled and composing task navigation`, async ({ page }) => {
+    await mount(page, variant);
+    if (variant === 'floating') await page.getByRole('button', { name: 'Setup' }).press('Enter');
+    await page.evaluate(() => window.api.update({
+      items: [...window.api.items.slice(0, 2), { id: 'c', title: 'Project', description: 'Create project' }],
+    }));
+    const team = page.getByRole('button', { name: 'Team' });
+    for (const [key, name] of [['ArrowUp','Profile'], ['ArrowDown','Project'], ['Home','Profile'], ['End','Project']]) {
+      await team.focus();
+      await ignoredKey(page, team, key);
+      await page.keyboard.press(key);
+      await expect(page.getByRole('button', { name, exact: true })).toBeFocused();
+      await expect(page.getByRole('button', { name: 'Profile', exact: true })).toHaveAttribute('aria-expanded', 'true');
+      await expect(page.getByRole('checkbox', { checked: true })).toHaveCount(0);
+      expect(await events(page)).toEqual([]);
+    }
+  });
+}

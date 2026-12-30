@@ -16,10 +16,11 @@ function observe({tree,form,host,before,after},readValue,events){
       clearPresent:!!current,clearSame:current===clear,inputSame:host.querySelector('input')===input,visible:input.value,value:readValue(),payload:new FormData(form).get('query'),events:[...events],open:!!host.querySelector('.palm-ui-search-input__dropdown')};
   };
 }
-window.mountSearch=async(mode,panel)=>{
-  const dom=elements(mode),events=[],model=shallowRef('alpha');
-  createApp({render:()=>h(SearchInput,{label:'Search',name:'query',modelValue:model.value,clearLabel:'Clear','onUpdate:modelValue':v=>{events.push(['change',v]);model.value=v},onClear:()=>events.push(['clear']),onSearch:v=>events.push(['search',v])},panel?{dropdown:()=>h('button',{type:'button'},'Result')}:{})}).mount(dom.host);
-  await nextTick();window.api={read:observe(dom,()=>model.value,events),update:async value=>{model.value=value;await nextTick()}};
+window.mountSearch=async(mode,panel,clearable=true)=>{
+  const dom=elements(mode),events=[],readonly=shallowRef(false),model=shallowRef('alpha');
+  createApp({render:()=>h(SearchInput,{label:'Search',name:'query',readonly:readonly.value,clearable,modelValue:model.value,clearLabel:'Clear','onUpdate:modelValue':v=>{events.push(['change',v]);model.value=v},onClear:()=>events.push(['clear']),onSearch:v=>events.push(['search',v])},panel?{dropdown:()=>h('button',{type:'button'},'Result')}:{})}).mount(dom.host);
+  dom.form.addEventListener('submit',event=>event.preventDefault());
+  await nextTick();window.api={readonly,read:observe(dom,()=>model.value,events),update:async value=>{model.value=value;await nextTick()}};
 };
 document.body.dataset.ready='true';
 </script></body></html>

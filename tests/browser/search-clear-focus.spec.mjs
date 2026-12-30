@@ -40,3 +40,24 @@ for(const mode of ['document','open','closed']){
     expect(await read(page)).toMatchObject({focus:'input',open,events:[]});
   });
 }
+
+for (const panel of [false, true]) for (const clearable of [false, true]) {
+  test(`Readonly SearchInput ignores Enter until unlocked, panel=${panel}, clearable=${clearable}`, async ({ page }) => {
+    await page.goto('/tests/browser/search-clear-focus.html');
+    await page.evaluate(args => window.mountSearch('document', ...args), [panel, clearable]);
+    await page.keyboard.press('Tab');
+    await page.keyboard.press('Tab');
+    expect(await read(page)).toMatchObject({ focus: 'input', open: panel, clearPresent: clearable });
+    await page.evaluate(() => { window.api.readonly.value = true });
+    await expect(page.locator('input')).not.toBeEditable();
+    await page.keyboard.press('Enter');
+    await page.keyboard.press('Escape');
+    await page.keyboard.press('z');
+    expect(await read(page)).toMatchObject({
+      focus: 'input', inputSame: true, visible: 'alpha', payload: 'alpha', open: false, clearPresent: false, events: [],
+    });
+    await page.evaluate(() => { window.api.readonly.value = false });
+    await page.keyboard.press('Enter');
+    expect(await read(page)).toMatchObject({ focus: 'input', payload: 'alpha', events: [['search', 'alpha']] });
+  });
+}
