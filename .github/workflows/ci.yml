@@ -250,6 +250,7 @@ jobs:
             test-results/nav-menu-terminal-tab-*/**
             test-results/select-close-transition-*/**
             test-results/tag-fieldset-*/**
+            test-results/tour-accessibility-*/**
           if-no-files-found: ignore
           retention-days: 7
       - name: Retain date field parity evidence

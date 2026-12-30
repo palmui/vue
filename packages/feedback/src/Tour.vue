@@ -1,5 +1,5 @@
 <script setup lang="ts">
-import { computed, nextTick, onScopeDispose, shallowRef, useTemplateRef, watch } from 'vue'
+import { computed, nextTick, onScopeDispose, shallowRef, useId, useTemplateRef, watch } from 'vue'
 import { tourIndex, observeTourPlacement, tourLabels, type TourLabels, type TourPlacement } from '@palmui/feedback'
 import { IconX } from '@tabler/icons-vue'
 import { Button } from '@palmui/vue-primitives'
@@ -21,6 +21,7 @@ const copy = computed(() => ({ ...tourLabels, ...labels }))
 const index = computed(() => tourIndex(step.value, steps.length))
 const current = computed(() => steps[index.value])
 const visible = computed({ get: () => open.value && !!current.value, set: value => { open.value = value } })
+const descriptionId = `palm-ui-tour-${useId()}-description`
 const panel = useTemplateRef<HTMLElement>('card')
 const placement = shallowRef<TourPlacement>()
 const position = computed(() => placement.value)
@@ -74,15 +75,16 @@ function next(): void {
 }
 function skip(): void { void dismiss('skip') }
 function handleKeys(event: KeyboardEvent): void {
-  if (event.defaultPrevented || event.isComposing || event.shiftKey || event.altKey || event.ctrlKey || event.metaKey
-    || event.target instanceof Element && event.target.closest('input, textarea, select, [contenteditable]')) return
+  if (event.defaultPrevented || event.isComposing || event.shiftKey || event.altKey || event.ctrlKey || event.metaKey) return
+  const target = event.target
+  if (target instanceof Element && (target.closest('input, textarea, select') || target.closest<HTMLElement>('[contenteditable]')?.isContentEditable)) return
   if (event.key === 'ArrowLeft') { event.preventDefault(); back() }
   if (event.key === 'ArrowRight') { event.preventDefault(); next() }
 }
 </script>
 
 <template>
-  <Dialog v-if="current" v-model="visible" :title="current.title" class="palm-ui-tour" :close-on-backdrop="false" :lock-scroll="false"
+  <Dialog v-if="current" v-model="visible" :title="current.title" :aria-describedby="current.description ? descriptionId : undefined" class="palm-ui-tour" :close-on-backdrop="false" :lock-scroll="false"
     initial-focus=".palm-ui-tour__next" @close="$event.reason === 'escape' && emit('skip')">
     <template #header><span hidden /></template>
     <div v-if="spotlight" class="palm-ui-tour__spotlight" :style="spotlight" aria-hidden="true" />
@@ -93,7 +95,7 @@ function handleKeys(event: KeyboardEvent): void {
         <h2 aria-live="polite">{{ current.title }}</h2>
         <button type="button" class="palm-ui-dialog__close" :aria-label="copy.close" @click="skip"><IconX :size="18" aria-hidden="true" /></button>
       </header>
-      <p v-if="current.description">{{ current.description }}</p>
+      <p v-if="current.description" :id="descriptionId">{{ current.description }}</p>
       <slot :step="current" :index="index" />
       <Progress v-if="progress === 'bar'" :value="index + 1" :max="steps.length" :label="copy.progress" size="sm" />
       <span v-else-if="progress === 'dots'" class="palm-ui-tour__dots" :aria-label="`${index + 1} / ${steps.length}`">

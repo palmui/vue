@@ -8,7 +8,7 @@ export default defineConfig({
     '**/audit-shadow.spec.mjs', '**/checklist-focus.spec.mjs', '**/cookie-consent-reactivity.spec.mjs',
     '**/field-input-contract.spec.mjs', '**/media-video.spec.mjs', '**/menu-lifecycle.spec.mjs',
     '**/nav-menu-terminal-tab.spec.mjs', '**/select-close-transition.spec.mjs',
-    '**/selection-teleport.spec.mjs', '**/tag-fieldset.spec.mjs', '**/timeline-hydration.spec.mjs',
+    '**/selection-teleport.spec.mjs', '**/tag-fieldset.spec.mjs', '**/timeline-hydration.spec.mjs', '**/tour-accessibility.spec.mjs',
   ],
   timeout: 30000,
   use: {

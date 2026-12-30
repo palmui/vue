@@ -1,0 +1,71 @@
+<!doctype html>
+<html lang="en" data-palm-theme="paper">
+<meta charset="utf-8">
+<title>Tour accessibility and arrow keys</title>
+<body><main></main><script type="module">
+import '@palmui/tokens/palm.css'
+import '@palmui/styles/index.css'
+import '@palmui/modal/styles.css'
+import '@palmui/feedback/styles.css'
+import { createApp, h, nextTick, shallowRef } from 'vue'
+import { Tour } from '@palmui/vue-feedback'
+
+const query = new URLSearchParams(location.search)
+const kind = query.get('editor')
+const progress = query.get('progress') ?? 'fraction'
+const original = [
+  { id: 'alpha', title: 'Alpha', description: 'First guidance' },
+  { id: 'beta', title: 'Beta', description: 'Second guidance' },
+  { id: 'gamma', title: 'Gamma', description: 'Third guidance' },
+]
+const steps = shallowRef(original)
+const step = shallowRef(kind ? 1 : 0)
+const visible = shallowRef(false)
+const updates = [], tracedKeys = []
+const editorAttributes = { id: 'editor', 'aria-label': 'Custom content' }
+function renderContent() {
+  if (kind === 'input' || kind === 'textarea') return h(kind, { ...editorAttributes, value: 'abcdefg' })
+  if (kind === 'select') return h('select', editorAttributes, [h('option', 'One'), h('option', 'Two')])
+  const contenteditable = { plain: undefined, noneditable: 'false', editable: 'true', 'plain-text': 'plaintext-only' }[kind]
+  return h('div', { ...editorAttributes, tabindex: 0, contenteditable }, 'abcdefg')
+}
+createApp({
+  render: () => [
+    h('button', { onClick: () => { visible.value = true } }, 'Start'),
+    h(Tour, {
+      steps: steps.value, progress, step: step.value, modelValue: visible.value,
+      'onUpdate:modelValue': open => { visible.value = open },
+      'onUpdate:step': value => { updates.push(value); step.value = value },
+      labels: { next: 'Next', finish: 'Finish', back: 'Back', skip: 'Skip', close: 'Close' },
+    }, kind ? { default: renderContent } : {}),
+  ],
+}).mount(document.querySelector('main'))
+
+document.addEventListener('keydown', event => {
+  if (event.target.closest('#editor') && event.key.startsWith('Arrow')) {
+    tracedKeys.push({ key: event.key, trusted: event.isTrusted, stopped: event.defaultPrevented, shift: event.shiftKey })
+  }
+})
+window.tourAudit = {
+  async editStep(state) {
+    const [a, b, c] = original
+    steps.value = state === 'restore' ? original : [a, {
+      id: b.id, title: 'Revised beta',
+      ...(state === 'rewrite' ? { description: 'Updated guidance' } : state === 'empty' ? { description: '' } : {}),
+    }, c]
+    await nextTick()
+  },
+  prepareCaret() {
+    const field = document.getElementById('editor')
+    if (field.matches('input, textarea')) field.setSelectionRange(4, 4)
+    if (field.isContentEditable) getSelection().collapse(field.firstChild, 4)
+    return field.isContentEditable
+  },
+  read() {
+    const editor = document.getElementById('editor')
+    const caret = editor?.matches('input, textarea') ? editor.selectionStart : editor?.isContentEditable ? getSelection().focusOffset : null
+    return { step: step.value, open: visible.value, updates, tracedKeys, caret }
+  },
+}
+document.body.dataset.ready = 'true'
+</script></body></html>
