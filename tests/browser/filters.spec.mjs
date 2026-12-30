@@ -155,3 +155,77 @@ for (const [label, field] of [['Budget', 'budget'], ['Views', 'views']]) {
   });
  }
 }
+
+for (const from of ['popover', 'sheet']) {
+ for (const complete of [false, true]) {
+  test(`Vue date filter keeps a ${complete ? 'complete' : 'partial'} range when switching from ${from}`, async ({page}) => {
+   const mobile = {width:480, height:950};
+   const desktop = {width:1200, height:950};
+   await page.setViewportSize(from === 'popover' ? desktop : mobile);
+   await page.clock.setFixedTime(new Date('2026-12-14T12:00:00Z'));
+   await page.evaluate(() => { api.setMode('apply'); api.setResponsive(true); });
+   const popover = page.locator('.palm-ui-data-filters__popup');
+   const sheet = page.locator('.palm-ui-data-filters__sheet');
+   const previous = from === 'popover' ? popover : sheet;
+   const next = from === 'popover' ? sheet : popover;
+   const day = (surface, label) => surface.getByRole('button', {name:label, exact:true});
+   const selected = (surface, date) => surface.getByRole('gridcell', {selected:true}).filter({hasText:new RegExp(`^${date}$`)});
+   const apply = surface => surface.getByRole('button', {name:'Apply', exact:true});
+   const unchanged = {model:{combinator:'and', rules:[]}, events:[], proposals:[]};
+   await page.getByRole('button', {name:'Add', exact:true}).click();
+   await previous.getByRole('button', {name:'Date', exact:true}).click();
+   await day(previous, 'Saturday, December 12, 2026').click();
+   await expect(selected(previous, 12)).toBeVisible();
+   await expect(apply(previous)).toBeDisabled();
+   if (complete) {
+    await day(previous, 'Friday, December 18, 2026').click();
+    await expect(apply(previous)).toBeEnabled();
+   }
+   expect(await read(page)).toEqual(unchanged);
+
+   await page.setViewportSize(from === 'popover' ? mobile : desktop);
+   await expect(previous).toHaveCount(0);
+   await expect(next).toBeVisible();
+   await expect(selected(next, 12)).toBeVisible();
+   expect(await read(page)).toEqual(unchanged);
+   if (!complete) {
+    await expect(apply(next)).toBeDisabled();
+    await day(next, 'Friday, December 18, 2026').click();
+   }
+   await expect(selected(next, 18)).toBeVisible();
+   await expect(apply(next)).toBeEnabled();
+   expect(await read(page)).toEqual(unchanged);
+   await apply(next).click();
+   await expect(next).not.toBeVisible();
+   const {model, events, proposals} = await read(page);
+   expect(model.rules).toEqual([{id:expect.any(String), kind:'rule', field:'date', operator:'between', value:['2026-12-12', '2026-12-18']}]);
+   expect(events).toEqual([model]);
+   expect(proposals).toEqual([model]);
+  });
+ }
+}
+
+test('Cancel discards a partial Vue date range after a responsive surface change', async ({page}) => {
+ await page.setViewportSize({width:480, height:950});
+ await page.clock.setFixedTime(new Date('2026-12-14T12:00:00Z'));
+ await page.evaluate(() => { api.setMode('apply'); api.setResponsive(true); });
+ const add = page.getByRole('button', {name:'Add', exact:true});
+ const sheet = page.locator('.palm-ui-data-filters__sheet');
+ const popup = page.locator('.palm-ui-data-filters__popup');
+ const unchanged = {model:{combinator:'and', rules:[]}, events:[], proposals:[]};
+ await add.click();
+ await sheet.getByRole('button', {name:'Date', exact:true}).click();
+ await sheet.getByRole('button', {name:'Saturday, December 12, 2026', exact:true}).click();
+ await page.setViewportSize({width:1200, height:950});
+ await expect(popup.getByRole('gridcell', {selected:true}).filter({hasText:/^12$/})).toBeVisible();
+ await popup.getByRole('button', {name:'Cancel', exact:true}).click();
+ await expect(popup).toHaveCount(0);
+ expect(await read(page)).toEqual(unchanged);
+
+ await add.click();
+ await popup.getByRole('button', {name:'Date', exact:true}).click();
+ await expect(popup.getByRole('gridcell', {selected:true})).toHaveCount(0);
+ await popup.getByRole('button', {name:'Friday, December 18, 2026', exact:true}).click();
+ await expect(popup.getByRole('button', {name:'Apply', exact:true})).toBeDisabled();
+ expect(await read(page)).toEqual(unchanged);
+});

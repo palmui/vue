@@ -10,11 +10,11 @@ import type { FieldSize } from '@palmui/vue-forms'
 import type { DataFiltersLabels, FilterField, FilterRule, FilterValue, FilterValueSlot } from './types.js'
 import { filterOperatorHasValue } from '@palmui/filters'
 
-const { rule, field, labels, size, locale, disabled, revision } = defineProps<{
+const { rule, field, labels, size, locale, disabled, revision, dateSelection } = defineProps<{
   rule: FilterRule; field: FilterField; labels: DataFiltersLabels;
-  size: FieldSize; locale: string; disabled: boolean; revision: number;
+  size: FieldSize; locale: string; disabled: boolean; revision: number; dateSelection: FilterCalendarSelection;
 }>()
-const emit = defineEmits<{ update: [rule: FilterRule, revision: number]; cancel: [] }>()
+const emit = defineEmits<{ update: [rule: FilterRule, revision: number]; 'date-selection': [value: FilterCalendarSelection, revision: number]; cancel: [] }>()
 const editorRevision = revision
 const slots = defineSlots<{ value?(props: FilterValueSlot): unknown }>()
 const hasValue = computed(() => filterOperatorHasValue(rule.operator))
@@ -41,8 +41,6 @@ watch(() => rule, (next, previous) => {
 watch(() => field.type === 'currency' ? [field.type, field.currency, locale] : [field.type], () => {
   invalidNumericParts.value = []
 })
-const datePart = (index: number) => { const value = readPart(index); return typeof value === 'string' ? value : null }
-const dateSelection = computed<FilterCalendarSelection>(() => between.value ? [datePart(0), datePart(1)] : datePart(0))
 
 function setValue(value: FilterValue) { if (!disabled) emit('update', { ...rule, value }, editorRevision) }
 function readPart(index: number) { return between.value ? parts.value[index] : rule.value }
@@ -67,12 +65,6 @@ function readNumericValidity(index: number, event: Event) {
 function preventIncompleteSubmit(event: KeyboardEvent) {
   // Guard before NumberInput can commit its previous complete value on Enter.
   if (hasInvalidNumericDraft.value && !event.isComposing) event.preventDefault()
-}
-function setDateSelection(value: FilterCalendarSelection) {
-  if (!between.value) { setValue(typeof value === 'string' ? value : null); return }
-  const [start, end] = typeof value === 'string' || value === null ? [null, null] : value
-  parts.value = [start, end]
-  setValue(start && end ? [start, end] : null)
 }
 function cancelFromCalendar(event: KeyboardEvent) {
   if (event.defaultPrevented || event.isComposing || !(event.target instanceof Element) ||
@@ -101,7 +93,7 @@ defineExpose({ hasInvalidNumericDraft })
         :placeholder="labels.value" :aria-label="labels.value" :size="size" :disabled="disabled" @update:model-value="setValue" />
       <div v-else-if="field.type === 'date'" class="palm-ui-data-filters__calendar" @keydown.esc.capture="cancelFromCalendar">
         <FilterCalendar :key="rule.id" :mode="between ? 'range' : 'single'" :value="dateSelection" :size="size"
-          :locale="locale" :disabled="disabled" @change="setDateSelection" />
+          :locale="locale" :disabled="disabled" @change="emit('date-selection', $event, editorRevision)" />
       </div>
       <div v-else v-for="(label, index) in valueControls" :key="index" class="palm-ui-data-filters__numeric"
         @input="readNumericValidity(index, $event)" @compositionstart="readNumericValidity(index, $event)"

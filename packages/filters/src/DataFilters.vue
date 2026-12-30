@@ -12,6 +12,7 @@ import FilterRuleEditor from './data-filters/FilterRuleEditor.vue'
 import FilterSurface from './data-filters/FilterSurface.vue'
 import { defaultFilterLabels, defaultFilterOperatorLabels } from '@palmui/filters'
 import { emptyFilter, filterOperators, serializeFilter, filterRuleCount, createFilterPresentation, filterLocale, createFilterEditorState, reduceFilterEditor, filterEditorValid, filterEditorInstantChoice, filterEditorChanged, equalFilterExpressions, type FilterEditorAction, type FilterEditorMode, type FilterEditorConfig } from '@palmui/filters'
+import type { FilterCalendarSelection } from '@palmui/filters/calendar'
 import type { DataFiltersProps, FilterCombinator, FilterExpression, FilterField, FilterNode, FilterRule, FilterValueSlot, FilterView } from './data-filters/types.js'
 
 defineOptions({ inheritAttrs: false })
@@ -32,6 +33,8 @@ const ruleEditor = useTemplateRef<InstanceType<typeof FilterRuleEditor>>('ruleEd
 const popupId = `palm-ui-data-filters-${useId()}`
 const actionOpener = shallowRef<HTMLElement | null>(null)
 const editor = shallowRef(createFilterEditorState(model.value))
+// The popover and sheet share the draft for the current editing revision.
+const dateDraft = shallowRef<FilterCalendarSelection>()
 const editorConfig = (): FilterEditorConfig => ({
   fields: fields.value, variant: props.variant, applyMode: props.applyMode,
   allowOr: props.allowOr, allowGroups: props.allowGroups, disabled: props.disabled, customValue: Boolean(slots.value),
@@ -50,6 +53,13 @@ const visibleChips = computed(() => {
   return limit > 0 ? model.value.rules.slice(0, limit) : model.value.rules
 })
 const field = computed(() => editing.value ? fields.value.get(editing.value.field) : undefined)
+const dateSelection = computed<FilterCalendarSelection>(() => {
+  if (dateDraft.value !== undefined) return dateDraft.value
+  const { operator, value } = editing.value ?? {}
+  if (operator !== 'between') return typeof value === 'string' ? value : null
+  const [start, end] = Array.isArray(value) ? value : []
+  return [typeof start === 'string' ? start : null, typeof end === 'string' ? end : null]
+})
 const surfaceTitle = computed(() => {
   if (mode.value === 'views') return labels.value.views
   if (step.value === 'field') return createGroup.value ? labels.value.addGroup : labels.value.chooseField
@@ -142,6 +152,14 @@ function updateValue(rule: FilterRule, revision: number, immediateChoice = false
 }
 function updateChoice(rule: FilterRule, revision: number) { updateValue(rule, revision, true) }
 function updateEditing(rule: FilterRule, revision: number) { updateValue(rule, revision) }
+function updateDateSelection(selection: FilterCalendarSelection, revision: number) {
+  const rule = editing.value
+  if (!rule || field.value?.type !== 'date' || editor.value.revision !== revision || props.disabled) return
+  dateDraft.value = selection
+  const value = typeof selection === 'string' || selection === null ? selection
+    : selection[0] && selection[1] ? [selection[0], selection[1]] : null
+  updateValue({ ...rule, value }, revision)
+}
 function commitRule() { if (valid.value) dispatch({ type: 'commitRule' }) }
 function back() { dispatch({ type: 'back' }) }
 function startGroup() { startField(undefined, true) }
@@ -174,6 +192,7 @@ function submitRule(event: KeyboardEvent) {
 
 watch(() => [props.variant, props.applyMode, props.responsive], () => { open.value = false })
 watch(() => props.disabled, disabled => { if (disabled) open.value = false })
+watch(() => editor.value.revision, () => { dateDraft.value = undefined }, { flush: 'sync' })
 watch(model, next => dispatch({ type: 'externalModel', model: next }, false), { flush: 'sync' })
 </script>
 
@@ -247,7 +266,8 @@ watch(model, next => dispatch({ type: 'externalModel', model: next }, false), { 
           :labels="labels" :size="size" :locale="locale" :disabled="disabled"
           :activate-selected="instantChoiceChip" @update="updateChoice" />
         <FilterRuleEditor v-else ref="ruleEditor" :key="editor.revision" :revision="editor.revision" :rule="editing" :field="field" :labels="labels" :size="size"
-          :locale="locale" :disabled="disabled" @update="updateEditing" @cancel="surface?.close()">
+          :locale="locale" :disabled="disabled" :date-selection="dateSelection"
+          @update="updateEditing" @date-selection="updateDateSelection" @cancel="surface?.close()">
           <template v-if="slots.value" #value="scope"><slot name="value" v-bind="scope" /></template>
         </FilterRuleEditor>
         <p v-if="!valid && !ruleEditor?.hasInvalidNumericDraft && editing.value !== null && !facetOptionsField && (editing.operator !== 'between' || slots.value)"
