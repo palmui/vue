@@ -136,7 +136,7 @@ jobs:
       - uses: actions/checkout@11bd71901bbe5b1630ceea73d27597364c9af683
         with:
           repository: palmui/media
-          ref: 0f2455875d4263e45bfeb97ee7ccfb7ee2991697
+          ref: 84a8bbcac61f9583c50d72d2dd2fd053596d4421
           path: .dependencies/media
           persist-credentials: false
       - uses: actions/checkout@11bd71901bbe5b1630ceea73d27597364c9af683

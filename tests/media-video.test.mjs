@@ -16,9 +16,11 @@ test('video adapters are exported directly and through the aggregate without a D
   assert.match(html,/1:02/)
   assert.match(html,/https:\/\/i\.ytimg\.com\/vi\/jNQXAC9IVRw\/hqdefault\.jpg/)
   assert.doesNotMatch(html,/<iframe\b|<video\b/)
-  const active = await render(VideoEmbed,{src:'/preview.mp4',active:true,mode:'plyr'})
-  assert.match(active,/data-loading/)
-  assert.doesNotMatch(active,/<iframe\b|<video\b|<script\b/)
+  for (const mode of ['enhanced','plyr']) {
+    const active = await render(VideoEmbed,{src:'/preview.mp4',active:true,mode})
+    assert.match(active,/data-loading/)
+    assert.doesNotMatch(active,/<iframe\b|<video\b|<script\b/)
+  }
   const invalid = await render(VideoEmbed,{src:'javascript:alert(1)'})
   assert.match(invalid,/Video unavailable/)
   assert.doesNotMatch(invalid,/<button\b/)

@@ -25,7 +25,7 @@ const items = [{ id: 'first', title: 'Preview', src: '/preview.mp4', duration: 1
 </script>
 
 <template>
-  <VideoEmbed v-model:active="active" src="/preview.mp4" mode="plyr" title="Preview" />
+  <VideoEmbed v-model:active="active" src="/preview.mp4" mode="enhanced" title="Preview" />
   <VideoPlaylist v-model="selected" :items="items" />
   <VideoCard title="Preview" src="/preview.mp4" variant="feature" playback="dialog" />
 </template>
@@ -35,13 +35,13 @@ const items = [{ id: 'first', title: 'Preview', src: '/preview.mp4', duration: 1
 
 | Component | Consumer contract |
 | --- | --- |
-| VideoEmbed | src, provider (youtube/vimeo/file), mode (native/plyr), title, showTitle, poster, duration, ratio, labels; v-model:active; play({provider, src}). |
+| VideoEmbed | src, provider (youtube/vimeo/file), mode (native/enhanced), title, showTitle, poster, duration, ratio, labels, v-model:active and play({provider, src}). |
 | VideoPlaylist | items, modelValue/defaultValue, title, layout and presentation options; update:modelValue(id). |
 | VideoCard | Card props, including title, src, variant, layout, playback; click(MouseEvent). |
 | ImageColorReveal | src, title, subtitle, label, position, aspectRatio, animate (true). |
 | ExpandingGallery | items with unique string id, title and optional description/image/imagePosition; modelValue/defaultValue, horizontal/vertical orientation, label, animate; update:modelValue(id). |
 
-Video providers and Plyr are loaded on activation, not during SSR; autoplay is subject to browser policy. The shared props and media types are exported. See the native package for source, selection and playback contracts.
+Video providers and the enhanced Video.js controls load on activation. Autoplay follows browser policy. Existing `mode="plyr"` props are accepted as an alias. See the native package for source, selection and playback contracts.
 
 ### Audio
 
