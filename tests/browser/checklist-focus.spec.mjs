@@ -25,6 +25,63 @@ const events = page => page.evaluate(() => window.api.events);
 const checkbox = page => page.getByRole('checkbox', { name: 'Profile' });
 
 for (const variant of ['card', 'inline']) {
+  for (const change of ['remove row', 'remove details', 'rename', 'complete']) {
+    test(`checklist ${variant} reconciles a manually expanded task after ${change}`, async ({ page }) => {
+      await mount(page, variant);
+      const before = page.getByRole('button', { name: 'Before' });
+      const profile = page.getByRole('button', { name: 'Profile', exact: true });
+      const team = page.getByRole('button', { name: 'Team', exact: true });
+      await reach(page, 2);
+      await expect(profile).toBeFocused();
+      await expect(profile).toHaveAttribute('aria-expanded', 'true');
+      await page.keyboard.press('ArrowDown');
+      await expect(team).toBeFocused();
+      await page.keyboard.press('Enter');
+      await expect(team).toHaveAttribute('aria-expanded', 'true');
+      await expect(profile).toHaveAttribute('aria-expanded', 'false');
+      await before.focus();
+
+      await page.evaluate(change => {
+        const { update, items: [a, b, c] } = window.api;
+        if (change === 'remove row') return update({ items: [a, c] });
+        if (change === 'remove details') return update({ items: [a, { id: b.id, title: b.title }, c] });
+        if (change === 'rename') return update({ items: [a, { ...b, title: 'New team' }, c] });
+        return update({ modelValue: ['b'] });
+      }, change);
+      if (change === 'rename') {
+        await expect(page.getByRole('button', { name: 'New team', exact: true })).toHaveAttribute('aria-expanded', 'true');
+      } else {
+        await expect(profile).toHaveAttribute('aria-expanded', 'true');
+        await expect(page.getByRole('button', { name: 'Edit profile' })).toBeVisible();
+        if (change.startsWith('remove')) await expect(team).toHaveCount(0);
+      }
+      await expect(before).toBeFocused();
+      await page.evaluate(() => window.api.update({ items: window.api.items, modelValue: [] }));
+      const retained = change === 'rename';
+      await expect(team).toHaveAttribute('aria-expanded', String(retained));
+      await expect(profile).toHaveAttribute('aria-expanded', String(!retained));
+      await expect(before).toBeFocused();
+      expect(await events(page)).toEqual([]);
+    });
+  }
+}
+
+test('checklist keeps an intentionally collapsed disclosure after an unrelated task edit', async ({ page }) => {
+  await mount(page);
+  const profile = page.getByRole('button', { name: 'Profile', exact: true });
+  await reach(page, 2);
+  await page.keyboard.press('Enter');
+  await expect(profile).toHaveAttribute('aria-expanded', 'false');
+  await page.evaluate(() => {
+    const { update, items: [a, , c] } = window.api;
+    return update({ items: [a, c] });
+  });
+  await expect(profile).toHaveAttribute('aria-expanded', 'false');
+  await expect(profile).toBeFocused();
+  expect(await events(page)).toEqual([]);
+});
+
+for (const variant of ['card', 'inline']) {
   for (const details of [true, false]) {
     test(`checklist ${variant}, details ${details} keeps temporary completion focus and recovers on permanent completion`, async ({ page }) => {
       await mount(page, variant);

@@ -1,0 +1,59 @@
+<!doctype html>
+<html lang="en" data-palm-theme="paper">
+<meta charset="utf-8">
+<title>Cookie consent accessibility and focus</title>
+<body><main></main><script type="module">
+import '@palmui/tokens/palm.css'
+import '@palmui/styles/index.css'
+import '@palmui/modal/styles.css'
+import '@palmui/feedback/styles.css'
+import { createApp, h, nextTick, shallowReactive } from 'vue'
+import { CookieConsent } from '@palmui/vue-feedback'
+
+const initialCategories = [
+  { id: 'necessary', label: 'Necessary', required: true, description: 'Remembers the session' },
+  { id: 'analytics', label: 'Analytics', description: 'Counts visits' },
+  { id: 'preferences', label: 'Preferences' },
+]
+const container = document.querySelector('main')
+const tree = new URLSearchParams(location.search).has('shadow') ? container.attachShadow({ mode: 'open' }) : container
+const host = tree.appendChild(document.createElement('div'))
+const states = ['one', 'two'].map(name => shallowReactive({
+  name, categories: initialCategories, settings: false, accepted: true, selection: null,
+  requests: [], choices: [], decisions: [],
+}))
+createApp({
+  render: () => states.map((state, index) => h('div', { id: state.name }, [h(CookieConsent, {
+    categories: state.categories, variant: index === 0 ? 'bar' : 'card', position: 'inline',
+    settings: state.settings, modelValue: state.selection,
+    labels: { title: `Cookie settings ${state.name}`, settings: 'Settings', close: 'Close settings', save: 'Save choices' },
+    'onUpdate:settings': open => { state.requests.push(open); if (state.accepted) state.settings = open },
+    'onUpdate:modelValue': selection => { state.choices.push(selection); state.selection = selection },
+    onDecide: selection => state.decisions.push(selection),
+  })])),
+}).mount(host)
+
+window.consentAudit = {
+  async update(name, patch) {
+    Object.assign(states.find(state => state.name === name), patch)
+    await nextTick()
+  },
+  async edit(name, action) {
+    const [necessary, analytics, preferences] = initialCategories
+    const categories = {
+      describe: [necessary, { ...analytics, label: 'Metrics', description: 'Measures visits' }, preferences],
+      omit: [necessary, { id: analytics.id, label: 'Metrics' }, preferences],
+      restore: [necessary, analytics, { ...preferences, description: 'Remembers preferences' }],
+      initial: initialCategories,
+      required: [necessary, { ...analytics, required: true }, preferences],
+      copy: initialCategories.map(category => ({ ...category })),
+    }
+    await this.update(name, { categories: categories[action] })
+  },
+  state(name) {
+    const { settings, selection, requests, choices, decisions } = states.find(state => state.name === name)
+    return { settings, selection, requests, choices, decisions }
+  },
+}
+document.body.dataset.ready = 'true'
+</script></body></html>

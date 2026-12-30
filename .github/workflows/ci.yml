@@ -232,8 +232,8 @@ jobs:
           npx playwright test --browser=webkit --workers=1 tests/browser/filters.spec.mjs --grep 'endpoint is incomplete|range when switching|Cancel discards a partial Vue date range'
       - name: Verify the Color Picker editor in WebKit
         run: npx playwright test --browser=webkit --workers=1 tests/browser/color-picker --grep-invert 'forced keyboard opacity'
-      - name: Verify Checklist and Poll focus and Route Progress timing in WebKit
-        run: npx playwright test --browser=webkit --workers=1 tests/browser/checklist-focus.spec.mjs tests/browser/poll-focus.spec.mjs tests/browser/route-deadlines.spec.mjs
+      - name: Verify Poll focus and Route Progress timing in WebKit
+        run: npx playwright test --browser=webkit --workers=1 tests/browser/poll-focus.spec.mjs tests/browser/route-deadlines.spec.mjs
       - name: Verify keyboard and Shadow DOM regressions in Firefox and WebKit
         run: npx playwright test --config playwright.shadow.config.mjs
       - name: Retain shadow regression traces
@@ -243,6 +243,8 @@ jobs:
           name: shadow-regression-failures
           path: |
             test-results/audit-shadow-*/**
+            test-results/checklist-focus-*/**
+            test-results/cookie-consent-reactivity-*/**
             test-results/field-input-contract-*/**
             test-results/media-video-*/**
             test-results/nav-menu-terminal-tab-*/**

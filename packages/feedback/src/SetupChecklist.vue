@@ -35,6 +35,11 @@ const total = computed(() => checklist.value.total)
 const count = computed(() => checklist.value.count)
 const firstIncomplete = computed(() => checklist.value.firstIncomplete)
 const activeTask = computed(() => requestedTask.value === undefined ? firstIncomplete.value : requestedTask.value)
+const hasDetails = (item: SetupChecklistItem) => Boolean(item.description || item.action || item.secondaryAction)
+const requestedHasDetails = computed(() => {
+  const task = requestedTask.value
+  return task != null && items.some(item => item.id === task && hasDetails(item))
+})
 
 function toggleTask(id: string) {
   requestedTask.value = activeTask.value === id ? null : id
@@ -63,9 +68,9 @@ function update(item: SetupChecklistItem, event: Event): void {
   })
 }
 
-watch(completeIds, (ids, previous) => {
+watch([completeIds, requestedHasDetails], ([ids, expandable], [previous]) => {
   const task = requestedTask.value
-  if (task && ids.has(task) && !previous.has(task)) requestedTask.value = undefined
+  if (task != null && (!expandable || (ids.has(task) && !previous.has(task)))) requestedTask.value = undefined
 })
 
 let previousFocus: { control: Element; row: Element } | undefined
@@ -132,7 +137,7 @@ watch(expanded, (open) => {
               <input type="checkbox" :aria-label="item.title" :checked="completeIds.has(item.id)" :disabled="item.done" @change="update(item, $event)" />
               <span aria-hidden="true"><IconCheck :size="14" /></span>
             </label>
-            <button v-if="item.description || item.action || item.secondaryAction" type="button" class="palm-ui-setup-checklist__trigger"
+            <button v-if="hasDetails(item)" type="button" class="palm-ui-setup-checklist__trigger"
               :aria-controls="`${listId}-task-${index}`" :aria-expanded="activeTask === item.id" @click="toggleTask(item.id)">
               <component :is="item.icon" v-if="item.icon" :size="16" aria-hidden="true" />
               <span class="palm-ui-setup-checklist__title">{{ item.title }}</span>
@@ -145,7 +150,7 @@ watch(expanded, (open) => {
               <small v-if="item.optional" class="palm-ui-setup-checklist__optional">{{ copy.optional }}</small>
             </div>
           </div>
-          <div v-if="item.description || item.action || item.secondaryAction" :id="`${listId}-task-${index}`"
+          <div v-if="hasDetails(item)" :id="`${listId}-task-${index}`"
             class="palm-ui-setup-checklist__details" :inert="activeTask !== item.id" :aria-hidden="activeTask !== item.id || undefined">
             <div class="palm-ui-setup-checklist__clip">
               <div class="palm-ui-setup-checklist__body">
