@@ -34,7 +34,7 @@ export function useActiveIndicator(
         lastButton = target
         visible.value = !!button
         const previous = position.value
-        if (!previous || Object.keys(next).some(key => Math.abs(next[key as keyof IndicatorRect] - previous[key as keyof IndicatorRect]) > .1)) position.value = next
+        if (!previous || Object.keys(next).some(key => next[key as keyof IndicatorRect] !== previous[key as keyof IndicatorRect])) position.value = next
       }
       const schedule = () => { if (frame === undefined) frame = view.requestAnimationFrame(update) }
       update()
