@@ -53,8 +53,9 @@ test('virtual select exposes only mounted active descendants and updated filtere
   await search.press('Escape');
   await expect(trigger).not.toHaveAttribute('aria-activedescendant');
   await expect(trigger).toBeFocused();
+  // The leaving listbox is hidden from assistive technology before its rows are removed.
   await expect(list).toHaveCount(0);
-  expect(await current.evaluate(el=>el.isConnected)).toBe(false);
+  await expect.poll(()=>current.evaluate(el=>el.isConnected)).toBe(false);
  }finally{await current.dispose();}
  }finally{await original.dispose();}
 });
@@ -198,7 +199,7 @@ test('Vue select removes fixed virtual row heights when virtualization is disabl
  await expect(first).toHaveAttribute('aria-posinset','2');
  await page.keyboard.press('Escape');
  await expect(list).toHaveCount(0);
- expect(await original.evaluate(node=>node.isConnected)).toBe(false);
+ await expect.poll(()=>original.evaluate(node=>node.isConnected)).toBe(false);
  }finally{await original.dispose();}
 });
 
