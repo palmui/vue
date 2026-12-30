@@ -28,6 +28,7 @@ const locale = computed(() => filterLocale(props.locale))
 const fields = computed(() => new Map(props.fields.map(field => [field.id, field])))
 const trigger = useTemplateRef<InstanceType<typeof Button>>('trigger')
 const surface = useTemplateRef<InstanceType<typeof FilterSurface>>('surface')
+const ruleEditor = useTemplateRef<InstanceType<typeof FilterRuleEditor>>('ruleEditor')
 const popupId = `palm-ui-data-filters-${useId()}`
 const actionOpener = shallowRef<HTMLElement | null>(null)
 const editor = shallowRef(createFilterEditorState(model.value))
@@ -57,7 +58,7 @@ const surfaceTitle = computed(() => {
   return labels.value.advanced
 })
 const triggerExpanded = computed(() => open.value && actionOpener.value === trigger.value?.button)
-const valid = computed(() => filterEditorValid(editor.value, editorConfig()))
+const valid = computed(() => !ruleEditor.value?.hasInvalidNumericDraft && filterEditorValid(editor.value, editorConfig()))
 const facetOptionsField = computed(() => {
   const item = field.value
   const operator = editing.value?.operator
@@ -141,7 +142,7 @@ function updateValue(rule: FilterRule, revision: number, immediateChoice = false
 }
 function updateChoice(rule: FilterRule, revision: number) { updateValue(rule, revision, true) }
 function updateEditing(rule: FilterRule, revision: number) { updateValue(rule, revision) }
-function commitRule() { dispatch({ type: 'commitRule' }) }
+function commitRule() { if (valid.value) dispatch({ type: 'commitRule' }) }
 function back() { dispatch({ type: 'back' }) }
 function startGroup() { startField(undefined, true) }
 function toggleCombinator(event: MouseEvent) {
@@ -245,11 +246,11 @@ watch(model, next => dispatch({ type: 'externalModel', model: next }, false), { 
         <FilterFacetOptions v-if="facetOptionsField" :key="editor.revision" :revision="editor.revision" :rule="editing" :field="facetOptionsField"
           :labels="labels" :size="size" :locale="locale" :disabled="disabled"
           :activate-selected="instantChoiceChip" @update="updateChoice" />
-        <FilterRuleEditor v-else :key="editor.revision" :revision="editor.revision" :rule="editing" :field="field" :labels="labels" :size="size"
+        <FilterRuleEditor v-else ref="ruleEditor" :key="editor.revision" :revision="editor.revision" :rule="editing" :field="field" :labels="labels" :size="size"
           :locale="locale" :disabled="disabled" @update="updateEditing" @cancel="surface?.close()">
           <template v-if="slots.value" #value="scope"><slot name="value" v-bind="scope" /></template>
         </FilterRuleEditor>
-        <p v-if="!valid && editing.value !== null && !facetOptionsField && (editing.operator !== 'between' || slots.value)"
+        <p v-if="!valid && !ruleEditor?.hasInvalidNumericDraft && editing.value !== null && !facetOptionsField && (editing.operator !== 'between' || slots.value)"
           class="palm-ui-data-filters__muted" role="status">{{ labels.invalid }}</p>
       </div>
       <p v-else-if="step === 'review'" class="palm-ui-data-filters__muted" tabindex="-1" data-filter-step>{{ labels.pendingChanges }}</p>

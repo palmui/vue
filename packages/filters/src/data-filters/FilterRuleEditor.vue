@@ -27,6 +27,8 @@ const selectValue = computed<ModelValue>(() => {
   return value && typeof value !== 'boolean' ? [...value] : null
 })
 const parts = shallowRef<readonly (string | number | null)[]>([])
+const invalidNumericParts = shallowRef<readonly boolean[]>([])
+const hasInvalidNumericDraft = computed(() => invalidNumericParts.value.some(Boolean))
 const invalidRange = computed(() => {
   const [lower, upper] = parts.value
   return between.value && typeof lower === 'number' && typeof upper === 'number' && lower > upper
@@ -36,6 +38,9 @@ watch(() => rule, (next, previous) => {
   if (Array.isArray(next.value)) parts.value = next.value
   else if (next.id !== previous?.id || next.operator !== previous?.operator) parts.value = []
 }, { immediate: true })
+watch(() => field.type === 'currency' ? [field.type, field.currency, locale] : [field.type], () => {
+  invalidNumericParts.value = []
+})
 const datePart = (index: number) => { const value = readPart(index); return typeof value === 'string' ? value : null }
 const dateSelection = computed<FilterCalendarSelection>(() => between.value ? [datePart(0), datePart(1)] : datePart(0))
 
@@ -50,6 +55,19 @@ function setPart(index: number, value: string | number | null) {
   setValue(lower != null && upper != null ? [lower, upper] : null)
 }
 function numberPart(index: number) { const value = readPart(index); return typeof value === 'number' ? value : null }
+function readNumericValidity(index: number, event: Event) {
+  if (!(event.target instanceof HTMLInputElement)) return
+  const invalid = event.type === 'compositionstart' ||
+    (event instanceof InputEvent && event.isComposing) || !event.target.validity.valid
+  if (invalid === Boolean(invalidNumericParts.value[index])) return
+  const next = [...invalidNumericParts.value]
+  next[index] = invalid
+  invalidNumericParts.value = next
+}
+function preventIncompleteSubmit(event: KeyboardEvent) {
+  // Guard before NumberInput can commit its previous complete value on Enter.
+  if (hasInvalidNumericDraft.value && !event.isComposing) event.preventDefault()
+}
 function setDateSelection(value: FilterCalendarSelection) {
   if (!between.value) { setValue(typeof value === 'string' ? value : null); return }
   const [start, end] = typeof value === 'string' || value === null ? [null, null] : value
@@ -64,6 +82,7 @@ function cancelFromCalendar(event: KeyboardEvent) {
   event.stopPropagation()
   emit('cancel')
 }
+defineExpose({ hasInvalidNumericDraft })
 </script>
 
 <template>
@@ -84,16 +103,22 @@ function cancelFromCalendar(event: KeyboardEvent) {
         <FilterCalendar :key="rule.id" :mode="between ? 'range' : 'single'" :value="dateSelection" :size="size"
           :locale="locale" :disabled="disabled" @change="setDateSelection" />
       </div>
-      <div v-else v-for="(label, index) in valueControls" :key="index" class="palm-ui-data-filters__numeric">
+      <div v-else v-for="(label, index) in valueControls" :key="index" class="palm-ui-data-filters__numeric"
+        @input="readNumericValidity(index, $event)" @compositionstart="readNumericValidity(index, $event)"
+        @compositionend="readNumericValidity(index, $event)" @keydown.enter.capture="preventIncompleteSubmit">
         <span v-if="between">{{ label }}</span>
         <CurrencyInput v-if="field.type === 'currency'" :model-value="numberPart(index)" :currency="field.currency" :locale="locale"
-          :aria-label="label" :aria-describedby="invalidRange ? rangeErrorId : undefined" :aria-invalid="invalidRange || undefined"
+          :aria-label="label" :aria-describedby="invalidRange || invalidNumericParts[index] ? rangeErrorId : undefined"
+          :aria-invalid="invalidRange || invalidNumericParts[index] || undefined"
           placeholder="0" :size="size" :disabled="disabled" @update:model-value="setPart(index, $event)" />
         <NumberInput v-else :model-value="numberPart(index)" :aria-label="label" placeholder="0" :size="size" :disabled="disabled"
-          :aria-describedby="invalidRange ? rangeErrorId : undefined" :aria-invalid="invalidRange || undefined"
+          :aria-describedby="invalidRange || invalidNumericParts[index] ? rangeErrorId : undefined"
+          :aria-invalid="invalidRange || invalidNumericParts[index] || undefined"
           steppers="none" @update:model-value="setPart(index, $event ?? null)" />
       </div>
-      <p v-if="invalidRange" :id="rangeErrorId" class="palm-ui-data-filters__range-error" role="status">{{ labels.invalidRange ?? labels.invalid }}</p>
+      <p v-if="invalidRange || hasInvalidNumericDraft" :id="rangeErrorId" class="palm-ui-data-filters__range-error" role="status">
+        {{ hasInvalidNumericDraft ? labels.invalid : labels.invalidRange ?? labels.invalid }}
+      </p>
     </div>
   </div>
 </template>

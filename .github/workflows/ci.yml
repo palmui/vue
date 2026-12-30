@@ -226,6 +226,10 @@ jobs:
         run: npx playwright test --browser=webkit --workers=1 tests/browser/table-radio-menu.spec.mjs
       - name: Verify filter calendar years and radio focus in WebKit
         run: npx playwright test --browser=webkit --workers=1 tests/browser/filters.spec.mjs tests/browser/filters-option-check.spec.mjs --grep 'date chips keep|ordinary, accent'
+      - name: Verify incomplete numeric filters in Firefox and WebKit
+        run: |
+          npx playwright test --browser=firefox --workers=1 tests/browser/filters.spec.mjs --grep 'endpoint is incomplete'
+          npx playwright test --browser=webkit --workers=1 tests/browser/filters.spec.mjs --grep 'endpoint is incomplete'
       - name: Verify the Color Picker editor in WebKit
         run: npx playwright test --browser=webkit --workers=1 tests/browser/color-picker --grep-invert 'forced keyboard opacity'
       - name: Verify Checklist and Poll focus and Route Progress timing in WebKit

@@ -108,3 +108,50 @@ test('controlled rejection reconciles the transaction before another edit',async
  await expect(page.locator('.palm-ui-data-filters__chip-edit')).toHaveCount(2);
  await expect(page.locator('.palm-ui-data-filters__popup')).toHaveCount(0);
 });
+
+for (const [label, field] of [['Budget', 'budget'], ['Views', 'views']]) {
+ for (const [endpoint, activation, repaired] of [['Lower', 'Enter', '-5'], ['Upper', 'mouse', '25']]) {
+  test(`${label} suppresses ${activation} apply while the ${endpoint} endpoint is incomplete`, async ({page}) => {
+   await page.evaluate(() => api.setMode('apply'));
+   await page.getByRole('button', {name:'Add', exact:true}).click();
+   await page.getByRole('button', {name:label, exact:true}).click();
+   const popup = page.locator('.palm-ui-data-filters__popup');
+   const apply = popup.getByRole('button', {name:'Apply', exact:true});
+   const role = field === 'views' ? 'spinbutton' : 'textbox';
+   const lower = popup.getByRole(role, {name:'Lower', exact:true});
+   const upper = popup.getByRole(role, {name:'Upper', exact:true});
+   const input = endpoint === 'Lower' ? lower : upper;
+   await lower.fill('10');
+   await upper.fill('20');
+   await expect(apply).toBeEnabled();
+   await input.focus();
+   await page.keyboard.press('ControlOrMeta+a');
+   await page.keyboard.press('-');
+   await expect(input).toHaveValue('-');
+   const disabledWithDraft = await apply.isDisabled();
+   if (activation === 'Enter') await page.keyboard.press('Enter');
+   else {
+    const rect = await apply.boundingBox();
+    await page.mouse.click(rect.x + rect.width/2, rect.y + rect.height/2);
+   }
+   expect(await read(page)).toEqual({model:{combinator:'and', rules:[]}, events:[], proposals:[]});
+   expect(disabledWithDraft).toBe(true);
+   await expect(popup).toBeVisible();
+   await expect(apply).toBeDisabled();
+   await expect(input).toHaveAttribute('aria-invalid', 'true');
+   if (activation === 'Enter') await expect(input).toHaveValue('-');
+
+   await input.fill(repaired);
+   await expect(apply).toBeEnabled();
+   if (activation === 'Enter') await page.keyboard.press('Enter');
+   else await apply.click();
+   await expect(popup).toHaveCount(0);
+   const {model, events, proposals} = await read(page);
+   const value = endpoint === 'Lower' ? [-5, 20] : [10, 25];
+   expect(model.rules).toEqual([{id:expect.any(String), kind:'rule', field, operator:'between', value}]);
+   expect(proposals).toEqual([model]);
+   expect(events).toEqual([model]);
+   await expect(page.getByRole('button', {name:new RegExp(`^Edit ${label}`)})).toBeVisible();
+  });
+ }
+}
