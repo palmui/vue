@@ -10,11 +10,12 @@ const cases=[
   {scenario:'open',virtual:true,selected:null,handoff:'inside'},
   {scenario:'open',virtual:true,selected:3,handoff:'outer'},
   {scenario:'open',virtual:true,selected:3,handoff:'destroy'},
+  {scenario:'end',virtual:true,selected:3,handoff:'inside',resize:true},
   ...['none','inside','local','outer','close-reopen','destroy'].map(handoff=>({scenario:'end',virtual:true,selected:3,handoff})),
 ]
 for(const mode of ['document','open','closed']){
   for(const config of cases){
-    test('typeahead '+config.scenario+' respects '+config.handoff+' (selected='+config.selected+', virtual='+config.virtual+', '+mode+')',async({page})=>{
+    test('typeahead '+config.scenario+' respects '+config.handoff+(config.resize?' after resize':'')+' (selected='+config.selected+', virtual='+config.virtual+', '+mode+')',async({page})=>{
       const errors=[]
       page.on('pageerror',error=>errors.push(error.message))
       page.on('console',message=>{if(message.type()==='error')errors.push(message.text())})
@@ -26,6 +27,11 @@ for(const mode of ['document','open','closed']){
         if(config.scenario==='end'){
           await expect.poll(async()=>{const state=await read(page);return state.open&&state.focus==='Row 3'&&state.activeLabel==='Row 3'}).toBe(true)
           await page.evaluate(()=>window.typeaheadFocusAudit.arm())
+          if(config.resize){
+            await page.evaluate(()=>window.typeaheadFocusAudit.shrinkWindow())
+            await expect.poll(()=>page.evaluate(()=>window.typeaheadFocusAudit.resizeState()))
+              .toEqual({tailRemoved:true,sameFocus:true})
+          }
           await page.keyboard.press('End')
         }
         const {scenario,handoff,selected}=config

@@ -28,6 +28,7 @@ window.mountTypeaheadFocus=async config=>{
   // control when there is no selection (and hence no built-in Clear button).
   const custom=config.selected===null&&config.handoff==='inside'
   let calls=0,opens=0,closes=0,destroyed=false,previousRow,previousRows,oldWindowIntact=null,initialScroll=null
+  let previousTail
   const updates=[],changes=[]
   const trigger=()=>host.querySelector('button[role=combobox]')
   const inside=()=>host.querySelector(custom?'.audit-inside':'.clear-btn')
@@ -74,10 +75,20 @@ window.mountTypeaheadFocus=async config=>{
       previousRow=active()
       if(previousRow?.getAttribute('role')!=='option'||previousRow.textContent.trim()!=='Row 3')
         throw Error('Expected initial selected option to own focus')
-      previousRows=[...host.querySelectorAll('[data-option-index]')]
-      initialScroll=host.querySelector('[role=listbox]').scrollTop
+      // Popup measurement can retire rows after the initial focus settles.
+      // Compare the window at keydown, before Select handles End, with the window at blur.
+      previousRow.addEventListener('keydown',()=>{
+        previousRows=[...host.querySelectorAll('[data-option-index]')]
+        initialScroll=host.querySelector('[role=listbox]').scrollTop
+      },{capture:true,once:true})
       if(config.handoff!=='none')previousRow.addEventListener('blur',transfer,{once:true})
     },
+    shrinkWindow(){
+      const list=host.querySelector('[role=listbox]')
+      previousTail=[...host.querySelectorAll('[data-option-index]')].at(-1)
+      list.style.maxHeight=Math.floor(list.clientHeight*0.7)+'px'
+    },
+    resizeState(){return {tailRemoved:!previousTail.isConnected,sameFocus:active()===previousRow}},
     read(){
       const element=active()
       const name=document.activeElement===outside?'outer':element===local?'local':
