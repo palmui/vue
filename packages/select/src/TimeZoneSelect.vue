@@ -4,7 +4,7 @@ import { IconCurrentLocation, IconTimezone } from '@tabler/icons-vue'
 import Select from './Select.vue'
 import type { ModelValue, SyncSearchFn } from './types.js'
 import type { TimeZoneSelectProps } from './location-select/types.js'
-import { availableTimeZones, canonicalTimeZone, timeZoneEntry, timeZoneEntries, timeZoneFilter, timeZoneGroups, timeZoneRow, type TimeZoneRow } from '@palmui/select'
+import { availableTimeZones, canonicalTimeZone, normalizeLocationSearch, timeZoneEntry, timeZoneEntries, timeZoneFilter, timeZoneGroups, timeZoneRow, type TimeZoneRow } from '@palmui/select'
 
 const model = defineModel<string | null>()
 const {
@@ -35,27 +35,28 @@ const rows = computed(() => {
   const mapRow = (entry: NonNullable<ReturnType<typeof timeZoneEntry>>) => timeZoneRow(
     selectedEntry.value?.canonical === entry.canonical ? selectedEntry.value : entry, timestamp.value, showOffset || prefix === 'offset',
   )
+  const device: TimeZoneRow[] = []
   const suggested: TimeZoneRow[] = []
   const rest: TimeZoneRow[] = []
+  const local = localEntry.value
+  // Keep one option and one real zone ID even when the device zone is also suggested.
   for (const entry of entries.value) {
-    const list = suggestedIds.value.has(entry.canonical) ? suggested : rest
-    list.push(mapRow(entry))
+    const row = mapRow(entry)
+    if (entry.canonical === local?.canonical) device.push(row)
+    else if (suggestedIds.value.has(entry.canonical)) suggested.push(row)
+    else rest.push(row)
   }
-  return { suggested, rest }
+  if (local && !device.length && timeZones === undefined) device.push(mapRow(local))
+  return {
+    device: device.map(row => ({ ...row, local: true, keywords: row.keywords + ' ' + normalizeLocationSearch(labels.value.detected) })),
+    suggested, rest,
+  }
 })
-const device = computed(() => {
-  const entry = localEntry.value
-  if (!entry) return []
-  const preferred = entries.value.find(zone => zone.canonical === entry.canonical)
-  if (!preferred && timeZones !== undefined) return []
-  const row = timeZoneRow(preferred ?? entry, timestamp.value, showOffset)
-  return [{ ...row, value: '__device_time_zone__', local: true, label: labels.value.detected }]
-})
-const options = computed(() => [...device.value, ...rows.value.suggested, ...rows.value.rest])
+const options = computed(() => [...rows.value.device, ...rows.value.suggested, ...rows.value.rest])
 const groups = computed(() => {
   if (groupBy === 'none') return undefined
   return [
-    ...(device.value.length ? [{ label: labels.value.local, options: device.value }] : []),
+    ...(rows.value.device.length ? [{ label: labels.value.local, options: rows.value.device }] : []),
     ...(rows.value.suggested.length ? [{ label: labels.value.suggested, options: rows.value.suggested }] : []),
     ...timeZoneGroups(rows.value.rest, groupBy, locale),
   ]
@@ -66,14 +67,7 @@ const search: SyncSearchFn<TimeZoneRow> = (query, items) => {
   return items.filter(({ raw }) => matches(raw))
 }
 function update(value: ModelValue): void {
-  if (value === null) {
-    model.value = null
-  } else if (value === '__device_time_zone__') {
-    const row = device.value[0]
-    if (row) model.value = row.zone
-  } else if (typeof value === 'string') {
-    model.value = value
-  }
+  if (value === null || typeof value === 'string') model.value = value
 }
 
 function open(): void {
@@ -123,7 +117,7 @@ watch([isOpen, dateStamp, () => showTime], ([open, fixedDate, displayTime], _, o
       <span class="palm-ui-location-select__row palm-ui-location-select__zone">
         <IconCurrentLocation v-if="raw.local" :size="18" aria-hidden="true" />
         <span class="palm-ui-location-select__details">
-          <span class="palm-ui-location-select__name">{{ raw.local ? raw.label : raw.city }}</span>
+          <span class="palm-ui-location-select__name">{{ raw.local ? labels.detected : raw.city }}</span>
           <bdi class="palm-ui-location-select__name palm-ui-location-select__meta" :title="raw.zone">{{ raw.local ? raw.city : raw.zone }}</bdi>
         </span>
         <span v-if="showOffset || raw.time" class="palm-ui-location-select__details palm-ui-location-select__details--end">

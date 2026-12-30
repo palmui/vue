@@ -1,0 +1,22 @@
+<!doctype html>
+<html lang="en" data-palm-theme="midnight">
+<head><meta charset="utf-8"><title>Time zone selection</title></head>
+<body><form><main style="width: 390px"></main></form>
+<script type="module">
+import { createApp, h, ref } from 'vue'
+import { TimeZoneSelect } from '@palmui/vue-select'
+import '@palmui/tokens/palm.css'
+import '@palmui/styles/index.css'
+import '@palmui/select/styles.css'
+
+const params = new URLSearchParams(location.search)
+const model = ref('Europe/Paris')
+const updates = []
+const timeZones = ['Europe/Paris', 'Europe/London', 'Asia/Kathmandu']
+createApp({ render: () => h(TimeZoneSelect, {
+  label: 'Zone', name: 'zone', locale: params.get('locale'), groupBy: params.get('groupBy'),
+  timeZones, suggestedZones: ['Europe/London'], date: new Date('2026-07-01T12:00Z'),
+  modelValue: model.value, 'onUpdate:modelValue': value => { updates.push(value); model.value = value },
+}) }).mount('main')
+window.readZone = () => ({ updates, value: model.value, fields: new FormData(document.forms[0]).getAll('zone') })
+</script></body></html>

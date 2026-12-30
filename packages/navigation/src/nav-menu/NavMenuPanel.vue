@@ -16,6 +16,6 @@ defineSlots<{ item?(props: { item: NavMenuLink }): unknown; leading?(props: { it
         </template>
       </component>
     </section></div>
-    <aside v-if="item.panel?.featured" class="palm-ui-nav-featured"><slot name="featured" :item="item.panel.featured"><NavMenuEntry :item="item.panel.featured" @select="(link,event) => emit('select',link,event)" /></slot></aside>
+    <aside v-if="item.panel?.featured" class="palm-ui-nav-featured"><slot name="featured" :item="item.panel.featured"><NavMenuEntry :item="item.panel.featured" :active="item.panel.featured.value === activeValue" @select="(link,event) => emit('select',link,event)" /></slot></aside>
   </div>
 </template>

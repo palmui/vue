@@ -26,3 +26,18 @@ for(const action of ['keyboard','pointer']){
     await expect(page.getByRole('button',{name:'External action'})).toBeFocused()
   })
 }
+
+for (const mode of ['static', 'virtual']) for (const english of [false, true]) {
+  test(`TreeView localizes its clear action in ${mode} search, english=${english}`, async ({ page }) => {
+    await page.goto('/tests/browser/tree-focus.html?search&' + mode + (english ? '&english' : ''))
+    const search = page.getByLabel(english ? 'Search the tree' : 'Поиск по дереву', { exact: true })
+    await search.fill('no-such-node')
+    await expect(page.getByText(english ? 'No results' : 'Ничего не найдено')).toBeVisible()
+    const clear = page.getByRole('button', { name: english ? 'Clear search' : 'Очистить поиск', exact: true })
+    await clear.press('Space')
+    await expect(search).toHaveValue('')
+    await expect(search).toBeFocused()
+    await page.keyboard.press('ArrowDown')
+    await expect(page.getByRole('treeitem', { name: 'Node 0', exact: true })).toBeFocused()
+  })
+}

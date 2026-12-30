@@ -63,8 +63,7 @@ for (const dir of ['ltr', 'rtl']) {
       test(`Tabs keep the parent's ${handoff} focus on ${decision} in ${dir}`, async ({ page }) => {
         await page.goto('/tests/browser/tabs-external-selection.html')
         await page.evaluate(options => window.mountTabAudit(options), { dir, width: 288, handoff, decision })
-        await page.locator('#before').focus()
-        await page.keyboard.press('Tab')
+        await tab(page, 'Alpha').focus()
         await expect(tab(page, 'Alpha')).toBeFocused()
         await page.keyboard.press(dir === 'rtl' ? 'ArrowLeft' : 'ArrowRight')
         await expectSelection(page, label, value, ['1'])

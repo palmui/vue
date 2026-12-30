@@ -24,7 +24,7 @@ const page = ref(1);
 </template>
 ```
 
-For TreeView search, also import `@palmui/forms/styles.css`. For NavMenu popovers and the mobile Drawer, load `@palmui/popover/styles.css` and `@palmui/modal/styles.css` as applicable.
+For TreeView search, also import `@palmui/forms/styles.css`. Set `labels.search`, `labels.clearSearch` and `labels.noResults` to localize the search field, clear button and empty search result. For NavMenu popovers and the mobile Drawer, load `@palmui/popover/styles.css` and `@palmui/modal/styles.css` as applicable.
 
 For a navigation-only entry point, import `NavMenu` and `NavMenuPanel` from `@palmui/vue-navigation/nav-menu`. This avoids loading the TreeView search and form adapters; the root exports remain identical.
 

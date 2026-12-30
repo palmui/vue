@@ -6,12 +6,16 @@
 import '@palmui/tokens/palm.css'
 import '@palmui/styles/index.css'
 import '@palmui/navigation/styles.css'
+import '@palmui/forms/styles.css'
 import {createApp,h,nextTick} from 'vue'
 import {TreeView} from '@palmui/vue-navigation'
 const items=Array.from({length:100},(_,i)=>({id:String(i),label:'Node '+i}))
 const activated=[]
 const outside=document.querySelector('#outside')
-createApp({render:()=>h(TreeView,{items,label:'Focus tree',virtual:{height:240},onActivate:node=>{
+const params = new URLSearchParams(location.search)
+const labels = params.has('english') ? { search: 'Search the tree', clearSearch: 'Clear search', noResults: 'No results' } : undefined
+const virtual = params.has('static') ? undefined : { height: 240 }
+createApp({render:()=>h(TreeView,{items,label:'Focus tree',virtual,labels,searchable:params.has('search'),onActivate:node=>{
   activated.push(node.id)
   outside.focus()
 }})}).mount('#app')

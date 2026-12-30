@@ -54,7 +54,8 @@ export function useNavMenuInteraction(props: Readonly<NavMenuProps>, root: Reado
     publish(() => {
       cancel(); pendingFocus = undefined
       const owner = focusOwner(), value = open.value
-      open.value = null; hovered.value = null; lastClosed = Date.now()
+      if (value !== null) open.value = null
+      hovered.value = null; lastClosed = Date.now()
       // A synchronous update handler can transfer focus or unmount the menu.
       if (restoreFocus && ownsFocus(owner)) triggerFor(value)?.focus({ preventScroll: true })
     })
@@ -169,7 +170,39 @@ export function useNavMenuInteraction(props: Readonly<NavMenuProps>, root: Reado
   // Invalidate queued pointer intent on an authoritative state transition,
   // even when a sequence of transitions ends at its original value.
   watch([open, mobileOpen, isMobile], cancel, { flush: 'sync' })
-  watch(() => props.items, () => { cancel(); if (open.value && !openItem.value) close() })
+  // The same reactive array can lose an entry, a panel or an entire root.
+  watch(() => props.items, (_, __, onCleanup) => {
+    cancel()
+    const key = open.value
+    if (key === null) return
+    const owner = focusOwner(), previous = owner?.previous, panel = popup.value
+    const invalid = !openItem.value
+    let stale = false
+    onCleanup(() => { stale = true })
+    if (invalid) close()
+    if (!previous || !panel?.contains(previous)) return
+    void nextTick(() => {
+      if (stale || isMobile.value || !ownsFocus(owner) || (open.value !== null && open.value !== key)) return
+      const surviving = !invalid && popup.value === panel ? navFocusables(panel).filter(isTabStop) : []
+      const target = surviving.find(node => node === previous) ?? surviving[0] ?? triggerFor(key) ?? triggers().find(isTabStop)
+      if (target && !target.matches(':focus')) target.focus({ preventScroll: true })
+    })
+  }, { deep: true })
+
+  // Only react to an accepted close. Drawer owns its own focus restoration.
+  watch(mobileOpen, (shown, _, onCleanup) => {
+    if (shown || !isMobile.value) return
+    const owner = focusOwner()
+    const restore = !props.modal && owner?.previous?.closest('.palm-ui-nav-mobile-inline')
+    let stale = false
+    onCleanup(() => { stale = true })
+    if (open.value !== null) close()
+    if (restore && owner?.host.contains(restore)) void nextTick(() => {
+      if (!stale && isMobile.value && !mobileOpen.value && ownsFocus(owner)) {
+        owner.host.querySelector<HTMLButtonElement>('.palm-ui-nav-menu__toggle')?.focus({ preventScroll: true })
+      }
+    })
+  })
   onMounted(() => {
     const host = root.value; if (!host) return
     const view = host.ownerDocument.defaultView; if (!view) return
@@ -185,8 +218,8 @@ export function useNavMenuInteraction(props: Readonly<NavMenuProps>, root: Reado
         // Independent outside focus and pointer actions still dismiss.
         if (retired || (publicationDepth > 0 && event.type === 'focusin')) return
         publish(() => {
-          close()
-          if (!retired && isMobile.value && !props.modal) mobileOpen.value = false
+          if (!isMobile.value) close()
+          else if (!props.modal && mobileOpen.value) mobileOpen.value = false
         })
       })
     }

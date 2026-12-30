@@ -276,7 +276,7 @@ function retry(node: TreeNode) {
 
 <template>
   <div class="palm-ui-tree">
-    <SearchInput v-if="searchable" v-model="query" :label="copy.search" :placeholder="copy.search"
+    <SearchInput v-if="searchable" v-model="query" :label="copy.search" :placeholder="copy.search" :clear-label="copy.clearSearch"
       :aria-controls="id" size="sm" @keydown.down.prevent="focusRow(tabStop)" />
     <div :id="id" ref="tree" class="palm-ui-tree__list" role="tree" :aria-label="label"
       :data-virtual="Boolean(virtualHeight) || undefined" :style="virtualHeight ? { maxBlockSize: `${virtualHeight}px` } : undefined"

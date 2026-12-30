@@ -1,0 +1,54 @@
+<!doctype html>
+<html lang="en" data-palm-theme="midnight">
+<head><meta charset="utf-8"><title>Navigation updates</title></head>
+<body><button id="before">Before</button><main></main><button id="after">After</button>
+<script type="module">
+import { createApp, h, nextTick, ref, shallowRef } from 'vue'
+import { NavMenu } from '@palmui/vue-navigation'
+import '@palmui/tokens/palm.css'
+import '@palmui/styles/index.css'
+import '@palmui/navigation/styles.css'
+import '@palmui/popover/styles.css'
+import '@palmui/modal/styles.css'
+
+const params = new URLSearchParams(location.search)
+const link = (value, label) => ({ value, label, href: '#' + value })
+const products = () => ({
+  value: 'products', label: 'Products', panel: {
+    groups: [{ items: [link('alpha', 'Alpha'), link('beta', 'Beta')] }],
+    featured: link('feature', 'Featured guide'),
+  },
+})
+const items = ref([products(), link('docs', 'Docs')])
+const menu = shallowRef(null)
+const current = ref('feature'), mobile = ref(false), open = ref(null)
+const events = []
+const host = document.querySelector('main')
+host.style.width = params.has('desktop') ? '640px' : '320px'
+createApp({ render: () => h(NavMenu, {
+  ref: menu, items: items.value, label: 'Catalog', modal: params.has('drawer'), mobileBreakpoint: 500,
+  openLabel: 'Open menu', closeLabel: 'Close menu', mobileTitle: 'Browse',
+  ...(params.has('path') ? { currentPath: '#' + current.value } : { modelValue: current.value }),
+  ...(params.has('controlled') ? { mobileOpen: mobile.value, open: open.value } : {}),
+  'onUpdate:mobileOpen': value => {
+    events.push(['mobile', value])
+    if (!params.has('refuseClose') || value) mobile.value = value
+  },
+  'onUpdate:open': value => {
+    events.push(['group', value])
+    if (!params.has('keepGroup') || value !== null) open.value = value
+  },
+  'onUpdate:modelValue': value => events.push(['value', value]),
+  onSelect: item => events.push(['select', item.value]),
+}, { actions: () => h('button', 'Local action') }) }).mount(host)
+
+window.menuAudit = {
+  events, items, mobile, current, reset: () => {
+    if (items.value[0].value === 'products') items.value[0] = products()
+    else items.value.unshift(products())
+  },
+  close: () => menu.value.close(),
+}
+await nextTick()
+document.body.dataset.ready = 'true'
+</script></body></html>

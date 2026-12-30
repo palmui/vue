@@ -16,6 +16,7 @@ export type TreeSelectionMode = 'none' | 'single' | 'multiple' | 'check'
 
 export interface TreeViewLabels {
   search: string
+  clearSearch?: string | undefined
   empty: string
   noResults: string
   loading: string
