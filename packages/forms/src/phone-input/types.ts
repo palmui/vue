@@ -20,6 +20,7 @@ export interface PhoneInputProps {
   locale?: string | undefined
   countryNames?: Partial<Record<CountryCode, string>> | undefined
   countryLabel?: string | undefined
+  countryListLabel?: string | undefined
   appearance?: Appearance | undefined
   size?: FieldSize | undefined
   placeholder?: string | undefined

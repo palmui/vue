@@ -11,6 +11,8 @@ export interface CurrencyFormatOptions {
   useGrouping?: boolean | undefined
 }
 export interface CurrencyInputProps extends CurrencyFormatOptions, StepperOptions {
+  /** Prefix for the accessible description that identifies the currency code. */
+  currencyLabel?: string | undefined
   id?: string | undefined
   name?: string | undefined
   form?: string | undefined

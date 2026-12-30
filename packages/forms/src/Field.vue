@@ -3,7 +3,7 @@ import { computed, useId } from 'vue'
 import type { Appearance, FieldSize, FieldVariant, UnderlineOrigin, FieldCounterMode } from './types.js'
 import { textLimit } from '@palmui/forms/length'
 import FieldCounter from './input/FieldCounter.vue'
-const { controlId, label, labelId, hint, error, required = false, appearance = 'filled', size, variant = 'standard', underlineOrigin = 'center', value = '', maxlength, counter = false } = defineProps<{
+const { controlId, label, labelId, hint, error, required = false, appearance = 'filled', size, variant = 'standard', underlineOrigin = 'center', value = '', maxlength, counter = false, limitMessage } = defineProps<{
   controlId?: string | undefined
   label: string
   labelId?: string | undefined
@@ -18,6 +18,8 @@ const { controlId, label, labelId, hint, error, required = false, appearance = '
   value?: string | undefined
   maxlength?: number | undefined
   counter?: FieldCounterMode | undefined
+  /** Live announcement when the limit is reached. The {limit} token is replaced with the maximum length. */
+  limitMessage?: string | undefined
 }>()
 const generatedId = `field-${useId()}`
 const id = computed(() => controlId ?? generatedId)
@@ -37,7 +39,7 @@ const describedBy = computed(() => [error ? `${id.value}-error` : hint ? `${id.v
     <div v-if="error || hint || showCounter" class="palm-ui-field__footer">
       <span v-if="error" :id="`${id}-error`" class="palm-ui-field__error" aria-live="polite">{{ error }}</span>
       <span v-else-if="hint" :id="`${id}-hint`" class="palm-ui-field__hint">{{ hint }}</span>
-      <FieldCounter v-if="showCounter && counter !== false && limit !== undefined" :id="`${id}-counter`" :count="value.length" :limit="limit" :mode="counter" />
+      <FieldCounter v-if="showCounter && counter !== false && limit !== undefined" :id="`${id}-counter`" :count="value.length" :limit="limit" :mode="counter" :limit-message="limitMessage" />
     </div>
   </div>
 </template>

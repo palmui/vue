@@ -47,7 +47,7 @@ defineExpose({ focus, select: () => input.value?.select(), input })
         <slot name="prefix" :country="prefixCountry" :flag="phoneFlag(prefixCountry.code)" :disabled="!!props.disabled" :readonly="!!props.readonly" :focus="focus" />
       </span>
       <PhoneCountrySelect v-if="props.variant !== 'plain'" v-model="country" :display="props.countryDisplay" :countries="props.countries" :locale="props.locale"
-        :names="props.countryNames" :label="props.countryLabel" :disabled="props.disabled || props.readonly" :error="invalid()" :appearance="props.appearance" :size="props.size">
+        :names="props.countryNames" :label="props.countryLabel" :list-label="props.countryListLabel" :disabled="props.disabled || props.readonly" :error="invalid()" :appearance="props.appearance" :size="props.size">
         <template v-if="$slots['country-option']" #option="scope"><slot name="country-option" v-bind="scope" /></template>
         <template v-if="$slots['country-selection']" #selection="scope"><slot name="country-selection" v-bind="scope" /></template>
       </PhoneCountrySelect>

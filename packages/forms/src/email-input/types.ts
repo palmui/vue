@@ -24,6 +24,11 @@ export interface EmailInputProps {
   /** Initial domain for an empty composed input. Otherwise the first suggestion is used. */
   defaultDomain?: string | undefined
   domainLabel?: string | undefined
+  domainListLabel?: string | undefined
+  domainPlaceholder?: string | undefined
+  /** Combined-mode description. The {domain} token is replaced with the current domain. */
+  domainDescription?: string | undefined
+  emptyDomainLabel?: string | undefined
   showIcon?: boolean | undefined
   appearance?: Appearance | undefined
   size?: FieldSize | undefined

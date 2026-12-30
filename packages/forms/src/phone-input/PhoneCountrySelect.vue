@@ -7,12 +7,13 @@ import type { PhoneCountry, PhoneCountryDisplay, PhoneCountryOption } from './ty
 import type { Appearance, FieldSize } from '../types.js'
 
 const model = defineModel<PhoneCountry>({ required: true })
-const { display = 'code', countries, locale = 'ru', names, label = 'Страна телефона', disabled, error = false, appearance = 'filled', size } = defineProps<{
+const { display = 'code', countries, locale = 'ru', names, label = 'Страна телефона', listLabel, disabled, error = false, appearance = 'filled', size } = defineProps<{
   display?: PhoneCountryDisplay | undefined
   countries?: readonly PhoneCountry[] | undefined
   locale?: string | undefined
   names?: Partial<Record<PhoneCountry, string>> | undefined
   label?: string | undefined
+  listLabel?: string | undefined
   disabled?: boolean | undefined
   error?: boolean | undefined
   appearance?: Appearance | undefined
@@ -34,7 +35,7 @@ function select(value: unknown): void { if (typeof value === 'string' && entries
   <div class="palm-ui-phone-input__country">
   <Select variant="typeahead" :virtual="options.length > 80" :model-value="model" :options="options" :nullable="false" :clearable="false"
     :appearance="appearance" :size="size" :disabled="disabled" :error="error" :aria-label="`${label}: ${selected.name} ${selected.callingCode}`"
-    @update:model-value="select">
+    :list-aria-label="listLabel" @update:model-value="select">
     <template #selection>
       <slot name="selection" :country="selected" :display="display">
         <span :key="`${model}-${display}`" class="palm-ui-phone-input__country-value" :class="{ 'palm-ui-phone-input__country-value--animated': animatePrefix }">

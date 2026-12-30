@@ -36,6 +36,6 @@ defineExpose({ focus: control.focus, blur: () => inputs.value?.forEach(input => 
     <input v-if="props.name" ref="hidden" type="hidden" :name="props.name" :form="props.form" :disabled="props.disabled" :value="control.value.value" />
     <span v-if="props.error" :id="`${id}-error`" class="palm-ui-field__error" aria-live="polite">{{ props.error }}</span>
     <span v-else-if="props.hint" :id="`${id}-hint`" class="palm-ui-field__hint">{{ props.hint }}</span>
-    <span class="palm-ui-otp-input__sr-only" role="status" aria-live="polite">{{ status === 'success' ? 'Код принят.' : status === 'error' && !props.error ? 'Проверьте код подтверждения.' : '' }}</span>
+    <span class="palm-ui-otp-input__sr-only" role="status" aria-live="polite">{{ status === 'success' ? props.successLabel ?? 'Код принят.' : status === 'error' && !props.error ? props.errorLabel ?? 'Проверьте код подтверждения.' : '' }}</span>
   </div>
 </template>

@@ -22,4 +22,6 @@ export interface OtpInputProps {
   size?: FieldSize | undefined
   /** {index} and {length} are substituted, indices start at 1. */
   slotLabel?: string | undefined
+  successLabel?: string | undefined
+  errorLabel?: string | undefined
 }

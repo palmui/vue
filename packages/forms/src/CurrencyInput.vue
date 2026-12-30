@@ -34,7 +34,7 @@ defineExpose({ get input() { return input.value }, focus, blur: () => input.valu
         <template v-if="$slots.decrement" #decrement><slot name="decrement" /></template><template v-if="$slots.increment" #increment><slot name="increment" /></template>
       </InputSteppers>
     </div>
-    <span :id="`${id}-currency`" class="palm-ui-currency-input__sr-only">Валюта: {{ control.format.value.currency }}.</span>
+    <span :id="`${id}-currency`" class="palm-ui-currency-input__sr-only">{{ props.currencyLabel ?? 'Валюта' }}: {{ control.format.value.currency }}.</span>
     <input v-if="props.name" ref="hidden" type="hidden" :name="props.name" :value="control.formValue.value" :disabled="control.unavailable.value" :form="props.form" />
     <span v-if="props.error" :id="`${id}-error`" class="palm-ui-field__error" aria-live="polite">{{ props.error }}</span><span v-else-if="props.hint" :id="`${id}-hint`" class="palm-ui-field__hint">{{ props.hint }}</span>
   </div>

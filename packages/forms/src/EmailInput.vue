@@ -26,6 +26,8 @@ const domain = useTemplateRef<HTMLElement>('domain')
 const entry = useTemplateRef<HTMLElement>('entry')
 const popup = useTemplateRef<HTMLElement>('popup')
 const control = useEmailInput(props, model, input, hidden)
+const domainDescription = computed(() => (props.domainDescription ?? 'Часть адреса до @. Домен: {domain}.')
+  .replaceAll('{domain}', () => control.selectedDomain.value || props.emptyDomainLabel || 'не выбран'))
 const suggestions = useEmailSuggestions(props, control.draft, control.presets, control.composing, entry, popup, control.completeDomain)
 const dividerStyle = useControlDivider(domain, () => props.variant === 'combined', 'start')
 function inputAttrs() { return Object.fromEntries(Object.entries(attrs).filter(([key]) => !['class', 'style', 'type', 'value', 'defaultValue', 'inputmode', 'multiple', 'name'].includes(key))) }
@@ -62,7 +64,7 @@ defineExpose({ focus, select: () => input.value?.select(), input })
       </div>
       <div v-if="control.composed.value" ref="domain" class="palm-ui-email-input__domain" :style="dividerStyle">
         <Select variant="typeahead" :model-value="control.selectedDomain.value || null" :options="control.options.value" :nullable="false" :clearable="false" :toggle-select="false"
-          :appearance="props.appearance" :size="props.size" :disabled="props.disabled || props.readonly || !control.options.value.length" :error="invalid()" :aria-label="props.domainLabel" :aria-describedby="description()" placeholder="Домен" @update:model-value="onDomain">
+          :appearance="props.appearance" :size="props.size" :disabled="props.disabled || props.readonly || !control.options.value.length" :error="invalid()" :aria-label="props.domainLabel" :aria-describedby="description()" :list-aria-label="props.domainListLabel" :placeholder="props.domainPlaceholder ?? 'Домен'" @update:model-value="onDomain">
           <template #selection><slot name="domain-selection" :domain="control.selectedDomain.value">@{{ control.selectedDomain.value }}</slot></template>
           <template #option="{ option, isSelected }"><slot name="domain-option" :domain="String(option.raw.value)" :address="`${control.state.value.localPart}@${option.raw.value}`" :selected="isSelected">@{{ option.raw.label }}</slot></template>
         </Select>
@@ -79,7 +81,7 @@ defineExpose({ focus, select: () => input.value?.select(), input })
         </ul>
       </div>
     </div>
-    <span v-if="control.composed.value" :id="`${id}-domain-description`" class="palm-ui-email-input__sr-only">Часть адреса до @. Домен: {{ control.selectedDomain.value || 'не выбран' }}.</span>
+    <span v-if="control.composed.value" :id="`${id}-domain-description`" class="palm-ui-email-input__sr-only">{{ domainDescription }}</span>
     <input v-if="props.name" ref="hidden" type="hidden" :name="props.name" :value="model" :disabled="props.disabled" :form="props.form" />
     <span v-if="props.error" :id="`${id}-error`" class="palm-ui-field__error" aria-live="polite">{{ props.error }}</span>
     <span v-else-if="props.hint" :id="`${id}-hint`" class="palm-ui-field__hint">{{ props.hint }}</span>
