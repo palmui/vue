@@ -1,3 +1,4 @@
+import { activeElementInTree, canRestoreFocus } from '@palmui/core'
 import { otpLength, otpCharacters, normalizeOtp, editOtp, createOtpComposition } from '@palmui/forms/otp'
 import { computed, nextTick, onMounted, onScopeDispose, shallowRef, watch, watchEffect, type Ref } from 'vue'
 import type { OtpInputProps } from './types.js'
@@ -83,9 +84,12 @@ export function useOtpInput(props: Readonly<OtpInputProps>, model: Ref<string>, 
   }
   watch(model, raw => { if (raw !== accepted) sync(raw); accepted = undefined }, { flush: 'sync' })
   watch([length, () => props.type], () => {
-    const refocus = inputs.value?.some(el => el === el.ownerDocument.activeElement)
+    const previous = inputs.value?.find(el => activeElementInTree(el) === el)
     sync(value.value); model.value = value.value
-    if (refocus) void nextTick(() => { if (!disposed && !props.disabled) focus(active.value) })
+    if (previous) void nextTick(() => {
+      const target = field(active.value)
+      if (!disposed && !props.disabled && target && canRestoreFocus(target, previous)) focus(active.value)
+    })
   })
   watch([() => props.disabled, () => props.readonly], ([disabled, readonly]) => {
     if (disabled || readonly) { composing.cancel(); atEnd = false; restoreDOM() }

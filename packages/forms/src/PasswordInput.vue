@@ -1,5 +1,6 @@
 <script setup lang="ts">
 import { computed, useAttrs, useId, useTemplateRef, watch } from 'vue'
+import { activeElementInTree } from '@palmui/core'
 import { IconEye, IconEyeOff, IconLock } from '@tabler/icons-vue'
 import Field from './Field.vue'
 import Input from './Input.vue'
@@ -25,7 +26,10 @@ function inputAttrs() { return Object.fromEntries(Object.entries(attrs).filter((
 function description(fieldDescription?: string) { return [attrs['aria-describedby'], fieldDescription, props.showStrength ? strengthId : undefined].filter(Boolean).join(' ') || undefined }
 function toggleVisibility() { if (!props.disabled) visible.value = !visible.value }
 function slotContext(scope: InputAdornmentContext): PasswordInputSlotContext { return { ...scope, visible: visible.value, toggleVisibility } }
-function preserveInputFocus(event: PointerEvent) { if (native.value?.ownerDocument.activeElement === native.value) event.preventDefault() }
+function preserveInputFocus(event: PointerEvent) {
+  const input = native.value
+  if (input && activeElementInTree(input) === input) event.preventDefault()
+}
 defineExpose({ get input() { return native.value }, focus: (options?: FocusOptions) => control.value?.focus(options), blur: () => control.value?.blur(), select: () => control.value?.select() })
 </script>
 <template>

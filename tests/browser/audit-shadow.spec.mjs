@@ -36,6 +36,44 @@ async function scrollSearchAndVerifyAlignment(page){
 
 for(const mode of ['open','closed']){
  const mount=(page,kind)=>page.evaluate(([kind,mode])=>window.mountProbe(kind,mode),[kind,mode]);
+ test('OTP stays editable when the focused slot is removed in '+mode+' nested shadow roots',async({page})=>{
+  await mount(page,'otp');
+  await page.evaluate(()=>window.probe.focus('input'));
+  await page.keyboard.press('End');
+  const activeSlot=()=>page.evaluate(()=>window.probe.root.activeElement?.dataset.index);
+  expect(await activeSlot()).toBe('3');
+  await page.evaluate(()=>window.probe.setOtpLength(3));
+  expect(await activeSlot()).toBe('2');
+  await page.keyboard.type('9');
+  expect(await page.evaluate(()=>window.probe.value())).toBe('129');
+ });
+ test('OTP respects focus moved by the parent on truncation in '+mode+' nested shadow roots',async({page})=>{
+  await mount(page,'otp');
+  await page.evaluate(()=>{
+   const p=window.probe;
+   p.focus('input');
+   p.setOtpLength(3,p.focusSibling);
+  });
+  expect(await page.evaluate(()=>window.probe.value())).toBe('123');
+  expect(await page.evaluate(()=>window.probe.root.activeElement===window.probe.sibling)).toBe(true);
+ });
+ test('Password visibility preserves the editing position in '+mode+' nested shadow roots',async({page})=>{
+  await mount(page,'password');
+  const toggle=await page.evaluate(()=>{
+   const input=window.probe.find('input');
+   input.focus();
+   input.setSelectionRange(1,2);
+   const rect=window.probe.find('button[aria-pressed]').getBoundingClientRect();
+   return {x:rect.left+rect.width/2,y:rect.top+rect.height/2};
+  });
+  await page.mouse.click(toggle.x,toggle.y);
+  expect(await page.evaluate(()=>window.probe.find('input').type)).toBe('text');
+  await page.keyboard.type('X');
+  expect(await page.evaluate(()=>window.probe.value())).toBe('aXc');
+  await page.keyboard.press('Tab');
+  await page.keyboard.press('Space');
+  expect(await page.evaluate(()=>window.probe.root.activeElement?.getAttribute('aria-pressed'))).toBe('false');
+ });
  test('Vue search popup retains internal pointer and focus interactions in '+mode+' nested shadow roots',async({page})=>{
   await mount(page,'search');await page.evaluate(()=>window.probe.focus('input'));
   const opened=()=>page.evaluate(()=>Boolean(window.probe.find('.palm-ui-search-input__dropdown')?.matches(':popover-open')));
