@@ -12,6 +12,8 @@ import {Select} from '@palmui/vue-select'
 
 const action=new URLSearchParams(location.search).get('action')
 const generation=shallowRef(0),select=shallowRef(null),disabled=shallowRef(false)
+const multiple=action==='multiple'
+const model=shallowRef(multiple?[]:null)
 const calls=[]
 let opens=0,closes=0,destroyed=false
 const start=(kind,generation,query,context)=>new Promise(resolve=>{
@@ -22,6 +24,8 @@ const search=[0,1].map(g=>(query,context)=>start('search',g,query,context))
 const destroy=()=>{if(!destroyed){destroyed=true;app.unmount()}}
 const app=createApp({render:()=>h(Select,{
   ref:select,label:'Provider audit',searchPlaceholder:'Find',options:base[generation.value],
+  multiple,closeOnSelect:multiple?true:undefined,
+  modelValue:model.value,'onUpdate:modelValue':value=>{if(action!=='reject')model.value=value},
   searchAsync:search[generation.value],debounceMs:0,disabled:disabled.value,searchable:true,
   onOpen(){
     opens++
@@ -47,10 +51,10 @@ window.providerAudit={
     }
     generation.value=1
   },
-  complete(index,label){
+  complete(index,label,value=label){
     const call=calls[index]
     if(!call)throw Error('Missing provider request '+index)
-    call.resolve({data:[{value:label,label}]})
+    call.resolve({data:[{value,label}]})
   },
   read(){
     const trigger=document.querySelector('#app [role=combobox]')
@@ -58,6 +62,7 @@ window.providerAudit={
       calls:calls.map(({kind,generation,query,signal})=>({kind,generation,query,aborted:signal.aborted}))}
   },
   enable:()=>{disabled.value=false},
+  setValue:value=>{model.value=value},
   destroy,
 }
 document.body.dataset.ready='true'

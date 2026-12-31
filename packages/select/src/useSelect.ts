@@ -154,16 +154,18 @@ export function useSelect<T extends Record<string, unknown> = Record<string, unk
 
   // O(1) lookup for selection checks
   const selectedValuesSet = computed(() => new Set(selectedValues.value))
-
-  // Cache records actually seen in the source. Initial metadata is a fallback,
-  // so closing the list cannot overwrite a newer server label with its seed.
-  const selectedCache = shallowReactive(new Map<SelectValue, NormalizedOption<T>>())
-  watch([allOptions, selectedValues], ([options, selected]) => {
-    const values = new Set(selected)
-    for (const value of selectedCache.keys()) if (!values.has(value)) selectedCache.delete(value)
-    for (const option of options) if (values.has(getOptionValue(option))) selectedCache.set(getOptionValue(option), option)
-  }, { immediate: true, flush: 'sync' })
   const optionsByValue = computed(() => new Map(allOptions.value.map(option => [getOptionValue(option), option])))
+
+  // Closing resets the remote page before Vue applies the parent's v-model.
+  // Batch both changes and keep only accepted records from the two pages.
+  const selectedCache = shallowReactive(new Map<SelectValue, NormalizedOption<T>>())
+  watch([optionsByValue, selectedValuesSet], ([options, values], [previous]) => {
+    for (const value of selectedCache.keys()) if (!values.has(value)) selectedCache.delete(value)
+    for (const value of values) {
+      const option = options.get(value) ?? previous?.get(value)
+      if (option) selectedCache.set(value, option)
+    }
+  }, { immediate: true })
   const suppliedByValue = computed(() => new Map((props.selectedOptions ?? []).map(normalizeOption).map(option => [getOptionValue(option), option])))
   const selectedOptions = computed<NormalizedOption<T>[]>(() => selectedValues.value
     .map(value => optionsByValue.value.get(value) ?? selectedCache.get(value) ?? suppliedByValue.value.get(value))

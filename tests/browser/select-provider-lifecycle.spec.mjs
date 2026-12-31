@@ -11,6 +11,53 @@ function errorsFor(page){
   return errors
 }
 
+test('select retains the accepted async label when closing and refreshes it on the next page',async({page})=>{
+  await page.goto('/tests/browser/select-provider-lifecycle.html')
+  const trigger=page.getByRole('combobox',{name:'Provider audit'})
+  await trigger.click()
+  await expect.poll(()=>calls(page)).toHaveLength(1)
+  await page.evaluate(()=>window.providerAudit.complete(0,'Alpha',3))
+  await page.getByRole('option',{name:'Alpha'}).click()
+  await expect(trigger).toHaveAttribute('aria-expanded','false')
+  await expect(trigger).toContainText('Alpha')
+  await trigger.click()
+  await expect.poll(()=>calls(page)).toHaveLength(2)
+  await expect(trigger).toContainText('Alpha')
+  await page.evaluate(()=>window.providerAudit.complete(1,'Updated',3))
+  await expect(page.getByRole('option',{name:'Updated'})).toHaveAttribute('aria-selected','true')
+  await page.keyboard.press('Escape')
+  await expect(trigger).toContainText('Updated')
+  await page.evaluate(()=>window.providerAudit.setValue(null))
+  await expect(trigger).not.toContainText('Updated')
+  await page.evaluate(()=>window.providerAudit.setValue(3))
+  await expect(trigger).toHaveText('3')
+})
+
+test('select discards the remote record if the parent declines the new value',async({page})=>{
+  await page.goto('/tests/browser/select-provider-lifecycle.html?action=reject')
+  const trigger=page.getByRole('combobox',{name:'Provider audit'})
+  await trigger.click()
+  await expect.poll(()=>calls(page)).toHaveLength(1)
+  await page.evaluate(()=>window.providerAudit.complete(0,'Rejected',3))
+  await page.getByRole('option',{name:'Rejected'}).click()
+  await expect(trigger).toHaveAttribute('aria-expanded','false')
+  await page.evaluate(()=>window.providerAudit.setValue(3))
+  await expect(trigger).toHaveText('3')
+})
+
+test('select keeps separate tags for numeric and string IDs across async closes',async({page})=>{
+  await page.goto('/tests/browser/select-provider-lifecycle.html?action=multiple')
+  const trigger=page.getByRole('combobox',{name:'Provider audit'})
+  for(const [index,label,id] of [[0,'Alpha',0],[1,'Beta','0']]){
+    await trigger.click()
+    await expect.poll(()=>calls(page)).toHaveLength(index+1)
+    await page.evaluate(([i,name,value])=>window.providerAudit.complete(i,name,value),[index,label,id])
+    await page.getByRole('option',{name:label}).click()
+    await expect(trigger).toHaveAttribute('aria-expanded','false')
+  }
+  await expect(page.getByRole('listitem')).toHaveText(['Alpha','Beta'])
+})
+
 for(const replaceQuery of [false,true]){
   test('select invokes only the latest provider after replacing both sources (query changed='+replaceQuery+')',async({page})=>{
     const errors=errorsFor(page)
