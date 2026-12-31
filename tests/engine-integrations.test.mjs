@@ -1,6 +1,6 @@
 import test from 'node:test';
 import assert from 'node:assert/strict';
-import { createRenderer, createSSRApp, h, nextTick, shallowRef } from 'vue';
+import { createRenderer, createSSRApp, effectScope, h, nextTick, shallowRef } from 'vue';
 import { renderToString } from 'vue/server-renderer';
 import { useMentionInput } from '@palmui/vue-forms';
 import { usePalmAudioPlayer } from '@palmui/vue-media';
@@ -19,15 +19,65 @@ test('engine integrations are stable public exports and do not construct browser
   assert.equal(await renderToString(app), '<div>Safe</div>');
 });
 
-test('Vue owns engine views, keeps raw identities and cleans up on unmount or target replacement', async () => {
-  const renderer = createRenderer({
+function testRenderer() {
+  return createRenderer({
     createElement: () => ({}), createText: () => ({}), createComment: () => ({}),
     insert() {}, remove() {}, setText() {}, setElementText() {}, parentNode: () => null, nextSibling: () => null, patchProp() {},
   });
-  const holder = initial => {
-    const classes = new Set(initial);
-    return { classes, classList: { contains: value => classes.has(value), add: value => classes.add(value), remove: value => classes.delete(value) } };
-  };
+}
+
+function holder(initial) {
+  const classes = new Set(initial);
+  return { classes, classList: { contains: value => classes.has(value), add: value => classes.add(value), remove: value => classes.delete(value) } };
+}
+
+function testFactoryDisposal(name, useEngine) {
+  test(`${name} releases the returned engine if its scope ends during creation`, async () => {
+    let instance, destroys = 0;
+    const element = holder(['caller']);
+    const app = testRenderer().createApp({ setup() {
+      const scope = effectScope();
+      instance = scope.run(() => useEngine(element, () => {
+        scope.stop();
+        return { destroy() { destroys++; } };
+      }));
+      return () => h('div');
+    } });
+    app.mount({});
+    try {
+      await nextTick();
+      assert.equal(destroys, 1);
+      assert.equal(instance.value, null);
+      assert.deepEqual([...element.classes], ['caller']);
+    } finally { app.unmount(); }
+    assert.equal(destroys, 1);
+  });
+}
+
+testFactoryDisposal('MentionInput', (element, create) => useMentionInput(element, create, {}));
+testFactoryDisposal('Audio player view', (element, create) => usePalmAudioPlayer(element, {}, create, {}));
+testFactoryDisposal('Notifier', (_, create) => usePalmNotifier(() => ({
+  ...create(), removeAll() {}, simple() {}, success() {}, warning() {}, error() {}, info() {},
+})));
+
+test('a notifier scope stopped before mount never starts its engine', () => {
+  let started = false;
+  const app = testRenderer().createApp({ setup() {
+    const scope = effectScope();
+    scope.run(() => usePalmNotifier(() => {
+      started = true;
+      return { destroy() {}, removeAll() {}, simple() {}, success() {}, warning() {}, error() {}, info() {} };
+    }));
+    scope.stop();
+    return () => h('div');
+  } });
+  app.mount({});
+  app.unmount();
+  assert.equal(started, false);
+});
+
+test('Vue owns engine views, keeps raw identities and cleans up on unmount or target replacement', async () => {
+  const renderer = testRenderer();
   const a = holder(['caller']), b = holder(['palm-ui-audio-player','caller']);
   const targetA = {}, targetB = {}, target = shallowRef(targetA), audioTarget = shallowRef(a);
   const firstPlayer = { destroy() { assert.fail('caller owns player'); } };
