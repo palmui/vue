@@ -76,6 +76,7 @@ export function useOtpInput(props: Readonly<OtpInputProps>, model: Ref<string>, 
   function sync(raw: string) {
     // External values and resets start a new editing session, even when the
     // last slot remains focused after completing the previous code.
+    accepted = undefined
     atEnd = false
     composing.cancel()
     slots.value = normalize(raw)
@@ -85,7 +86,9 @@ export function useOtpInput(props: Readonly<OtpInputProps>, model: Ref<string>, 
   watch(model, raw => { if (raw !== accepted) sync(raw); accepted = undefined }, { flush: 'sync' })
   watch([length, () => props.type], () => {
     const previous = inputs.value?.find(el => activeElementInTree(el) === el)
-    sync(value.value); model.value = value.value
+    // The parent may have declined an earlier truncation.
+    sync(model.value)
+    if (model.value !== value.value) model.value = value.value
     if (previous) void nextTick(() => {
       const target = field(active.value)
       if (!disposed && !props.disabled && target && canRestoreFocus(target, previous)) focus(active.value)

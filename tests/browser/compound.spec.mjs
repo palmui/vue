@@ -56,6 +56,39 @@ test('TagInput uses canonical suggestions, reports rejections, edits and submits
 });
 
 
+function readOtp(page){
+ return page.evaluate(()=>({
+  model:window.api.values().otp, updates:window.api.otpUpdates, completed:window.api.completed,
+  submitted:new FormData(document.getElementById('form')).get('otp'),
+ }));
+}
+
+test('OTP accepts a later external value matching a rejected edit',async({page})=>{
+ await page.evaluate(()=>window.api.configureOtp({accept:false,length:4}));
+ const slots=page.getByRole('group',{name:'Code'}).getByRole('textbox');
+ await slots.first().fill('1234');
+ await expect(slots.first()).toHaveValue('');
+ expect(await readOtp(page)).toEqual({model:'',submitted:'',updates:['1234'],completed:['1234']});
+ await page.evaluate(()=>window.api.setOtp('1234'));
+ expect(await readOtp(page)).toEqual({model:'1234',submitted:'1234',updates:['1234'],completed:['1234']});
+ expect(await slots.evaluateAll(inputs=>inputs.map(input=>input.value))).toEqual(['1','2','3','4']);
+});
+
+test('OTP restores the full parent code after a rejected length change is undone',async({page})=>{
+ const slots=page.getByRole('group',{name:'Code'}).getByRole('textbox');
+ const setLength=length=>page.evaluate(length=>window.api.configureOtp({accept:false,length}),length);
+ await page.evaluate(()=>window.api.setOtp('1234'));
+ await expect(slots.last()).toHaveValue('4');
+ await setLength(3);
+ await expect(slots).toHaveCount(3);
+ expect(await page.evaluate(()=>window.api.otpUpdates)).toEqual(['123']);
+ await setLength(4);
+ await expect(slots).toHaveCount(4);
+ expect(await readOtp(page)).toEqual({model:'1234',submitted:'1234',updates:['123'],completed:[]});
+ await expect(slots.last()).toHaveValue('4');
+ expect(await slots.first().evaluate(input=>input.checkValidity())).toBe(true);
+});
+
 test('OTP accepts keyboard input after an external value replaces a completed code',async({page})=>{
  const inputs=page.locator('.palm-ui-otp-input input[data-index]');
  await inputs.first().click();
