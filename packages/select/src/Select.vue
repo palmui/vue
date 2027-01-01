@@ -159,15 +159,13 @@ function onKeyDown(event: KeyboardEvent): void {
       if (list.scrollLeft !== before) { event.preventDefault(); return }
     }
   }
-  if (typeaheadMode.value && state.isOpen.value && props.nullable && !props.multiple) {
-    if (event.key === 'Home' || (event.key === 'ArrowUp' && state.highlightedIndex.value === 0)) {
-      event.preventDefault(); state.highlightedIndex.value = -1; return
-    }
-    if (state.highlightedIndex.value < 0 && ['Enter', ' '].includes(event.key)) { event.preventDefault(); emptySelection(); return }
-  }
-  if (typeaheadMode.value && state.isOpen.value && event.key === ' ' && !props.searchable) {
-    const option = state.filteredOptions.value[state.highlightedIndex.value]
-    if (option) { event.preventDefault(); state.selectOption(option); return }
+  if (state.isOpen.value && !props.cascade && (event.key === 'Enter' || (event.key === ' ' && !fromSearch))) {
+    event.preventDefault()
+    const index = state.highlightedIndex.value
+    const option = state.filteredOptions.value[index]
+    if (index < 0 && state.emptyRow.value) emptySelection()
+    else if (option) state.selectOption(option)
+    return
   }
   if (props.cascade && event.target === triggerEl.value && state.isOpen.value && ['ArrowDown', 'ArrowUp'].includes(event.key)) {
     event.preventDefault()
@@ -190,11 +188,14 @@ watch(state.highlightedIndex, async (index, _, onCleanup) => {
   onCleanup(() => { cancelled = true; stop?.() })
   const isCurrent = () => !disposed && !cancelled && typeaheadMode.value && state.isOpen.value &&
     state.getFocusRevision() === revision && state.highlightedIndex.value === index && !props.disabled
+  const findRow = (host: HTMLElement) => host.querySelector<HTMLElement>(
+    index < 0 && state.emptyRow.value ? '[data-empty-option]' : `[data-option-index="${index}"]`,
+  )
   const focus = () => {
     if (!isCurrent()) return true
     const host = selectEl.value
     if (!host) return true
-    const element = host.querySelector<HTMLElement>(index < 0 && props.nullable ? '[data-empty-option]' : `[data-option-index="${index}"]`)
+    const element = findRow(host)
     if ((!element || activeElementInTree(host) !== element) && !restoreFocus(revision, element)) return true
     if (element && alignOnOpen && isCurrent()) { alignOnOpen = false; popup.update() }
     return !!element
@@ -208,7 +209,7 @@ watch(state.highlightedIndex, async (index, _, onCleanup) => {
   const list = optionsListEl.value
   const active = host && activeElementInTree(host)
   if (state.virtualEnabled.value && host && list && active && list.contains(active) && active.getAttribute('role') === 'option') {
-    const target = host.querySelector<HTMLElement>(index < 0 && props.nullable ? '[data-empty-option]' : `[data-option-index="${index}"]`) ?? list
+    const target = findRow(host) ?? list
     if (target !== active && restoreFocus(revision, target) && isCurrent() && activeElementInTree(host) === target)
       restoreFocus = state.captureFocus()
   }
@@ -228,8 +229,8 @@ watch(state.isOpen, async (visible, _, onCleanup) => {
   await nextTick()
   if (cancelled || !typeaheadMode.value || !state.isOpen.value || state.getFocusRevision() !== revision || props.disabled) return
   const selected = state.filteredOptions.value.findIndex(state.isSelected)
-  state.highlightedIndex.value = selected >= 0 ? selected : props.nullable ? -1 : state.filteredOptions.value.findIndex(option => !option.disabled)
-  if (state.highlightedIndex.value < 0) restoreFocus(revision, selectEl.value?.querySelector<HTMLElement>('[data-empty-option]'))
+  state.highlightedIndex.value = selected >= 0 ? selected : state.emptyRow.value ? -1 : state.filteredOptions.value.findIndex(option => !option.disabled)
+  if (state.highlightedIndex.value < 0 && state.emptyRow.value) restoreFocus(revision, selectEl.value?.querySelector<HTMLElement>('[data-empty-option]'))
   if (openingFocus === restoreFocus) openingFocus = undefined
 }, { flush: 'sync' })
 // A virtual row can disappear during scrolling. Keep keyboard input in the stable listbox

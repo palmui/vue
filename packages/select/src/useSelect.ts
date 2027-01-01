@@ -417,7 +417,10 @@ export function useSelect<T extends Record<string, unknown> = Record<string, unk
 
       case 'ArrowUp': {
         event.preventDefault()
-        const prevIdx = findNextEnabledIndex(highlightedIndex.value, -1)
+        const previous = findNextEnabledIndex(highlightedIndex.value, -1)
+        // The shared helper stops at the first enabled option. The empty
+        // row precedes it even if the source starts with disabled records.
+        const prevIdx = emptyRow.value && previous === highlightedIndex.value ? -1 : previous
         if (prevIdx !== highlightedIndex.value) {
           highlightedIndex.value = prevIdx
           void scrollToHighlighted()
@@ -425,18 +428,9 @@ export function useSelect<T extends Record<string, unknown> = Record<string, unk
         break
       }
 
-      case 'Enter': {
-        event.preventDefault()
-        const target = filteredOptions.value[highlightedIndex.value]
-        if (highlightedIndex.value >= 0 && target && !target.disabled) {
-          selectOption(target)
-        }
-        break
-      }
-
       case 'Home':
         event.preventDefault()
-        highlightedIndex.value = findNextEnabledIndex(-1, 1)
+        highlightedIndex.value = emptyRow.value ? -1 : findNextEnabledIndex(-1, 1)
         void scrollToHighlighted()
         break
       case 'PageDown':
@@ -469,6 +463,10 @@ export function useSelect<T extends Record<string, unknown> = Record<string, unk
     await nextTick()
     const list = optionsListRef.value
     if (!list) return
+    if (emptyRow.value && highlightedIndex.value < 0) {
+      list.scrollTop = 0
+      return
+    }
 
     const rowHeight = itemHeight.value
 

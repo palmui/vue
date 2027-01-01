@@ -1,0 +1,44 @@
+<!doctype html>
+<html lang="en" data-palm-theme="midnight">
+<meta charset="utf-8">
+<title>Select keyboard and form behavior</title>
+<form id="owner"><button type="submit">Submit</button><button type="reset">Reset</button></form>
+<div id="app" style="width: 300px; margin: 20px"></div>
+<script type="module">
+import '@palmui/tokens/palm.css'
+import '@palmui/styles/index.css'
+import '@palmui/select/styles.css'
+import { createApp, h, shallowRef } from 'vue'
+import { Select } from '@palmui/vue-select'
+
+const query = new URLSearchParams(location.search)
+const multiple = query.has('multiple')
+const model = shallowRef(multiple ? [] : 2)
+const options = [
+  { value: 1, label: 'Unavailable', disabled: true },
+  { value: 0, label: 'Alpha project' },
+  { value: 2, label: 'Beta project' },
+]
+if (query.has('long')) {
+  for (let value = 3; value <= 100; value++) options.push({ value, label: 'Project ' + value })
+}
+const form = document.getElementById('owner')
+const changes = []
+const submissions = []
+form.addEventListener('submit', event => {
+  event.preventDefault()
+  submissions.push(new FormData(form).getAll('project'))
+})
+createApp({
+  render: () => h(Select, {
+    name: 'project', label: 'Project', form: 'owner', placeholder: 'No project',
+    options, multiple, required: true, nullable: true, clearable: false, searchPlaceholder: 'Find',
+    modelValue: model.value,
+    'onUpdate:modelValue': value => { model.value = value },
+    onChange: value => changes.push(value),
+    variant: query.get('variant') ?? 'default', searchable: !query.has('noSearch'), virtual: query.has('virtual'),
+  }),
+}).mount('#app')
+window.readForm = () => ({ value: model.value, changes, submissions, valid: form.matches(':valid') })
+</script>
+</html>
